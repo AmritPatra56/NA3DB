@@ -1,7 +1,7 @@
 import express from "express";
 import path from "node:path";
 import { existsSync, readFileSync } from "node:fs";
-import { search_entries, export_entries, export_molecules, export_ligands, export_dot_brackets, find_entry, query_problem,
+import { search_entries, export_entries, export_molecules, export_ligands, export_dot_brackets, find_entry, entry_ref, query_problem,
          count_entries, entry_citation, entry_contents, entry_base_pairs, entry_sequence_tracks,
          entry_residues, ligand_suggestions, nonstandard_suggestions, organism_suggestions, pill_counts, database_stats, browse_counts,
          same_sequence, same_sequence_count, compare_same_sequence, entry_ntc_classes, entry_assemblies } from "./search.js";
@@ -161,7 +161,7 @@ app.get("/report", (req, res) => {
 });
 
 app.get("/structure/:id", async (req, res) => {
-    let entry = await find_entry(req.params.id);
+    let entry = await entry_ref(req.params.id);
 
     send_app(res, entry ? 200 : 404);
 });
@@ -192,7 +192,7 @@ app.get("/structure/:id/citation", async (req, res) => {
         res.status(400).type("text").send("format must be ris or bib\n");
         return;
     }
-    let entry = await find_entry(req.params.id);
+    let entry = await entry_ref(req.params.id);
     let citation = entry && await entry_citation(entry.pdb_id);
     if (!citation) {
         res.status(404).type("text").send(`No citation for ${req.params.id}\n`);
@@ -203,7 +203,7 @@ app.get("/structure/:id/citation", async (req, res) => {
 });
 
 app.get("/structure/:id/fasta", async (req, res) => {
-    let entry = await find_entry(req.params.id);
+    let entry = await entry_ref(req.params.id);
     let na_only = req.query.only === "na";
     let fasta = entry && entry_fasta(entry.pdb_id, (await entry_contents(entry.pdb_id)).entities, { na_only });
 
@@ -215,7 +215,7 @@ app.get("/structure/:id/fasta", async (req, res) => {
 });
 
 app.get("/structure/:id/fasta/:entity", async (req, res) => {
-    let entry = await find_entry(req.params.id);
+    let entry = await entry_ref(req.params.id);
     let entity = entry && (await entry_contents(entry.pdb_id)).entities
         .find((e) => e.id === req.params.entity);
     let fasta = entity && fasta_of(entry.pdb_id, entity);
@@ -304,7 +304,7 @@ app.get("/api/entries/:id", async (req, res) => {
 });
 
 app.get("/api/entries/:id/molecules", async (req, res) => {
-    let entry = await find_entry(req.params.id);
+    let entry = await entry_ref(req.params.id);
 
     if (!entry) {
         res.status(404).json({ error: `No entry with id ${req.params.id}` });
@@ -316,7 +316,7 @@ app.get("/api/entries/:id/molecules", async (req, res) => {
 });
 
 app.get("/api/entries/:id/pairs", async (req, res) => {
-    let entry = await find_entry(req.params.id);
+    let entry = await entry_ref(req.params.id);
 
     if (!entry) {
         res.status(404).json({ error: `No entry with id ${req.params.id}` });
@@ -337,7 +337,7 @@ export function pairs_reply(pairs, { au, arcs, ...view }, ntc_classes) {
 }
 
 app.get("/api/entries/:id/base_pairs", async (req, res) => {
-    let entry = await find_entry(req.params.id);
+    let entry = await entry_ref(req.params.id);
 
     if (!entry) {
         res.status(404).json({ error: `No entry with id ${req.params.id}` });
@@ -373,7 +373,7 @@ async function arc_numbers(id) {
 }
 
 app.get("/structure/:id/arcs.svg", async (req, res) => {
-    let entry = await find_entry(req.params.id);
+    let entry = await entry_ref(req.params.id);
 
     if (!entry) {
         res.status(404).type("text/plain").send(`No entry with id ${req.params.id}`);
@@ -386,7 +386,7 @@ app.get("/structure/:id/arcs.svg", async (req, res) => {
 });
 
 app.get("/api/entries/:id/arcs", async (req, res) => {
-    let entry = await find_entry(req.params.id);
+    let entry = await entry_ref(req.params.id);
 
     if (!entry) {
         res.status(404).json({ error: `No entry with id ${req.params.id}` });
@@ -399,7 +399,7 @@ app.get("/api/entries/:id/arcs", async (req, res) => {
 });
 
 app.get("/api/entries/:id/sequence_map", async (req, res) => {
-    let entry = await find_entry(req.params.id);
+    let entry = await entry_ref(req.params.id);
 
     if (!entry) {
         res.status(404).json({ error: `No entry with id ${req.params.id}` });
@@ -426,7 +426,7 @@ app.get("/api/entries/:id/sequence_map", async (req, res) => {
 });
 
 app.get("/api/entries/:id/same_sequence", async (req, res) => {
-    let entry = await find_entry(req.params.id);
+    let entry = await entry_ref(req.params.id);
 
     if (!entry) {
         res.status(404).json({ error: `No entry with id ${req.params.id}` });

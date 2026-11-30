@@ -655,6 +655,21 @@ export async function find_entry(id) {
     return result.rows[0];
 }
 
+// Only the id and title, for the parts of a structure page. The full row
+// counts the atoms (0.4 s for a big ribosome), and a page loads four parts.
+export async function entry_ref(id) {
+    let result = await query(
+        `SELECT e.id AS pdb_id, s.title AS title
+         FROM entry e
+         LEFT JOIN struct s ON s.entry_id = e.id
+         WHERE UPPER(e.id) = UPPER($1)
+         LIMIT 1`,
+        [as_text(id).trim()]
+    );
+
+    return result.rows[0];
+}
+
 const POLY_KINDS = {
     "polyribonucleotide":                                "RNA",
     "polydeoxyribonucleotide":                           "DNA",
