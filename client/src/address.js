@@ -32,8 +32,9 @@ export function pushAddress(url) {
   return true;
 }
 
+// Keeps the entry's state: an open panel (pushMark) must survive the rewrite.
 export function replaceAddress(url) {
-  router.navigate(full(url), { replace: true, preventScrollReset: true });
+  router.navigate(full(url), { replace: true, state: router.state.location.state, preventScrollReset: true });
 }
 
 export function onHistory(onMove) {
