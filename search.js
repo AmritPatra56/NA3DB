@@ -873,6 +873,18 @@ export async function entry_base_pairs(id, q = query) {
     return result.rows;
 }
 
+// R2DT's 2D layout of each chain that has one, keyed by label asym_id.
+export async function entry_layouts_2d(id, q = query) {
+    let result = await q(
+        `SELECT asym_id, layout, r2dt, width, height, points
+           FROM layout_2d
+          WHERE entry_id = (SELECT e.id FROM entry e WHERE UPPER(e.id) = UPPER($1))
+          ORDER BY length(asym_id), asym_id`,
+        [as_text(id).trim()]
+    );
+    return Object.fromEntries(result.rows.map(({ asym_id, ...chain }) => [asym_id, chain]));
+}
+
 export async function entry_assemblies(id, q = query) {
     let key = [as_text(id).trim()];
     let [assemblies, opers] = await Promise.all([

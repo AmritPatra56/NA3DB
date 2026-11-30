@@ -4,7 +4,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { search_entries, export_entries, export_molecules, export_ligands, export_dot_brackets, find_entry, entry_ref, query_problem,
          count_entries, entry_citation, entry_contents, entry_base_pairs, entry_sequence_tracks,
          entry_residues, ligand_suggestions, nonstandard_suggestions, organism_suggestions, pill_counts, database_stats, browse_counts,
-         same_sequence, same_sequence_count, compare_same_sequence, entry_ntc_classes, entry_assemblies } from "./search.js";
+         same_sequence, same_sequence_count, compare_same_sequence, entry_ntc_classes, entry_assemblies,
+         entry_layouts_2d } from "./search.js";
 import { query, DatabaseUnavailable } from "./db.js";
 import { gate } from "./gate.js";
 import { page_policy } from "./csp.js";
@@ -438,6 +439,17 @@ app.get("/api/entries/:id/sequence_map", async (req, res) => {
         return;
     }
     res.json({ pdb_id: entry.pdb_id, ...map });
+});
+
+app.get("/api/entries/:id/layout_2d", async (req, res) => {
+    let entry = await entry_ref(req.params.id);
+
+    if (!entry) {
+        res.status(404).json({ error: `No entry with id ${req.params.id}` });
+        return;
+    }
+
+    res.json({ pdb_id: entry.pdb_id, chains: await entry_layouts_2d(entry.pdb_id) });
 });
 
 app.get("/api/entries/:id/same_sequence", async (req, res) => {
