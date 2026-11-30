@@ -11,7 +11,10 @@ import os, re, sys, time, logging, argparse, subprocess, traceback
 from pathlib import Path
 from datetime import date
 
+from functools import lru_cache
+
 import psycopg
+from gemmi import cif
 
 # Embedded mode only; missing is fine, the normal path uses a real server.
 try:
@@ -211,114 +214,39 @@ ALL_TABLES = [
 #  CIF PARSING  (ported verbatim from original loaders)
 # ══════════════════════════════════════════════════════════════════════════════
 
+# Reading the CIF text is gemmi's job; the loaders below only pick values.
+# A broken file (e.g. a loop row with too few values) raises, so it is not loaded.
+@lru_cache(maxsize=1)
+def _block(text: str) -> cif.Block:
+    if not re.search(r"^data_", text, re.MULTILINE):
+        text = "data_fragment\n" + text
+    return cif.read_string(text)[0]
+
+
+def _value(raw: str):
+    if cif.is_null(raw):
+        return None
+    return cif.as_string(raw).strip()
+
+
+def _flat(v):
+    return None if v is None else re.sub(r"\s+", " ", v).strip()
+
+
+# Every item written as "_name value" (not in a loop), names lowercased.
 def _parse_single_values(text: str) -> dict:
-    text2 = re.sub(
-        r"(_[\w.\[\]-]+)\s*\n\s*'((?:[^'\\]|\\.)*)'",
-        lambda m: f"{m.group(1)} '{m.group(2)}'",
-        text, flags=re.DOTALL,
-    )
-    result = {}
-    pat = re.compile(
-        r"^(_[\w.\[\]-]+)\s+(.+?)(?=\n_[\w.\[\]-]|\nloop_|\Z)",
-        re.MULTILINE | re.DOTALL,
-    )
-    for m in pat.finditer(text2):
-        key = m.group(1).lower()
-        val = m.group(2).strip()
-        val = re.sub(r"^'(.*)'$", r"\1", val, flags=re.DOTALL)
-        val = re.sub(r'^"(.*)"$', r"\1", val, flags=re.DOTALL)
-        # A ;-delimited text block: a ; inside the text stays.
-        val = re.sub(r"^;(.*);\s*$", r"\1", val, flags=re.DOTALL)
-        val = re.sub(r"\s+", " ", val).strip()
-        result[key] = None if val in ("?", ".") else val
-    return result
+    return {item.pair[0].lower(): _flat(_value(item.pair[1]))
+            for item in _block(text) if item.pair is not None}
 
 
-def _tokenise(text: str) -> list:
-    tokens, i = [], 0
-    text = text.strip()
-    n = len(text)
-    while i < n:
-        while i < n and text[i] in " \t\r\n":
-            i += 1
-        if i >= n:
-            break
-        if text[i] == ";" and (i == 0 or text[i-1] == "\n"):
-            end = text.find("\n;", i+1)
-            if end == -1:
-                tokens.append(text[i+1:].strip()); break
-            tokens.append(text[i+1:end].strip()); i = end+2; continue
-        if text[i] == "'":
-            end = i+1
-            while end < n:
-                if text[end] == "'" and (end+1 >= n or text[end+1] in " \t\r\n"):
-                    break
-                end += 1
-            tokens.append(text[i+1:end]); i = end+1; continue
-        if text[i] == '"':
-            end = i+1
-            while end < n and text[end] != '"':
-                end += 1
-            tokens.append(text[i+1:end]); i = end+1; continue
-        end = i
-        while end < n and text[end] not in " \t\r\n":
-            end += 1
-        tokens.append(text[i:end]); i = end
-    return tokens
-
-
+# Rows of one category, loop or not, as {column: value}.
 def _parse_loop(text: str, category: str) -> list:
-    cat_esc = re.escape(category)
-    # Match the column header block only; find where data starts
-    hdr_pat = re.compile(
-        r"loop_\s+((?:_" + cat_esc + r"\.\S+\s*)+)",
-        re.DOTALL | re.IGNORECASE,
-    )
-    # Stop data at next line-anchored loop_ or _category. (not mid-value)
-    end_pat = re.compile(r'\n[ \t]*(loop_|_\S+\.)', re.IGNORECASE)
-    rows = []
-    for m in hdr_pat.finditer(text):
-        cols = re.findall(r"_" + cat_esc + r"\.(\S+)", m.group(1), re.IGNORECASE)
-        if not cols:
-            continue
-        data_start = m.end()
-        end_m = end_pat.search(text, data_start)
-        data_text = text[data_start: end_m.start() if end_m else len(text)]
-        tokens = _tokenise(data_text)
-        if not tokens:
-            continue
-        nc = len(cols)
-        for i in range(0, len(tokens) - nc + 1, nc):
-            chunk = tokens[i:i + nc]
-            if len(chunk) != nc:
-                break
-            rows.append({c.lower(): (None if v in ("?", ".") else v)
-                         for c, v in zip(cols, chunk)})
-    return rows or _single_row(text, category)
-
-
-# A one-row category is written without loop_.
-def _single_row(text: str, category: str) -> list:
-    cat_esc = re.escape(category)
-    start = re.search(r"^_" + cat_esc + r"\.", text, re.MULTILINE | re.IGNORECASE)
-    if not start:
+    table = _block(text).find_mmcif_category(f"_{category}.")
+    if not table:
         return []
-    end = re.compile(r"^(?:#|loop_|data_|_(?!" + cat_esc + r"\.))", re.MULTILINE | re.IGNORECASE)
-    end_m = end.search(text, start.end())
-    tokens = _tokenise(text[start.start(): end_m.start() if end_m else len(text)])
-
-    prefix = f"_{category}.".lower()
-    row, key = {}, None
-    for tok in tokens:
-        if key is None and tok.lower().startswith(prefix):
-            key = tok[len(prefix):].lower()
-            continue
-        if key is None:
-            return []           # a value with no item before it: not a key-value block
-        val = re.sub(r"\s+", " ", tok).strip()
-        row[key] = None if val in ("?", ".") else val
-        key = None
-    return [row] if row else []
+    cols = [t[table.prefix_length:].lower() for t in table.tags]
+    clean = _value if table.loop is not None else (lambda raw: _flat(_value(raw)))
+    return [{c: clean(row[i]) for i, c in enumerate(cols)} for row in table]
 
 
 def _get_mat(sv, prefix, row, col):

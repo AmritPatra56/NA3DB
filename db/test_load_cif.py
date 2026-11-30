@@ -59,6 +59,32 @@ class SingleRow(unittest.TestCase):
                          ["Escherichia coli", "Thermus aquaticus"])
 
 
+# Michaela's three cases: the hand-written reader misread each one silently.
+class HardLayouts(unittest.TestCase):
+    def test_comment_line_inside_a_loop(self):
+        text = ("data_x\nloop_\n_entity.id\n_entity.type\n"
+                "1 polymer\n# a note\n2 water\n")
+        self.assertEqual(lc._parse_loop(text, "entity"),
+                         [{"id": "1", "type": "polymer"}, {"id": "2", "type": "water"}])
+
+    def test_text_block_line_that_looks_like_an_item(self):
+        text = ("data_x\nloop_\n_citation.id\n_citation.title\n_citation.year\n"
+                "primary\n;A study of\n_entity.id values\n;\n2001\n")
+        self.assertEqual(lc._parse_loop(text, "citation"),
+                         [{"id": "primary", "title": "A study of\n_entity.id values", "year": "2001"}])
+
+    def test_single_value_text_block_that_looks_like_an_item(self):
+        text = "data_x\n_struct.title\n;Binding of\n_struct.title lines\n;\n_struct.entry_id X\n"
+        sv = lc._parse_single_values(text)
+        self.assertEqual(sv["_struct.title"], "Binding of _struct.title lines")
+        self.assertEqual(sv["_struct.entry_id"], "X")
+
+    def test_short_row_stops_the_file(self):
+        text = "data_x\nloop_\n_entity.id\n_entity.type\n1 polymer\n2\n"
+        with self.assertRaises(Exception):
+            lc._parse_loop(text, "entity")
+
+
 class RealFiles(unittest.TestCase):
     def test_7ccd_organism_written_as_one_row(self):
         rows = lc._parse_loop(cif("7CCD"), "entity_src_gen")
@@ -192,7 +218,7 @@ class Assemblies(unittest.TestCase):
 
     def test_generators_and_their_chains_go_in_together(self):
         text = ("loop_\n_pdbx_struct_assembly_gen.assembly_id\n_pdbx_struct_assembly_gen.oper_expression\n"
-                "_pdbx_struct_assembly_gen.asym_id_list\n1 '1,\n2' A,B\n2 1 'C,\nD'\n#\n")
+                "_pdbx_struct_assembly_gen.asym_id_list\n1\n;1,\n2\n;\nA,B\n2 1\n;C,\nD\n;\n#\n")
         cur = FakeCursor(["1", "2"])
         self.assertEqual(lc.load_pdbx_struct_assembly_gen(cur, "ZZ01", text), 2)
         self.assertEqual(cur.rows["pdbx_struct_assembly_gen"],
