@@ -30,9 +30,13 @@ const pool = new Pool({
     user:     process.env.DB_USER,
     password: process.env.DB_PASSWORD,
 
+    // In a rush, requests queue for a connection. Waiting up to 15s turns 40
+    // big structure pages at once from mostly 503 into all answered; more
+    // connections did not help, the queries are CPU-bound. nginx gives up
+    // at 30s.
     max: 10,                        // most connections to hold open
     idleTimeoutMillis: 30000,       // close one after 30s unused
-    connectionTimeoutMillis: 5000,  // give up asking for one after 5s
+    connectionTimeoutMillis: 15000, // give up asking for one after 15s
 
     statement_timeout: 15000,
 
