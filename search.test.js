@@ -2,7 +2,7 @@ import test, { after } from "node:test";
 import assert from "node:assert";
 import { close } from "./db.js";
 import entries from "./entries.json" with { type: "json" };
-import { find_entry, export_entries, search_entries, query_problem, nonstandard_suggestions, ligand_suggestions,
+import { find_entry, entry_ref, export_entries, search_entries, query_problem, nonstandard_suggestions, ligand_suggestions,
          build_where, search_units, is_exact, author_form, clean_text } from "./search.js";
 import { taxa_exactly_named } from "./taxonomy.js";
 import { SORTS, DEFAULT_SORT, sort_by,
@@ -23,6 +23,13 @@ test("ignores case, because 4tna and 4TNA are the same structure", async () => {
 
 test("returns undefined for an id that does not exist", async () => {
     assert.equal(await find_entry("ZZZZ"), undefined);
+});
+
+test("the quick lookup gives the same id and title as the full one", async () => {
+    let full = await find_entry("4tna");
+    assert.deepEqual(await entry_ref("4tna"), { pdb_id: full.pdb_id, title: full.title });
+    assert.equal(await entry_ref("ZZZZ"), undefined);
+    assert.equal((await entry_ref(" 4TNA\u0000")).pdb_id, "4TNA");
 });
 
 test("no filters returns every entry", async () => {
