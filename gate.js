@@ -32,7 +32,7 @@ export function gate({ slots, queue_max, wait_ms, message }) {
             if (at !== -1) waiting.splice(at, 1);
         });
 
-        let turn_away = () => res.set("Retry-After", "5").status(503).json({ error: message });
+        let turn_away = () => res.set({ "Retry-After": "5", "Cache-Control": "no-store" }).status(503).json({ error: message });
 
         if (busy < slots) {
             busy++;
