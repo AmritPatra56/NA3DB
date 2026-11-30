@@ -72,6 +72,7 @@ test("a full queue turns the newcomer away with 503 and Retry-After", async () =
     let third = await fetch(s.url);
     assert.strictEqual(third.status, 503);
     assert.strictEqual(third.headers.get("retry-after"), "5");
+    assert.strictEqual(third.headers.get("cache-control"), "no-store");
     assert.deepStrictEqual(await third.json(), { error: "busy" });
 
     s.free();
@@ -88,6 +89,7 @@ test("waiting too long gives 503 and frees the place", async () => {
     await until(s.door, { busy: 1, waiting: 0 });
     let late = await fetch(s.url);
     assert.strictEqual(late.status, 503);
+    assert.strictEqual(late.headers.get("cache-control"), "no-store");
     assert.deepStrictEqual(s.door.state(), { busy: 1, waiting: 0 });
     s.free();
     await first;

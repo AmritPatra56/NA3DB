@@ -24,7 +24,13 @@ app.param("id", (req, res, next, id) => {
     next();
 });
 
-app.use(express.static(path.join(import.meta.dirname, "public")));
+// style.css and cana.js keep their names when they change, so the browser asks
+// again each time (a short 304 when unchanged). Fonts and pictures do not change.
+app.use(express.static(path.join(import.meta.dirname, "public"), {
+    setHeaders: (res, file) => {
+        if (file.includes(`${path.sep}assets${path.sep}`)) res.set("Cache-Control", "public, max-age=604800");
+    }
+}));
 
 const viewer_dir = process.env.VIEWER_DIR
     ? path.resolve(process.env.VIEWER_DIR)
@@ -68,7 +74,16 @@ function send_app(res, status = 200) {
     res.status(status).set("Cache-Control", "no-cache").sendFile(path.join(client_dir, "index.html"));
 }
 
+// The data only changes when new data is shipped, so a browser may reuse an
+// answer for five minutes (back button, reloads). Busy and error answers say
+// no-store, so a retry really asks again.
+app.use("/api", (req, res, next) => {
+    res.set("Cache-Control", "public, max-age=300");
+    next();
+});
+
 app.get("/api/health", async (req, res) => {
+    res.set("Cache-Control", "no-store");
     try {
         await query("SELECT 1");
         res.json({ ok: true, database: "up" });
@@ -532,7 +547,7 @@ app.use((err, req, res, next) => {
         : "Something went wrong on the server";
 
     if (req.path.startsWith("/api")) {
-        res.status(status).json({ error: message });
+        res.status(status).set("Cache-Control", "no-store").json({ error: message });
         return;
     }
 
