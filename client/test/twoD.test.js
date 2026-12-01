@@ -1,0 +1,93 @@
+import { test, expect } from "vitest";
+import { pairKind, pairGroup, pairGroups, readHidden, toggleHidden, drawing, trim, fullBox, zoomAt, clampBox, isWhole } from "../src/twoD.js";
+
+// A hairpin GGAAACC... in short: G1 C5 pair, A3 left out of the drawing.
+const MAP = {
+  cols: [["G", "1", 1, "G", 1], ["G", "2", 1, "G", 2], ["a", "3", 1, "1MA", 3], ["U", "4", 1, "U", 4], ["C", "5", 1, "C", 5]],
+  rows: [{ name: "WC", family: "cWW", pairs: [[0, 4], [4, 0]] }, { name: "tWH", family: "tWH", pairs: [[1, 3]] }],
+};
+const LAYOUT = { width: 20, height: 10, points: [[1, 0, 0], [2, 10, 0], [4, 20, 0], [5, 20, 10]] };
+
+test("pair kinds use the 1D colours: Watson-Crick, G·U, the rest", () => {
+  expect(pairKind("cWW", "G", "C")).toBe("wc");
+  expect(pairKind("cWW", "a", "U")).toBe("wc");
+  expect(pairKind("cWW", "U", "G")).toBe("gu");
+  expect(pairKind("cWW", "G", "A")).toBe("nc");
+  expect(pairKind("tWH", "G", "C")).toBe("nc");
+});
+
+test("the drawing joins each placed residue to its letter and number", () => {
+  const d = drawing(LAYOUT, MAP);
+  expect(d.residues.map((r) => `${r.letter}${r.num}`)).toEqual(["G1", "G2", "U4", "C5"]);
+  expect(d.step).toBe(10);
+});
+
+test("a residue left out of the drawing leaves a gap in the backbone", () => {
+  expect(drawing(LAYOUT, MAP).backbone.map((b) => b.gap)).toEqual([false, true, false]);
+});
+
+test("each pair is drawn once, between two drawn residues", () => {
+  const d = drawing(LAYOUT, MAP);
+  expect(d.pairs.map((p) => [p.a.pos, p.b.pos, p.kind, p.group])).toEqual([[1, 5, "wc", "gc"], [2, 4, "nc", "nc"]]);
+});
+
+test("a pair with a residue not drawn is left out", () => {
+  const d = drawing({ ...LAYOUT, points: LAYOUT.points.slice(0, 3) }, MAP);
+  expect(d.pairs.map((p) => p.b.pos)).toEqual([4]);
+});
+
+test("a line stops short of both letters, or is not drawn when they touch", () => {
+  expect(trim({ x: 0, y: 0 }, { x: 10, y: 0 }, 2)).toEqual({ x1: 2, y1: 0, x2: 8, y2: 0 });
+  expect(trim({ x: 0, y: 0 }, { x: 3, y: 0 }, 2)).toBeNull();
+});
+
+test("zooming keeps the point under the pointer and stops at the whole drawing", () => {
+  const full = fullBox({ step: 10, width: 100, height: 100 });
+  expect(full).toEqual({ x: -10, y: -10, w: 120, h: 120 });
+  const z = zoomAt(full, 2, 50, 50, full, 10);
+  expect(z).toEqual({ x: 20, y: 20, w: 60, h: 60 });
+  expect(isWhole(z, full)).toBe(false);
+  expect(zoomAt(z, 1 / 4, 50, 50, full, 10)).toEqual(full);
+});
+
+test("zooming in stops a few residues across", () => {
+  const full = fullBox({ step: 10, width: 100, height: 100 });
+  expect(zoomAt(full, 100, 50, 50, full, 10).w).toBe(60);
+});
+
+test("moving never leaves the drawing", () => {
+  const full = { x: 0, y: 0, w: 100, h: 100 };
+  expect(clampBox({ x: -30, y: 90, w: 50, h: 50 }, full)).toEqual({ x: 0, y: 50, w: 50, h: 50 });
+});
+
+test("the four groups of the Base pairs section", () => {
+  expect(pairGroup("wc", "G", "C")).toBe("gc");
+  expect(pairGroup("wc", "a", "U")).toBe("au");
+  expect(pairGroup("wc", "A", "T")).toBe("au");
+  expect(pairGroup("gu", "G", "U")).toBe("gu");
+  expect(pairGroup("nc", "G", "A")).toBe("nc");
+});
+
+const pair = (a, b, group) => ({ a: { letter: a }, b: { letter: b }, group });
+
+test("each group is counted, labelled as in the Base pairs section, and on unless hidden", () => {
+  const pairs = [pair("A", "U", "au"), pair("G", "C", "gc"), pair("G", "C", "gc"), pair("G", "A", "nc")];
+  expect(pairGroups(pairs, ["nc"])).toEqual([
+    { key: "au", label: "cWW A–U", count: 1, on: true },
+    { key: "gc", label: "cWW G–C", count: 2, on: true },
+    { key: "gu", label: "cWW G–U", count: 0, on: true },
+    { key: "nc", label: "Others", count: 1, on: false },
+  ]);
+});
+
+test("A–T, or A–U/T when a hybrid has both", () => {
+  expect(pairGroups([pair("A", "T", "au")], [])[0].label).toBe("cWW A–T");
+  expect(pairGroups([pair("A", "T", "au"), pair("U", "a", "au")], [])[0].label).toBe("cWW A–U/T");
+});
+
+test("the remembered choice keeps only known groups, in the section's order", () => {
+  expect(readHidden(null)).toEqual([]);
+  expect(readHidden("nc,junk,,gu")).toEqual(["nc", "gu"]);
+  expect(toggleHidden(["nc"], "au")).toEqual(["au", "nc"]);
+  expect(toggleHidden(["au", "nc"], "nc")).toEqual(["au"]);
+});
