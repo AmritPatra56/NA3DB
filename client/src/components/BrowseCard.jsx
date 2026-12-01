@@ -1,9 +1,9 @@
 import BrowseRow from "./BrowseRow.jsx";
 
 function BrowseCard({ card, answers, onAnswer, onTick }) {
-  const { area, question, hint, rows, foot } = card;
+  const { question, hint, rows, foot } = card;
   return (
-    <section className="browse_card" style={{ gridArea: area }}>
+    <section className="browse_card">
       <h2>{question}</h2>
       <p className="browse_hint">{hint}</p>
       <ul className="browse_rows">
