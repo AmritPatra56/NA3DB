@@ -1,7 +1,9 @@
 """Makes the 2D layouts: R2DT draws each RNA chain, we keep where each residue sits.
 
 R2DT reads the base pairs from the DNATCO file itself (--basepairs cif), so the
-drawing uses the same pairs as our 1D. One JSON file per chain goes to --out;
+drawing uses the same pairs as our 1D. Which pairs are drawn nested and which as
+pseudoknots follows FR3D's rule, as R2DT does with --basepairs fr3d: our copy of
+R2DT's cif_basepairs.py (db/r2dt/) is mounted over the original. One JSON file per chain goes to --out;
 a chain already there is skipped, so a stopped run can be started again.
 
     python3 db/make_layouts_2d.py --env-file ../interface/.env \
@@ -17,7 +19,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 from load_cif import load_env_file, external_uri
 
 IMAGE = "docker.io/rnacentral/r2dt@sha256:7636567d28156624629a7a93fc88d2a8de7f895630ab932fae4c321b0aa92a1a"
-R2DT = "R2DT 2.3, pr-219"
+R2DT = "R2DT 2.3, pr-219, FR3D nesting"
+PATCH = Path(__file__).resolve().parent / "r2dt" / "cif_basepairs.py"
 
 # RNA and hybrid chains with base pairs inside the chain; R2DT draws nothing for the rest.
 CHAINS = """
@@ -90,7 +93,7 @@ def layout(entry: str, chain: str, residues: list, folder: Path):
 
 def r2dt(cif: Path, auth: str, folder: Path, free: bool):
     cmd = ["podman", "run", "--rm", "-v", f"{cif.parent}:/input:ro", "-v", f"{folder}:/output:rw",
-           IMAGE, "r2dt.py", "pdb", f"/input/{cif.name}", "/output", "--basepairs", "cif", "--chain", auth]
+           "-v", f"{PATCH}:/rna/r2dt/utils/cif_basepairs.py:ro", IMAGE, "r2dt.py", "pdb", f"/input/{cif.name}", "/output", "--basepairs", "cif", "--chain", auth]
     if free: cmd += ["--mode", "templatefree"]
     return subprocess.run(cmd, capture_output=True, text=True, timeout=3600)
 
