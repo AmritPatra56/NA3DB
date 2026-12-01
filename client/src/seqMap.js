@@ -122,6 +122,10 @@ export const W_MIN = 0.5, W_MAX = 28;     // the zoom buttons' range; Fit may go
 
 export const fitWidth = (clientWidth, n) => Math.max(0.02, Math.min(W, (clientWidth - LABEL_W - 4) / n));
 
+// The column width a zoom button asks for: in, out, every column on screen, or wide enough to read.
+export const zoomStep = (z, was, clientWidth, n) =>
+  z === "fit" ? fitWidth(clientWidth, n) : z === "read" ? W : was * (z === "in" ? 1.6 : 1 / 1.6);
+
 export function zoomed(was, w, left, clientWidth, n, at) {
   const view = clientWidth - LABEL_W;
   const there = at ?? view / 2;
