@@ -3,7 +3,7 @@ import SuggestList from "./SuggestList.jsx";
 import { useBoxSuggest } from "../hooks/useBoxSuggest.js";
 import { BOX_PLACEHOLDER } from "../constants.js";
 
-function SearchBox({ text, onText, summary, count, blocked, onClear, onSearch, onPick }) {
+function SearchBox({ text, onText, summary, blocked, onClear, onSearch, onPick }) {
   const names = useBoxSuggest(text, (t) => "/api/box_suggestions?q=" + encodeURIComponent(t), onPick);
 
   return (
@@ -16,7 +16,6 @@ function SearchBox({ text, onText, summary, count, blocked, onClear, onSearch, o
                {...names.input}
                value={text}
                onChange={(e) => { names.typed(e); onText(e.target.value); }} />
-        <p className="pick_count" aria-live="polite">{count}</p>
         <SuggestList {...names.list} />
       </div>
       <button type="submit" disabled={blocked}>Search</button>

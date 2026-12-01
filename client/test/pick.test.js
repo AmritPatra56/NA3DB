@@ -29,6 +29,7 @@ test("the line says the picks the way the search reads them", () => {
 test("the address runs the box and the picks together", () => {
   expect(pickUrl("", "tRNA", [DNA, RNA, XRAY])).toBe("q=tRNA&polymer_type=DNA%2CRNA&experimental_method=X-RAY+DIFFRACTION");
   expect(pickUrl("panel=open", "t", [NOT_BACT])).toBe("panel=open&not_source_organism=Bacteria");
+  expect(pickUrl("panel=open", "ribosome", [])).toBe("panel=open&q=ribosome"); // Full search with text only (10.12)
   expect(pickUrl("", "", [DNA], { polymer_type: "DNA" })).toBe("polymer_type=DNA");
   expect(pickUrl("", "", [], { ligand: "MG" })).toBe("ligand=MG");
 });
