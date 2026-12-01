@@ -26,11 +26,20 @@ if not ENV.exists():
 ID = "ZZLS"
 
 
-def cif(title, atoms):
+def cif(title, atoms, poly_type="polyribonucleotide", residues=("G",)):
     rows = "\n".join(
         f"ATOM {i} C C{i} . G A 1 1 ? {i}.0 0.0 0.0 1.0 20.0 1 G A C{i} 1"
         for i in range(1, atoms + 1))
+    seq = "\n".join(f"1 {n} {code} n" for n, code in enumerate(residues, 1))
     return f"""data_{ID}
+_entity_poly.entity_id 1
+_entity_poly.type {poly_type}
+loop_
+_entity_poly_seq.entity_id
+_entity_poly_seq.num
+_entity_poly_seq.mon_id
+_entity_poly_seq.hetero
+{seq}
 _struct.entry_id {ID}
 _struct.title '{title}'
 _entity.id 1
@@ -110,6 +119,20 @@ class LoadSafety(unittest.TestCase):
         S = self.load(self.file("Old title", 5))
         self.assertEqual(S["atom_site"], 5)
         self.assertEqual(self.seen(), ("Old title", 5, 1, 1))
+
+    def analog_families(self):
+        with lc.psycopg.connect(self.uri) as c:
+            return c.execute("SELECT analog_families FROM entry WHERE id = %s", (ID,)).fetchone()[0]
+
+    def test_a_pna_strand_filed_as_dna_is_still_an_analog(self):
+        path = Path(self.dir.name) / f"{ID.lower()}.cif"
+        path.write_text(cif("PNA", 1, "polydeoxyribonucleotide", ("TPN", "CPN", "DA")))
+        self.load(str(path))
+        self.assertEqual(self.analog_families(), ["PNA"])
+
+    def test_plain_rna_has_no_analog(self):
+        self.load(self.file("Plain", 1))
+        self.assertEqual(self.analog_families(), [])
 
     def test_nothing_is_visible_until_the_entry_is_complete(self):
         during = []

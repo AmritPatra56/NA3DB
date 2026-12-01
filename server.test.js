@@ -1,6 +1,6 @@
 import test, { before, after } from "node:test";
 import assert from "node:assert";
-import { FILTERS, COLUMNS, TEXT_FILTERS, PILL_FILTERS, BROWSE, MODIFICATIONS, RESOLUTION_BANDS } from "./filters.js";
+import { FILTERS, COLUMNS, TEXT_FILTERS, PILL_FILTERS, BROWSE, MODIFICATIONS, ANALOGS, RESOLUTION_BANDS } from "./filters.js";
 import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import app, { cited_rows, viewer_installed, pairs_reply } from "./server.js";
@@ -584,7 +584,7 @@ test("every row's Yes and No add up to every entry, and the cards send both", as
     let total = await count_of("");
     let rows = BROWSE.flatMap((g) => g.rows);
     let sent = (await shown_rows()).filter((r) => !r.option);
-    assert.equal(rows.length, 17);
+    assert.equal(rows.length, 18);
     assert.deepEqual(sent.map((r) => [r.url, r.no_url]), rows.map((r) => [r.url, r.no_url]));
     for (const row of rows) {
         assert.equal(await count_of(query_of(row.url)) + await count_of(query_of(row.no_url)), total, row.label);
@@ -727,6 +727,32 @@ test("the landing page shows its five questions in balanced columns, without NAK
     assert.deepEqual(areas(browseColumns(BROWSE, 1)).flat(), BROWSE.map((g) => g.area), "a phone keeps the order");
 
     assert.ok(!sent.includes("\u2014"), "no em dash on the landing cards");
+});
+
+test("the analog families in the database are the ones the site offers", async () => {
+    let stored = (await query("SELECT DISTINCT family FROM analog_residue")).rows.map((r) => r.family);
+    assert.deepEqual(stored.sort(), ANALOGS.map((a) => a.value).sort());
+});
+
+test("an analog finds the entries holding any of its codes, in any chain", async () => {
+    for (const a of ANALOGS) {
+        let direct = Number((await query(
+            `SELECT count(DISTINCT eps.entry_id) FROM entity_poly_seq eps
+               JOIN analog_residue r ON r.comp_id = eps.mon_id WHERE r.family = $1`, [a.value])).rows[0].count);
+        let api = (await (await fetch(base + "/api/count?analog=" + encodeURIComponent(a.value))).json()).total;
+        assert.equal(api, direct, a.value);
+    }
+    let ps = (await (await fetch(base + "/api/count?analog=PS")).json()).total;
+    assert.ok(ps > 0, "the seed holds phosphorothioates (AS, PST)");
+    assert.equal((await (await fetch(base + "/api/count?analog=nonsense")).json()).total, 0);
+});
+
+test("the analog list shows only kinds with entries, the most first", async () => {
+    let row = (await browse_counts()).flatMap((g) => g.rows).find((r) => r.url.startsWith("/search?analog="));
+    let counts = row.options.map((o) => o.count);
+    assert.ok(counts.length > 0 && counts.every((c) => c > 0), "no empty kind");
+    assert.deepEqual(counts, [...counts].sort((a, b) => b - a));
+    assert.ok(row.options.length < ANALOGS.length, "the seed lacks some kinds, and they are left out");
 });
 
 test("a modification finds the entries holding any of its codes", async () => {
