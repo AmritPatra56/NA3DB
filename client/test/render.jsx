@@ -22,11 +22,13 @@ function noScreen() {
   Element.prototype.scrollIntoView = () => {};
 }
 
-export function renderAt(path) {
+// Paths in `broken` answer 500, as a failing server would.
+export function renderAt(path, broken = []) {
   noScreen();
   const asked = [];
   vi.stubGlobal("fetch", async (url) => {
     asked.push(url);
+    if (broken.includes(url)) return new Response(JSON.stringify({ error: "Something went wrong on the server" }), { status: 500 });
     const body = ANSWERS[url];
     return body === undefined
       ? new Response(JSON.stringify({ error: `Nothing at ${url}` }), { status: 404 })
