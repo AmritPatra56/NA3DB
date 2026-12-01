@@ -120,6 +120,20 @@ export const MODIFICATIONS = [
 export const modification_codes = (values) =>
     values.flatMap((v) => MODIFICATIONS.find((m) => m.value === v)?.codes ?? []);
 
+// The families of analog_residue (db/migrations/018), most studied first. Never rename a value: bookmarks use it.
+export const ANALOGS = [
+    { value: "PNA",   label: "Peptide nucleic acid (PNA)" },
+    { value: "LNA",   label: "Locked nucleic acid (LNA)" },
+    { value: "HNA",   label: "Hexitol nucleic acid (HNA)" },
+    { value: "GNA",   label: "Glycol nucleic acid (GNA)" },
+    { value: "tcDNA", label: "Tricyclo-DNA (tcDNA)" },
+    { value: "L-RNA", label: "Mirror-image RNA (L-RNA)" },
+    { value: "2F",    label: "2′-fluoro (2′-F)" },
+    { value: "MOE",   label: "2′-O-methoxyethyl (MOE)" },
+    { value: "PS",    label: "Phosphorothioate (PS)" }
+];
+const ANALOG_VALUES = ANALOGS.map((a) => a.value);
+
 export const browse_row = (label, key, values, note = null, say = null) =>
     ({ label, note, say, params: { [key]: values },
        url: "/search?" + key + "=" + values.map(encodeURIComponent).join(",") });
@@ -165,7 +179,12 @@ export const BROWSE = [
     ] },
     { area: "modified", question: "Is it modified?", hint: "Chemically modified nucleotides", rows: [
         browse_ask("Modified nucleotides", "monomer_flag", ["Non-Standard"],
-                   { no: ["Standard"], say_yes: "modified", say_no: "not modified", top: "nonstandard_residue" })
+                   { no: ["Standard"], say_yes: "modified", say_no: "not modified", top: "nonstandard_residue" }),
+        browse_ask("Chemically modified nucleic acid analogs", "analog", ANALOG_VALUES, {
+            choices: ANALOGS.map((a) => browse_row(a.label, "analog", [a.value])),
+            options_name: "Kind", by_count: true,
+            say_yes: "nucleic acid analogs", say_no: "not nucleic acid analogs"
+        })
     ], foot: { text: "An entry with several modifications counts under each." } },
     { area: "bound", question: "What is bound to it?", hint: "Ions, small molecules and water", rows: [
         browse_ask("Ligands", "has_ligand", ["With ligands"],
@@ -384,6 +403,14 @@ export const FILTERS = [
         where: `AND EXISTS (SELECT 1 FROM doc d
                             WHERE d.id = e.id
                               AND string_to_array(d.residue_codes, ', ') && ?::text[])`
+    },
+
+    // Stored per entry (migration 018): read from every chain, whatever its stated type.
+    {
+        key: "analog", label: "Nucleic acid analog",
+        group: "Structure Components", kind: "pills", any: true,
+        options: ANALOGS.map(option),
+        where: `AND e.analog_families && ?::text[]`
     },
 
     {

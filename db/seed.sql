@@ -1862,6 +1862,7 @@ UPDATE entry e SET has_nonstandard_residue = EXISTS (
     JOIN entity_poly ep ON ep.entry_id = eps.entry_id AND ep.entity_id = eps.entity_id
     JOIN chem_comp cc ON cc.id = eps.mon_id
     WHERE eps.entry_id = e.id AND ep.type ILIKE '%nucleotide%' AND cc.mon_nstd_flag = 'n');
+UPDATE entry SET analog_families = analog_families_of(id);
 COMMIT;
 
 -- The search box reads the doc materialized view, which is a copy built when

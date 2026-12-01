@@ -829,6 +829,41 @@ test("the stored monomer flag still agrees with the residues", async () => {
         "has_nonstandard_residue has drifted, re-run db/migrations/010 to recompute");
 });
 
+test("the stored analog families still agree with the residues", async () => {
+    let r = await query(`SELECT count(*) AS wrong FROM entry e
+                         WHERE e.analog_families IS DISTINCT FROM analog_families_of(e.id)`);
+    assert.equal(Number(r.rows[0].wrong), 0,
+        "analog_families has drifted, run: UPDATE entry SET analog_families = analog_families_of(id)");
+});
+
+test("a PNA strand filed as DNA is an analog, and the entry is still found as DNA", async () => {
+    const ROLLBACK = new Error("rollback");
+    let found;
+    await transaction(async (q) => {
+        // The seed has no DNA, so one single-chain entry is filed as DNA here, as 1PNN's PNA strand is.
+        let { entry_id, entity_id } = (await q(`SELECT ep.entry_id, ep.entity_id FROM entity_poly ep
+                                                 WHERE NOT EXISTS (SELECT 1 FROM entity_poly p2
+                                                                   WHERE p2.entry_id = ep.entry_id AND p2.entity_id <> ep.entity_id)
+                                                   AND NOT EXISTS (SELECT 1 FROM entity_poly_seq s JOIN analog_residue a ON a.comp_id = s.mon_id
+                                                                   WHERE s.entry_id = ep.entry_id)
+                                                 ORDER BY 1 LIMIT 1`)).rows[0];
+        await q(`UPDATE entity_poly SET type = 'polydeoxyribonucleotide' WHERE entry_id = $1`, [entry_id]);
+        await q(`INSERT INTO chem_comp (id, type) VALUES ('TPN', 'peptide-like') ON CONFLICT DO NOTHING`);
+        await q(`INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ($1, $2, 999, 'TPN')`, [entity_id, entry_id]);
+        await q(`UPDATE entry SET analog_families = analog_families_of(id) WHERE id = $1`, [entry_id]);
+        let ids = async (params) => {
+            let { where, values } = build_where(params);
+            return (await q(`SELECT e.id FROM entry e WHERE ${where}`, values)).rows.map((r) => r.id);
+        };
+        found = { entry_id, pna: await ids({ analog: "PNA" }), dna: await ids({ polymer_type: "DNA", analog: "PNA" }),
+                  not: await ids({ not_analog: "PNA" }) };
+        throw ROLLBACK;
+    }).catch((err) => { if (err !== ROLLBACK) throw err; });
+    assert.deepEqual(found.pna, [found.entry_id]);
+    assert.deepEqual(found.dna, [found.entry_id], "a DNA search still finds the analog bound to DNA");
+    assert.ok(!found.not.includes(found.entry_id));
+});
+
 test("spaces around a search do not change it, and runs of them count as one", () => {
     let plain = build_where({ q: "ribosome", author_name: "Sponer, J" });
     assert.deepEqual(build_where({ q: "  ribosome ", author_name: " Sponer,   J " }), plain);

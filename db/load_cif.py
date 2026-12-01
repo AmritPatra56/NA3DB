@@ -150,6 +150,9 @@ def mark_loaded(conn, cur, entry_id, path):
               AND cc.mon_nstd_flag = 'n'
         ) WHERE id = %s
     """, (entry_id, entry_id))
+    # Every polymer chain, whatever its type (migration 018).
+    cur.execute("UPDATE entry SET analog_families = analog_families_of(%s) WHERE id = %s",
+                (entry_id, entry_id))
 
     cur.execute("""
         INSERT INTO loaded_entries (entry_id, source) VALUES (%s, %s)
