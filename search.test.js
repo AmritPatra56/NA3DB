@@ -207,7 +207,9 @@ const bad_queries = [
     [{ confal_min: "9", confal_max: "2" }, /cannot be higher/],
     [{ resolution_min: "2.0A" },             /resolution_min must be a number/],
     [{ resolution_max: "Infinity" },         /resolution_max must be a number/],
-    [{ resolution_min: "3", resolution_max: "2" }, /resolution_min cannot be higher than resolution_max/]
+    [{ resolution_min: "3", resolution_max: "2" }, /resolution_min cannot be higher than resolution_max/],
+    [{ em_resolution_max: "3 Å" },           /em_resolution_max must be a number/],
+    [{ xray_resolution_min: "3", xray_resolution_max: "2" }, /xray_resolution_min cannot be higher than xray_resolution_max/]
 ];
 
 for (const [query, expected] of bad_queries) {
@@ -1172,6 +1174,36 @@ test("a resolution range finds exactly the entries the card puts inside it", asy
         let want = shown.filter((x) => x.r !== null && keep(x.r)).map((x) => x.id).sort();
         assert.deepEqual(await ids(params), want, JSON.stringify(params));
     }
+});
+
+test("X-ray and EM resolution each filter only their own method's entries (10.14)", async () => {
+    let rows = (await query(`SELECT e.id, ${RESOLUTION_SQL} AS r,
+        EXISTS (SELECT 1 FROM exptl x WHERE x.entry_id = e.id AND x.method = 'X-RAY DIFFRACTION') AS xray,
+        EXISTS (SELECT 1 FROM exptl x WHERE x.entry_id = e.id AND x.method = 'ELECTRON MICROSCOPY') AS em
+        FROM entry e`)).rows;
+    let middle = (of) => { let r = rows.filter((x) => x[of] && x.r !== null).map((x) => x.r).sort((a, b) => a - b);
+                           return r[Math.floor(r.length / 2)]; };
+    let x_cut = middle("xray"), em_cut = middle("em");
+    assert.ok(x_cut !== undefined && em_cut !== undefined, "the seed holds X-ray and EM entries with a resolution");
+
+    let ids = async (params) => (await export_entries(params)).results.map((e) => e.pdb_id).sort();
+    let both = { experimental_method: "X-RAY DIFFRACTION,ELECTRON MICROSCOPY" };
+    let within = (cut) => (x) => x.r !== null && x.r <= cut;
+    for (const [params, keep] of [
+        [{ xray_resolution_max: String(x_cut) },  (x) => !x.xray || within(x_cut)(x)],
+        [{ em_resolution_max: String(em_cut) },   (x) => !x.em || within(em_cut)(x)],
+        [{ xray_resolution_max: String(x_cut), em_resolution_max: String(em_cut) },
+         (x) => (!x.xray || within(x_cut)(x)) && (!x.em || within(em_cut)(x))],
+        [{ em_resolution_min: String(em_cut) },   (x) => !x.em || (x.r !== null && x.r >= em_cut)]
+    ]) {
+        let want = rows.filter((x) => (x.xray || x.em) && keep(x)).map((x) => x.id).sort();
+        assert.deepEqual(await ids({ ...both, ...params }), want, JSON.stringify(params));
+    }
+    // So one search can ask for good X-ray and good EM at once, each by its own scale.
+    let x_only = await ids({ experimental_method: "X-RAY DIFFRACTION", resolution_max: String(x_cut) });
+    let em_only = await ids({ experimental_method: "ELECTRON MICROSCOPY", resolution_max: String(em_cut) });
+    let combined = await ids({ ...both, xray_resolution_max: String(x_cut), em_resolution_max: String(em_cut) });
+    assert.deepEqual(combined, [...new Set([...x_only, ...em_only])].sort());
 });
 
 test("every entry shows the resolution entries.json gives it", async () => {

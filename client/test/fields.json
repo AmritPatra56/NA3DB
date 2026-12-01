@@ -215,6 +215,48 @@
             "first": 4
         },
         {
+            "key": "xray_resolution_min",
+            "label": "X-ray resolution (\u00c5)",
+            "group": "Demographics",
+            "kind": "range",
+            "placeholder": "from, e.g. 2.0",
+            "pair_with": "xray_resolution_max",
+            "revealed_by": {
+                "key": "experimental_method",
+                "values": [
+                    "X-RAY DIFFRACTION"
+                ]
+            }
+        },
+        {
+            "key": "xray_resolution_max",
+            "label": "X-ray resolution (\u00c5)",
+            "group": "Demographics",
+            "kind": "range",
+            "placeholder": "to, e.g. 3.0"
+        },
+        {
+            "key": "em_resolution_min",
+            "label": "EM resolution (\u00c5)",
+            "group": "Demographics",
+            "kind": "range",
+            "placeholder": "from, e.g. 3.0",
+            "pair_with": "em_resolution_max",
+            "revealed_by": {
+                "key": "experimental_method",
+                "values": [
+                    "ELECTRON MICROSCOPY"
+                ]
+            }
+        },
+        {
+            "key": "em_resolution_max",
+            "label": "EM resolution (\u00c5)",
+            "group": "Demographics",
+            "kind": "range",
+            "placeholder": "to, e.g. 4.0"
+        },
+        {
             "key": "resolution_min",
             "label": "Resolution (\u00c5)",
             "group": "Demographics",
@@ -224,8 +266,6 @@
             "revealed_by": {
                 "key": "experimental_method",
                 "values": [
-                    "X-RAY DIFFRACTION",
-                    "ELECTRON MICROSCOPY",
                     "NEUTRON DIFFRACTION",
                     "ELECTRON CRYSTALLOGRAPHY",
                     "POWDER DIFFRACTION",
@@ -1013,6 +1053,10 @@
         "q",
         "entry_id",
         "author_name",
+        "xray_resolution_min",
+        "xray_resolution_max",
+        "em_resolution_min",
+        "em_resolution_max",
         "resolution_min",
         "resolution_max",
         "confal_min",
