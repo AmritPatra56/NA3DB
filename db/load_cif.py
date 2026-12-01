@@ -770,11 +770,13 @@ def load_pdbx_struct_sheet_hbond(cur, eid, text):
 # ══════════════════════════════════════════════════════════════════════════════
 
 def load_exptl(cur, eid, text, sv):
-    r = (_parse_loop(text, "exptl") or [{}])[0]
-    method = r.get("method"); crystals = _int(r.get("crystals_number"))
-    cur.execute("""INSERT INTO exptl (entry_id,method,crystals_number)
-        VALUES (%s,%s,%s) ON CONFLICT DO NOTHING""", (eid, method, crystals))
-    return 1
+    # Every row: 1OLN is SOLUTION NMR and THEORETICAL MODEL (migration 019).
+    rows = _parse_loop(text, "exptl") or [{}]
+    for n, r in enumerate(rows, 1):
+        cur.execute("""INSERT INTO exptl (entry_id,method,crystals_number,ordinal)
+            VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
+            (eid, r.get("method"), _int(r.get("crystals_number")), n))
+    return len(rows)
 
 def load_cell(cur, eid, text, sv):
     r = (_parse_loop(text, "cell") or [{}])[0]

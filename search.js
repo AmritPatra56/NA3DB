@@ -639,10 +639,12 @@ const STRUCTURE_COLUMNS = report_fields(REPORT_TABLES.find((t) => t.key === "str
 const DETAIL_COLUMNS = columns_sql("detail");
 
 // LEFT JOIN: 52 entries have no organism row.
-const ENTRY_JOINS = `
+export const ENTRY_JOINS = `
     FROM entry e
     LEFT JOIN struct s                ON s.entry_id   = e.id
-    LEFT JOIN exptl ex                ON ex.entry_id  = e.id
+    -- One row per entry however many methods it has (1OLN has two, migration 019).
+    LEFT JOIN LATERAL (SELECT string_agg(x.method, ', ' ORDER BY x.ordinal) AS method
+                         FROM exptl x WHERE x.entry_id = e.id) ex ON TRUE
     LEFT JOIN pdbx_database_status ds ON ds.entry_id  = e.id
 
     LEFT JOIN ndb_struct_ntc_overall ntc ON ntc.entry_id = e.id
@@ -1262,7 +1264,7 @@ export async function same_sequence_members(members, q = query) {
     let entries = [...new Set(members.map((m) => m.entry))];
     let [about, chains] = await Promise.all([
         q(`SELECT e.id AS entry, s.title,
-                  (SELECT string_agg(DISTINCT x.method, ', ') FROM exptl x WHERE x.entry_id = e.id) AS method,
+                  (SELECT string_agg(x.method, ', ' ORDER BY x.ordinal) FROM exptl x WHERE x.entry_id = e.id) AS method,
                   ${RESOLUTION_SQL} AS resolution
              FROM entry e
              LEFT JOIN struct s ON s.entry_id = e.id
