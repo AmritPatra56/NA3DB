@@ -6,9 +6,10 @@ import { panelFromParams, filtersOfPanel, withValue, withPill } from "../panelFo
 import { chipsOf, withoutChip } from "../chips.js";
 import { searchable } from "../query.js";
 import { resultsOf, paintedOf, totalOf } from "../searchAnswer.js";
-import { here, go, pushAddress, onHistory } from "../address.js";
+import { here, go, pushAddress, tidyAddress, onHistory } from "../address.js";
 
 const toAddress = (search) => pushAddress(here().path + search);
+const tidyTo = (search) => tidyAddress(here().path + search);
 
 export function useSearch() {
   const fields = useApi("/api/fields");
@@ -25,9 +26,10 @@ export function useSearch() {
   const filtersOf = (form, excluded = excludedOf(query.filters)) => ({ ...filtersOfPanel(form, registry), ...excluded });
   const counter = useCount((form) => countPath({ filters: filtersOf(form), match: query.match }));
 
-  function search(change, form = panel, redraw = false, excluded = undefined) {
+  // A reader's search is a new history entry; tidying an address already in history is not.
+  function search(change, form = panel, redraw = false, excluded = undefined, write = toAddress) {
     const next = { ...query, ...change, filters: filtersOf(form, excluded) };
-    toAddress(addressOf(next, registry));
+    write(addressOf(next, registry));
     setEdited(form);
     setChosen(redraw ? { ...next, filters: query.filters } : next);
     if (!redraw) {
@@ -41,14 +43,14 @@ export function useSearch() {
   }
 
   useEffect(() => {
-    if (registry) toAddress(addressOf(queryFromAddress(here().search, registry), registry));
+    if (registry) tidyTo(addressOf(queryFromAddress(here().search, registry), registry));
   }, [registry]);
 
   const back = useEffectEvent(() => {
     if (!registry) return;
     const was = queryFromAddress(here().search, registry);
     search({ ...was, panelOpen: query.panelOpen }, panelFromParams(new URLSearchParams(here().search), registry),
-           false, excludedOf(was.filters));
+           false, excludedOf(was.filters), tidyTo);
   });
   useEffect(() => onHistory(back), []);
 
