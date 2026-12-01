@@ -8,6 +8,7 @@ import { search_entries, export_entries, export_molecules, export_ligands, expor
          entry_layouts_2d } from "./search.js";
 import { query, DatabaseUnavailable } from "./db.js";
 import { gate } from "./gate.js";
+import { client_error_line, log_budget } from "./client_error.js";
 import { page_policy } from "./csp.js";
 import help from "./help_texts.js";
 import { citation_ris, citation_bibtex, citation_text, unpublished, short_name, full_name } from "./cite.js";
@@ -540,6 +541,14 @@ app.get("/api/export/dbn", async (req, res) => {
     res.json(await export_dot_brackets(req.query));
 });
 
+const client_error_budget = log_budget(30);
+
+app.post("/api/client_error", express.json({ limit: "2kb" }), (req, res) => {
+    let line = client_error_line(req.body);
+    if (line && client_error_budget()) console.error(line);
+    res.set("Cache-Control", "no-store").status(204).end();
+});
+
 app.use("/api", (req, res) => {
     res.status(404).json({ error: `No such endpoint: ${req.method} ${req.originalUrl}` });
 });
@@ -548,9 +557,19 @@ app.use((req, res) => send_app(res, 404));
 
 // Four arguments mark an error handler.
 app.use((err, req, res, next) => {
-    console.error(err);
-
     if (res.headersSent) return next(err);
+
+    // A broken request (a lone % in the address, bad JSON, too big a body) is the reader's, not a bug: no stack in the log.
+    if (err.status >= 400 && err.status < 500) {
+        if (req.path.startsWith("/api")) {
+            res.status(err.status).set("Cache-Control", "no-store").json({ error: "Bad request" });
+            return;
+        }
+        send_app(res, err.status);
+        return;
+    }
+
+    console.error(err);
 
     let away = err instanceof DatabaseUnavailable;
     let status = away ? 503 : 500;
