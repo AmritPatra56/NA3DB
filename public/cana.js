@@ -1,4 +1,4 @@
-// DNATCO's own palette (dnatco.datmos.org, checked 2026-11-17), not Mol*'s older copy.
+// DNATCO's own palette (dnatco.datmos.org, checked 2026-12-01: 9 classes and all 97 NtC halves), not Mol*'s older copy.
 export const NTC_CLASS_COLOURS = {
     A: "#FFEBA1", B: "#C8CFFF", BII: "#0059DA", miB: "#3BE8FB", Z: "#01F60E",
     IC: "#FA5CFB", OPN: "#E90000", SYN: "#FF8222", N: "#F2F2F2"
