@@ -54,7 +54,8 @@ test("an address with no page, and a footer page", async () => {
   expect(rail()).toEqual(["/search", "#", "/report"]);
   await router.navigate("/cite");
   await screen.findByRole("heading", { level: 1, name: "How to cite" });
-  expect(document.title).toBe("NA3DB · How to cite");
+  // The title is set in an effect, a moment after the heading is drawn.
+  await waitFor(() => expect(document.title).toBe("NA3DB · How to cite"));
 });
 
 test("old links go where the server sends them", async () => {

@@ -3,9 +3,18 @@ import { POLYMER_TYPE_ALIASES, DISPLAY_PARAMS, UNWRITTEN } from "./constants.js"
 // As Express matches: any case, trailing slash optional.
 const pageOf = (pathname) => pathname.toLowerCase().replace(/(.)\/$/, "$1");
 
+// A broken escape (a lone %) is kept as typed rather than thrown.
+export function decoded(text) {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
 export function routeOf(pathname) {
   const id = pathname.match(/^\/structure\/([^/]+)\/?$/i)?.[1];
-  if (id) return { name: "structure", id: decodeURIComponent(id) };
+  if (id) return { name: "structure", id: decoded(id) };
   const page = pageOf(pathname);
   if (page === "/") return { name: "landing" };
   if (page === "/search") return { name: "search" };
