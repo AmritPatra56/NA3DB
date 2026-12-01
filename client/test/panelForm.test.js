@@ -21,9 +21,17 @@ test("a pill group takes the link's values it offers, Any when it names none", (
   expect(from("").values.has_water).toEqual([]);
 });
 
+test("X-ray and EM each show their own resolution range, never the shared one (10.14)", () => {
+  const shown = (q) => ["xray_resolution_min", "em_resolution_min", "resolution_min"].filter((k) => from(q).shown[k]);
+  expect(shown("experimental_method=X-RAY DIFFRACTION")).toEqual(["xray_resolution_min"]);
+  expect(shown("experimental_method=ELECTRON MICROSCOPY")).toEqual(["em_resolution_min"]);
+  expect(shown("experimental_method=X-RAY DIFFRACTION,ELECTRON MICROSCOPY")).toEqual(["xray_resolution_min", "em_resolution_min"]);
+  expect(shown("experimental_method=SOLUTION NMR")).toEqual([]);
+});
+
 test("resolution shows only while a method that has one is on, or a link fills it", () => {
   expect(from("").shown.resolution_min).toBe(false);
-  expect(from("experimental_method=X-RAY DIFFRACTION").shown.resolution_min).toBe(true);
+  expect(from("experimental_method=NEUTRON DIFFRACTION").shown.resolution_min).toBe(true);
   expect(from("experimental_method=SOLUTION NMR").shown.resolution_min).toBe(false);
   const filled = from("resolution_max=2");
   expect(filled.shown.resolution_min).toBe(true);
@@ -44,11 +52,11 @@ test("Any clears the rest; another pill clears Any and toggles itself", () => {
 
 test("turning the last method with a resolution off hides it and empties both boxes", () => {
   let p = withPills(from(""), registry, "experimental_method", ["X-RAY DIFFRACTION"]);
-  p = withValue(withValue(p, "resolution_min", "1"), "resolution_max", "3");
-  expect(p.shown.resolution_min).toBe(true);
+  p = withValue(withValue(p, "xray_resolution_min", "1"), "xray_resolution_max", "3");
+  expect(p.shown.xray_resolution_min).toBe(true);
   p = withPill(p, registry, "experimental_method", "X-RAY DIFFRACTION");
-  expect(p.shown.resolution_min).toBe(false);
-  expect([p.values.resolution_min, p.values.resolution_max]).toEqual(["", ""]);
+  expect(p.shown.xray_resolution_min).toBe(false);
+  expect([p.values.xray_resolution_min, p.values.xray_resolution_max]).toEqual(["", ""]);
 });
 
 test("the filters asked: boxes trimmed, pills without Any, in drawn order", () => {
@@ -61,8 +69,9 @@ test("the filters asked: boxes trimmed, pills without Any, in drawn order", () =
 
 test("a category draws its fields once, a range with its partner beside it", () => {
   const demo = fieldsOf(registry, registry.groups.find((g) => g.name === "Demographics"));
-  expect(demo.map((f) => f.key)).toEqual(["entry_id", "author_name", "experimental_method", "resolution_min"]);
-  expect(demo[3].partner.key).toBe("resolution_max");
+  expect(demo.map((f) => f.key)).toEqual(["entry_id", "author_name", "experimental_method",
+                                          "xray_resolution_min", "em_resolution_min", "resolution_min"]);
+  expect(demo.slice(3).map((f) => f.partner.key)).toEqual(["xray_resolution_max", "em_resolution_max", "resolution_max"]);
 });
 
 test("a pill no entry has is left out unless the link picked it; past first are extra", () => {

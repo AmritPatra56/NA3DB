@@ -108,8 +108,22 @@ const METHOD_OPTIONS = [
 ].map(option);
 const METHOD_VALUES = METHOD_OPTIONS.map((o) => o.value);
 
-const RESOLUTION_METHODS = ["X-RAY DIFFRACTION", "ELECTRON MICROSCOPY", "NEUTRON DIFFRACTION",
-                            "ELECTRON CRYSTALLOGRAPHY", "POWDER DIFFRACTION", "FIBER DIFFRACTION"];
+const OTHER_RESOLUTION_METHODS = ["NEUTRON DIFFRACTION", "ELECTRON CRYSTALLOGRAPHY",
+                                  "POWDER DIFFRACTION", "FIBER DIFFRACTION"];
+
+// Entries made by none of these methods pass untouched; never rename a key, bookmarks use them.
+const resolution_range = (prefix, label, methods, [from, to]) => {
+    let other = `NOT EXISTS (SELECT 1 FROM exptl x WHERE x.entry_id = e.id
+                              AND x.method IN (${methods.map((m) => `'${m}'`).join(", ")}))`;
+    let common = { label, group: "Demographics", kind: "range", answered_by: "resolution" };
+    return [
+        { ...common, key: `${prefix}_min`, placeholder: `from, e.g. ${from}`, pair_with: `${prefix}_max`,
+          revealed_by: { key: "experimental_method", values: methods },
+          where: `AND (${other} OR ${RESOLUTION_SQL} >= ?)` },
+        { ...common, key: `${prefix}_max`, placeholder: `to, e.g. ${to}`,
+          where: `AND (${other} OR ${RESOLUTION_SQL} <= ?)` }
+    ];
+};
 
 export const GROUPS = [
     { name: "Demographics", slug: "demographics" },
@@ -280,10 +294,17 @@ export const FILTERS = [
         }
     },
 
+    // One range per method (10.14): 3 Å is ordinary for X-ray but very good for EM, so each
+    // range filters only its own method's entries and leaves the rest alone.
+    ...resolution_range("xray_resolution", "X-ray resolution (Å)", ["X-RAY DIFFRACTION"], ["2.0", "3.0"]),
+    ...resolution_range("em_resolution", "EM resolution (Å)", ["ELECTRON MICROSCOPY"], ["3.0", "4.0"]),
+
+    // The shared range from before 10.14: bookmarks keep it, and it applies to every entry as it did.
+    // The panel offers it only for the rarer methods, which have no range of their own.
     {
         key: "resolution_min", label: "Resolution (Å)", group: "Demographics", kind: "range",
         answered_by: "resolution", placeholder: "from, e.g. 2.0", pair_with: "resolution_max",
-        revealed_by: { key: "experimental_method", values: RESOLUTION_METHODS },
+        revealed_by: { key: "experimental_method", values: OTHER_RESOLUTION_METHODS },
         where: `AND ${RESOLUTION_SQL} >= ?`
     },
     {

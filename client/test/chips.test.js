@@ -8,6 +8,7 @@ const texts = (filters) => chipsOf(filters, registry).map((c) => c.text);
 test("one chip per value, named from the registry", () => {
   expect(texts({ experimental_method: ["X-RAY DIFFRACTION", "SOLUTION NMR"] })).toEqual(["Experimental method: X-ray", "Experimental method: NMR"]);
   expect(texts({ resolution_min: "1.5", resolution_max: "3" })).toEqual(["Resolution (Å) ≥ 1.5", "Resolution (Å) ≤ 3"]);
+  expect(texts({ xray_resolution_max: "2", em_resolution_max: "3.5" })).toEqual(["X-ray resolution (Å) ≤ 2", "EM resolution (Å) ≤ 3.5"]);
   expect(texts({ author_name: "Smith", ligand: "" })).toEqual(["Author name: Smith"]);
 });
 
