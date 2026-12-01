@@ -9,6 +9,7 @@ import { find_entry, entry_contents, entry_residues, entry_citation, entry_base_
 import { lineage_of, name_key } from "./taxonomy.js";
 import { detail_rows, molecule_groups, arc_views, base_pair_section, ntc_section } from "./detail.js";
 import help from "./help_texts.js";
+import { browseColumns } from "./client/src/browseColumns.js";
 
 let base;
 let server;
@@ -706,7 +707,7 @@ test("a list of taxa finds entries from any of them; a name that is no taxon sta
     assert.equal((await ids({ source_organism: "Bacteria,no such organism" })).size, 0, "one text, as before");
 });
 
-test("the landing page shows its five questions, laid out 2-1-2, without NAKB labels", async () => {
+test("the landing page shows its five questions in balanced columns, without NAKB labels", async () => {
     let sent = JSON.stringify(await (await fetch(base + "/api/browse")).json());
     assert.equal(BROWSE.length, 5);
     assert.ok(!BROWSE.some((g) => g.question === "Which molecule?"));
@@ -714,17 +715,16 @@ test("the landing page shows its five questions, laid out 2-1-2, without NAKB la
 
     assert.deepEqual(JSON.parse(sent).map((g) => g.question), BROWSE.map((g) => g.question));
 
-    let css = readFileSync(new URL("./public/style.css", import.meta.url), "utf8");
-    let grids = [...css.matchAll(/\.browse \{[^}]*grid-template-areas:([^;]+);/g)].map((m) => m[1].match(/"[^"]+"/g).map((r) => r.slice(1, -1).trim().split(/\s+/)));
-    let [desk, tablet, phone] = grids;
-    assert.equal(grids.length, 3, "desktop, tablet and phone");
-    assert.deepEqual(new Set(tablet.flat()), new Set(BROWSE.map((g) => g.area)));
-    assert.deepEqual(desk.map((r) => r.length), [3, 3]);
-    assert.equal(desk[0][1], desk[1][1], "the middle card spans both rows");
-    assert.notEqual(desk[0][0], desk[1][0]);
-    assert.notEqual(desk[0][2], desk[1][2]);
-    assert.deepEqual(new Set(desk.flat()), new Set(BROWSE.map((g) => g.area)));
-    assert.deepEqual(phone.flat(), BROWSE.map((g) => g.area), "a phone stacks the cards out of order");
+    // BrowseColumns lays them out (client/src/browseColumns.js); each card once, rows balanced.
+    let areas = (cols) => cols.map((col) => col.map((c) => c.area));
+    let rows = (cols) => cols.map((col) => col.reduce((n, c) => n + c.rows.length, 0));
+    for (const n of [3, 2]) {
+        let cols = browseColumns(BROWSE, n);
+        assert.equal(cols.length, n);
+        assert.deepEqual(areas(cols).flat().sort(), BROWSE.map((g) => g.area).sort(), `${n} columns hold every card once`);
+        assert.ok(Math.max(...rows(cols)) - Math.min(...rows(cols)) <= 3, `${n} columns of about the same height: ${rows(cols)}`);
+    }
+    assert.deepEqual(areas(browseColumns(BROWSE, 1)).flat(), BROWSE.map((g) => g.area), "a phone keeps the order");
 
     assert.ok(!sent.includes("\u2014"), "no em dash on the landing cards");
 });
@@ -921,12 +921,17 @@ test("the compare API takes two different chains as ENTRY:CHAIN", async () => {
     assert.equal((await get("?a=ZZZZ:A&b=4TNA:A")).status, 404);
 });
 
-test("wide, the Views take a column beside the sections", () => {
+// Every @media block for the side-by-side width: full screen has its own as well as the main one.
+function wide_css() {
     let css = readFileSync(new URL("./public/style.css", import.meta.url), "utf8");
     let side = readFileSync(new URL("./client/src/reading.js", import.meta.url), "utf8").match(/const SIDE = "([^"]+)"/)[1];
-    let wide = css.slice(css.indexOf(`@media ${side} {`));
-    assert.ok(css.includes(`@media ${side} {`), "the script and the page agree on when the Views sit beside");
-    wide = wide.slice(0, wide.indexOf("\n}\n"));
+    let blocks = css.split(`@media ${side} {`).slice(1).map((b) => b.slice(0, b.indexOf("\n}\n")));
+    assert.ok(blocks.length > 0, "the script and the page agree on when the Views sit beside");
+    return blocks.join("\n");
+}
+
+test("wide, the Views take a column beside the sections", () => {
+    let wide = wide_css();
     assert.match(wide, /grid-template-rows: repeat\(var\(--rows\), auto\) 1fr;/,
                  "a last 1fr row takes the Views' extra height, so no gap opens between sections");
     assert.match(wide, /> #views \{[^}]*grid-column: 2;[^}]*grid-row: 1 \/ -1;[^}]*position: sticky;/);
@@ -971,21 +976,17 @@ test("the 3D view frames our own viewer, lazily, and the page is isolated so coo
     }
 });
 
-test("one handle in the gutter swaps which column is the wide one", () => {
+test("one button in the band enlarges or shrinks the Views column", () => {
     let sheet = readFileSync(new URL("./public/style.css", import.meta.url), "utf8");
     assert.match(sheet, /\.band_swap::before \{[^}]*mask-image/,
                  "its own glyph in place of the download arrow");
-    let css = readFileSync(new URL("./public/style.css", import.meta.url), "utf8");
-    let side = readFileSync(new URL("./client/src/reading.js", import.meta.url), "utf8").match(/const SIDE = "([^"]+)"/)[1];
-    let wide = css.slice(css.indexOf(`@media ${side} {`));
-    wide = wide.slice(0, wide.indexOf("\n}\n"));
+    let wide = wide_css();
 
-    assert.match(wide, /grid-template-columns: minmax\(0, 1fr\) var\(--viewer\);/, "the row as it starts");
-    assert.match(wide, /\.structure_page\.views_wide \.detail_body \{\s*grid-template-columns: var\(--viewer\) minmax\(0, 1fr\);/,
-                 "swapped, the two widths trade places and nothing moves sideways");
+    assert.match(wide, /grid-template-columns:\s*minmax\(0, 1fr\)\s*clamp\(360px,[^;]*var\(--share, 0\.45\)/,
+                 "the sections first, the Views beside them taking --share of the row");
     assert.match(wide, /\.band_swap \{ display: inline-flex; \}/,
-                 "shown only where there are two columns to swap");
-    assert.match(css, /\.band_swap \{[^}]*display: none;/, "and hidden everywhere else");
+                 "shown only where there are two columns to size");
+    assert.match(sheet, /\.band_swap \{[^}]*display: none;/, "and hidden everywhere else");
 });
 
 test("no em dash anywhere a structure page or an error page shows", async () => {
