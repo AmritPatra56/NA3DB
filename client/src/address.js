@@ -58,3 +58,9 @@ export async function pushMark(mark) {
 export function back() {
   router.navigate(-1);
 }
+
+// Steps back out of an open panel, then jumps to a section as a plain link would.
+export async function backTo(id) {
+  await router.navigate(-1);
+  setTimeout(() => { window.location.hash = id; }, 0);
+}

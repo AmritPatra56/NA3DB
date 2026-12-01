@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { pairKind, pairGroup, pairGroups, readHidden, toggleHidden, drawing, trim, fullBox, zoomAt, clampBox, isWhole } from "../src/twoD.js";
+import { pairKind, pairGroup, pairGroups, readHidden, toggleHidden, drawing, trim, fullBox, zoomAt, clampBox, isWhole, residueKey, nearest, focusIn } from "../src/twoD.js";
 
 // A hairpin GGAAACC... in short: G1 C5 pair, A3 left out of the drawing.
 const MAP = {
@@ -90,4 +90,22 @@ test("the remembered choice keeps only known groups, in the section's order", ()
   expect(readHidden("nc,junk,,gu")).toEqual(["nc", "gu"]);
   expect(toggleHidden(["nc"], "au")).toEqual(["au", "nc"]);
   expect(toggleHidden(["au", "nc"], "nc")).toEqual(["au"]);
+});
+
+test("a nucleotide is named as the 1D names it: strand and label_seq_id", () => {
+  expect(residueKey("A", 12)).toBe("A 12");
+});
+
+test("pointing finds the closest drawn nucleotide, within reach", () => {
+  const d = drawing(LAYOUT, MAP);
+  expect(nearest(d.residues, 18, 9, 5).pos).toBe(5);
+  expect(nearest(d.residues, 50, 50, 5)).toBeNull();
+});
+
+test("the focus lights a nucleotide and its partners, only in its own chain", () => {
+  const d = drawing(LAYOUT, MAP);
+  expect(focusIn(d, "A", "A 1")).toEqual({ pos: 1, partners: new Set([5]) });
+  expect(focusIn(d, "A", "A 3")).toBeNull();
+  expect(focusIn(d, "B", "A 1")).toBeNull();
+  expect(focusIn(d, "A", null)).toBeNull();
 });
