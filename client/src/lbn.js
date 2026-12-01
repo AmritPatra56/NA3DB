@@ -69,3 +69,21 @@ export function rowsByPair(pairs) {
 }
 
 export const rowKey = (p) => `${p.ends.join("|")}|${p.family}`;
+
+// The next nucleotide in dir (1 or -1), jumping the "&" between strands; stays put at the ends.
+export function stepColumn(map, from, dir) {
+  if (from === null) {
+    const i = dir > 0 ? map.cols.findIndex(Boolean) : map.cols.findLastIndex(Boolean);
+    return i < 0 ? null : i;
+  }
+  for (let i = from + dir; i >= 0 && i < map.cols.length; i += dir) if (map.cols[i]) return i;
+  return from;
+}
+
+// What a key does to the kept nucleotide, in the 1D and the 2D alike.
+export function pinKey({ key, altKey, ctrlKey, metaKey, shiftKey }) {
+  if (altKey || ctrlKey || metaKey || shiftKey) return null;
+  return { ArrowRight: 1, ArrowLeft: -1, Enter: "show", Escape: "drop" }[key] ?? null;
+}
+
+export const KEYS_TIP = "Use ← → to move along the chain, Enter to bring it into view, Esc to let go.";

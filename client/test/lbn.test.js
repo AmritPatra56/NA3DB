@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 import map from "./seqmap4opj.json" with { type: "json" };
-import { lbnLines, columnKey, columnWords, pairKey, pairColumns, strandsOf, scrollFor, rowsByPair, rowKey, columnOf } from "../src/lbn.js";
+import { lbnLines, columnKey, columnWords, pairKey, pairColumns, strandsOf, scrollFor, rowsByPair, rowKey, columnOf, stepColumn, pinKey } from "../src/lbn.js";
 
 test("the 4OPJ lines", () => {
   expect(lbnLines(map)).toEqual(["       B′           D", "seq    CGCGAaTTCGCG&CGCGAaTTCGCG", "WC     .((((((((((.&.))))))))))."]);
@@ -39,4 +39,26 @@ test("a nucleotide named by the 2D is found in the lines", () => {
   expect(columnOf(map, "A:2 4")).toBe(3);
   expect(columnOf(map, "Z 1")).toBe(null);
   expect(columnOf(map, null)).toBe(null);
+});
+
+test("the arrow keys step through the nucleotides, over the strand break", () => {
+  expect(stepColumn(map, 3, 1)).toBe(4);
+  expect(stepColumn(map, 3, -1)).toBe(2);
+  expect(stepColumn(map, 11, 1)).toBe(13);
+  expect(stepColumn(map, 13, -1)).toBe(11);
+  expect(stepColumn(map, 0, -1)).toBe(0);
+  expect(stepColumn(map, 24, 1)).toBe(24);
+  expect(stepColumn(map, null, 1)).toBe(0);
+  expect(stepColumn(map, null, -1)).toBe(24);
+  expect(stepColumn({ cols: [] }, null, 1)).toBe(null);
+});
+
+test("the keys that move, show or drop the kept nucleotide", () => {
+  expect(pinKey({ key: "ArrowRight" })).toBe(1);
+  expect(pinKey({ key: "ArrowLeft" })).toBe(-1);
+  expect(pinKey({ key: "Enter" })).toBe("show");
+  expect(pinKey({ key: "Escape" })).toBe("drop");
+  expect(pinKey({ key: "ArrowRight", shiftKey: true })).toBe(null);
+  expect(pinKey({ key: "ArrowLeft", ctrlKey: true })).toBe(null);
+  expect(pinKey({ key: "a" })).toBe(null);
 });

@@ -1,7 +1,8 @@
-import { focusIn, nearest, residueKey, trim } from "../twoD.js";
+import { pinKey } from "../lbn.js";
+import { focusIn, nearest, residueKey, stepResidue, trim } from "../twoD.js";
 
 // The drawing itself. Pointing at a nucleotide, or tapping it, goes up to Views (link).
-function TwoDDrawing({ svgRef, d, pairs, chain, label, zoom, link }) {
+function TwoDDrawing({ svgRef, d, pairs, chain, label, zoom, link, kept }) {
   const s = d.step;
   const focus = focusIn(d, chain, link.key);
   const at = (ev) => {
@@ -16,12 +17,30 @@ function TwoDDrawing({ svgRef, d, pairs, chain, label, zoom, link }) {
     return focus.partners.has(r.pos) ? "two_d_partner" : null;
   };
 
+  // The same keys as the 1D: ← → along the chain, Enter into sight, Esc lets go.
+  const onKey = (ev) => {
+    const act = pinKey(ev);
+    if (act === null || (kept === null && typeof act === "string")) return;
+    if (act === "drop") {
+      ev.stopPropagation();
+      link.onKeep(residueKey(chain, kept));
+      return;
+    }
+    ev.preventDefault();
+    const pos = act === "show" ? kept : stepResidue(d.residues, kept, act);
+    if (pos === null) return;
+    if (pos !== kept) link.onKeep(residueKey(chain, pos));
+    const r = d.residues.find((s) => s.pos === pos);
+    zoom.onShow(r.x, r.y, act === "show");
+  };
+
   const classes = ["two_d_svg", !zoom.whole && "two_d_moving", focus && "two_d_dim"].filter(Boolean).join(" ");
 
   return (
     <svg ref={svgRef} className={classes}
          viewBox={`${zoom.box.x} ${zoom.box.y} ${zoom.box.w} ${zoom.box.h}`}
          role="img" aria-label={`2D diagram of chain ${label}, drawn by R2DT`}
+         tabIndex={0} onKeyDown={onKey} aria-keyshortcuts="ArrowLeft ArrowRight Enter Escape"
          onPointerDown={zoom.onPointerDown}
          onPointerMove={(ev) => {
            zoom.onPointerMove(ev);
