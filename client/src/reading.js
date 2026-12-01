@@ -1,3 +1,5 @@
+import { decoded } from "./route.js";
+
 export const NARROW = "(max-width: 1023px)";
 
 // The last section whose band passed the reading line; at the bottom the last short ones never reach it, so the page end counts.
@@ -20,7 +22,7 @@ export function sectionBeingRead() {
 
 // A link to a section (#base-pairs) opens there once the page has drawn.
 export function scrollToSection(hash) {
-  const target = hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+  const target = hash.length > 1 ? document.getElementById(decoded(hash.slice(1))) : null;
   target?.scrollIntoView({ block: "start" });
   return target !== null;
 }

@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { routeOf, isRouted, redirectOf, railOf } from "../src/route.js";
+import { routeOf, isRouted, redirectOf, railOf, decoded } from "../src/route.js";
 
 test("pages match in any case, with one slash at the end or none", () => {
   expect(routeOf("/").name).toBe("landing");
@@ -8,6 +8,13 @@ test("pages match in any case, with one slash at the end or none", () => {
   expect(routeOf("/Help/").name).toBe("unwritten");
   expect(routeOf("/structure/1ttt")).toEqual({ name: "structure", id: "1ttt" });
   expect(routeOf("/structure/1TTT/")).toEqual({ name: "structure", id: "1TTT" });
+});
+
+test("a broken escape is kept as typed instead of breaking the page", () => {
+  expect(decoded("1B23%20x")).toBe("1B23 x");
+  expect(decoded("%")).toBe("%");
+  expect(decoded("1B23%E0")).toBe("1B23%E0");
+  expect(routeOf("/structure/%E0")).toEqual({ name: "structure", id: "%E0" });
 });
 
 test("anything else is Page not found, loaded in full", () => {

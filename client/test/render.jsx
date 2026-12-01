@@ -1,8 +1,7 @@
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { render } from "@testing-library/react";
 import { vi } from "vitest";
-import App from "../src/App.jsx";
-import { routes } from "../src/routes.jsx";
+import { site } from "../src/routes.jsx";
 import { attachRouter } from "../src/address.js";
 import replies from "./replies.json" with { type: "json" };
 import fields from "./fields.json" with { type: "json" };
@@ -33,7 +32,7 @@ export function renderAt(path) {
       ? new Response(JSON.stringify({ error: `Nothing at ${url}` }), { status: 404 })
       : new Response(JSON.stringify(body), { status: 200 });
   });
-  const router = createMemoryRouter([{ element: <App />, children: routes }], { initialEntries: [path] });
+  const router = createMemoryRouter(site, { initialEntries: [path] });
   attachRouter(router);
   return { ...render(<RouterProvider router={router} />), router, asked };
 }
