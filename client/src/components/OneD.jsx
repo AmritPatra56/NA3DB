@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import LbnInfo from "./LbnInfo.jsx";
-import { LABEL, columnWords, lbnLines, scrollFor } from "../lbn.js";
+import { KEYS_TIP, LABEL, columnWords, lbnLines, pinKey, scrollFor, stepColumn } from "../lbn.js";
 import { SIDE } from "../reading.js";
 import { useMedia } from "../hooks/useMedia.js";
 import { useOneD } from "../hooks/useOneD.js";
@@ -15,6 +15,15 @@ function measure(pre, map) {
   const line = range.getBoundingClientRect();
   const width = line.width / map.seq.length;
   return { line, width, left: line.left - pre.getBoundingClientRect().left - pre.clientLeft + pre.scrollLeft };
+}
+
+// Brings column i into sight: to the middle when asked, else only if it is out of sight.
+function follow(pre, map, i, middle) {
+  const at = measure(pre, map);
+  const x = at.left + i * at.width;
+  const { scrollLeft, clientWidth } = pre;
+  if (middle || x < scrollLeft || x + at.width > scrollLeft + clientWidth) pre.scrollLeft = scrollFor(i, i, at, clientWidth);
+  return at;
 }
 
 function OneD({ pdbId, pin, link, tableRows, onFindRow }) {
@@ -41,11 +50,7 @@ function OneD({ pdbId, pin, link, tableRows, onFindRow }) {
   // Linked: a nucleotide kept in the 2D is brought into sight here.
   useEffect(() => {
     if (kept === null || !pre.current) return;
-    const at = measure(pre.current, map);
-    keepRuler(at);
-    const x = at.left + kept * at.width;
-    const { scrollLeft, clientWidth } = pre.current;
-    if (x < scrollLeft || x + at.width > scrollLeft + clientWidth) pre.current.scrollLeft = scrollFor(kept, kept, at, clientWidth);
+    keepRuler(follow(pre.current, map, kept, false));
   }, [kept, map]);
 
   if (error) {
@@ -64,6 +69,22 @@ function OneD({ pdbId, pin, link, tableRows, onFindRow }) {
     const i = Math.floor((ev.clientX - line.left) / width);
     return i >= 0 && i < map.seq.length && map.cols[i] ? i : null;
   };
+  // ← → move the pin, Enter brings it to the middle, Esc lets it go (a second Esc leaves full screen).
+  const pinned = kept ?? sel.pinned;
+  const onKey = (ev) => {
+    const act = pinKey(ev);
+    if (act === null || (pinned === null && typeof act === "string")) return;
+    if (act === "drop") {
+      ev.stopPropagation();
+      onKeep(pinned);
+      return;
+    }
+    ev.preventDefault();
+    const to = act === "show" ? pinned : stepColumn(map, pinned, act);
+    if (to === null) return;
+    if (to !== pinned) onKeep(to);
+    keepRuler(follow(pre.current, map, to, act === "show"));
+  };
   const file = `/api/entries/${encodeURIComponent(map.pdb_id ?? pdbId)}/sequence_map?strands=${encodeURIComponent(map.shown.join(","))}&format=text`;
 
   return (
@@ -74,7 +95,8 @@ function OneD({ pdbId, pin, link, tableRows, onFindRow }) {
              aria-label={`Sequence and base pairs of strands ${map.names.join(", ")} in layered dot-bracket notation`}
              onPointerMove={(ev) => onPoint(colAt(ev))}
              onPointerLeave={(ev) => { if (ev.pointerType === "mouse") onPoint(null); }}
-             onClick={(ev) => onKeep(colAt(ev))}>
+             onClick={(ev) => onKeep(colAt(ev))} onKeyDown={onKey}
+             aria-keyshortcuts="ArrowLeft ArrowRight Enter Escape">
           {lines.map((l) => l.slice(LABEL)).join("\n")}
           {words && ruler && [shown, ...words.partners].map((c, n) => (
             <span key={n} className={n ? "lbn_band lbn_partner" : "lbn_band"}
@@ -85,6 +107,7 @@ function OneD({ pdbId, pin, link, tableRows, onFindRow }) {
       <LbnInfo infoRef={info} map={map} shown={shown} words={words} missing={sel.missing}
                back={sel.back && shown === sel.pinned && !side ? sel.back : null}
                tableRows={tableRows} onFindRow={onFindRow} />
+      {pinned !== null && <p className="lbn_keys">{KEYS_TIP}</p>}
       <p className="lbn_note">{map.rows.length ? "" : "No base pairs recorded. "}<a className="download download_small" href={file} download>Download as text</a></p>
     </div>
   );

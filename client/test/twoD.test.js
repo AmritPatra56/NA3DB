@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { pairKind, pairGroup, pairGroups, readHidden, toggleHidden, drawing, trim, fullBox, zoomAt, clampBox, isWhole, residueKey, nearest, focusIn } from "../src/twoD.js";
+import { pairKind, pairGroup, pairGroups, readHidden, toggleHidden, drawing, trim, fullBox, zoomAt, clampBox, isWhole, residueKey, nearest, focusIn, stepResidue, showIn } from "../src/twoD.js";
 
 // A hairpin GGAAACC... in short: G1 C5 pair, A3 left out of the drawing.
 const MAP = {
@@ -108,4 +108,24 @@ test("the focus lights a nucleotide and its partners, only in its own chain", ()
   expect(focusIn(d, "A", "A 3")).toBeNull();
   expect(focusIn(d, "B", "A 1")).toBeNull();
   expect(focusIn(d, "A", null)).toBeNull();
+});
+
+test("the arrow keys step along the drawn chain, gaps in the numbering included", () => {
+  const rs = [{ pos: 1 }, { pos: 2 }, { pos: 5 }];
+  expect(stepResidue(rs, 2, 1)).toBe(5);
+  expect(stepResidue(rs, 5, -1)).toBe(2);
+  expect(stepResidue(rs, 5, 1)).toBe(5);
+  expect(stepResidue(rs, 1, -1)).toBe(1);
+  expect(stepResidue(rs, null, 1)).toBe(1);
+  expect(stepResidue(rs, null, -1)).toBe(5);
+  expect(stepResidue([], null, 1)).toBe(null);
+});
+
+test("a kept nucleotide is brought into the view box", () => {
+  const full = { x: 0, y: 0, w: 100, h: 100 };
+  const box = { x: 0, y: 0, w: 20, h: 20 };
+  expect(showIn(box, 10, 10, false, full, 2)).toBe(box);
+  expect(showIn(box, 10, 10, true, full, 2)).toEqual({ x: 0, y: 0, w: 20, h: 20 });
+  expect(showIn(box, 50, 60, false, full, 2)).toEqual({ x: 40, y: 50, w: 20, h: 20 });
+  expect(showIn(box, 99, 99, false, full, 2)).toEqual({ x: 80, y: 80, w: 20, h: 20 });
 });
