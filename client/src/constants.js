@@ -15,3 +15,6 @@ export const PHONE = "(max-width: 640px)";
 
 // localStorage: the pair groups switched off in the 2D diagram, comma-separated.
 export const TWO_D_HIDDEN = "two_d_hidden";
+
+// localStorage: "on" when the Views section shows the 1D and 2D linked.
+export const LINKED_VIEW = "linked_view";

@@ -9,6 +9,8 @@ export function usePanZoom(svgRef, key, full, step) {
   const [view, setView] = useState({ key: null, box: null });
   const box = view.key === key && view.box ? view.box : full;
   const drag = useRef(null);
+  const press = useRef(null);
+  const moved = useRef(false);
 
   const set = (next) => setView({ key, box: next });
 
@@ -43,16 +45,23 @@ export function usePanZoom(svgRef, key, full, step) {
     onZoomIn: () => { const c = centre(); set(zoomAt(box, STEP, c.x, c.y, full, step)); },
     onZoomOut: () => { const c = centre(); set(zoomAt(box, 1 / STEP, c.x, c.y, full, step)); },
     onReset: () => set(full),
+    // A press that moved is a drag, not a click on a nucleotide.
+    wasDrag: () => moved.current,
     onPointerDown: (ev) => {
+      press.current = { x: ev.clientX, y: ev.clientY };
+      moved.current = false;
       if (isWhole(box, full)) return;
       ev.currentTarget.setPointerCapture(ev.pointerId);
       drag.current = toDrawing(ev);
     },
     onPointerMove: (ev) => {
+      if (press.current && Math.hypot(ev.clientX - press.current.x, ev.clientY - press.current.y) > 4) moved.current = true;
       if (!drag.current) return;
       const p = toDrawing(ev);
       set(clampBox({ ...box, x: box.x + drag.current.x - p.x, y: box.y + drag.current.y - p.y }, full));
     },
-    onPointerUp: () => { drag.current = null; },
+    onPointerUp: () => { drag.current = null; press.current = null; },
+    dragging: () => drag.current !== null,
+    toDrawing,
   };
 }

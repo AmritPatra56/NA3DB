@@ -46,6 +46,12 @@ export function pairColumns(map, a, b) {
   return i === undefined || j === undefined ? null : [i, j];
 }
 
+export function columnOf(map, key) {
+  if (!key) return null;
+  const i = map.cols.findIndex((c, n) => c && columnKey(map, n) === key);
+  return i < 0 ? null : i;
+}
+
 export const strandsOf = (a, b) => [...new Set([a, b].map((k) => k.split(" ")[0]))];
 
 export function scrollFor(i, j, { width, left }, room) {

@@ -17,8 +17,8 @@ function measure(pre, map) {
   return { line, width, left: line.left - pre.getBoundingClientRect().left - pre.clientLeft + pre.scrollLeft };
 }
 
-function OneD({ pdbId, pin, tableRows, onFindRow }) {
-  const { map, error, sel, shown, onPoint, onKeep } = useOneD(pdbId, pin);
+function OneD({ pdbId, pin, link, tableRows, onFindRow }) {
+  const { map, error, sel, shown, kept, onPoint, onKeep } = useOneD(pdbId, pin, link);
   const side = useMedia(SIDE);
   const pre = useRef(null);
   const info = useRef(null);
@@ -37,6 +37,16 @@ function OneD({ pdbId, pin, tableRows, onFindRow }) {
     if (side) info.current?.scrollIntoView({ block: "nearest" });
     else document.getElementById("views").scrollIntoView({ block: "start" });
   }, [sel, map, side]);
+
+  // Linked: a nucleotide kept in the 2D is brought into sight here.
+  useEffect(() => {
+    if (kept === null || !pre.current) return;
+    const at = measure(pre.current, map);
+    keepRuler(at);
+    const x = at.left + kept * at.width;
+    const { scrollLeft, clientWidth } = pre.current;
+    if (x < scrollLeft || x + at.width > scrollLeft + clientWidth) pre.current.scrollLeft = scrollFor(kept, kept, at, clientWidth);
+  }, [kept, map]);
 
   if (error) {
     const say = error.status === 404 ? "No nucleic-acid chain to show." : "The base pairs could not be loaded. Reload the page to try again.";

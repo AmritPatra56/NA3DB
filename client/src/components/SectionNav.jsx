@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { PAGE_GROUPS } from "../structure.js";
 
-function SectionNav({ sections, current, inert }) {
+// In full screen the other sections are hidden, so a link first steps back out of it.
+function SectionNav({ sections, current, inert, onLeave }) {
   useEffect(() => {
     const nav = document.getElementById("section_nav");
     const item = nav?.querySelector('[aria-current="true"]');
@@ -19,7 +20,8 @@ function SectionNav({ sections, current, inert }) {
           <div className={`nav_group group_${group.key}`} key={group.key}>
             {inGroup[0].title !== group.label && <div className="nav_group_label">{group.label}</div>}
             {inGroup.map((s) => (
-              <a href={`#${s.id}`} key={s.id} aria-current={s.id === current ? "true" : undefined}
+              <a href={`#${s.id}`} key={s.id} onClick={onLeave ? (ev) => { ev.preventDefault(); onLeave(s.id); } : undefined}
+                 aria-current={s.id === current ? "true" : undefined}
                  className={`nav_item${s.title === group.label ? " nav_solo" : ""}${s.empty ? " empty" : ""}`}>{s.title}</a>
             ))}
           </div>

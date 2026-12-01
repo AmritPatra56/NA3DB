@@ -98,3 +98,29 @@ export function clampBox(box, full) {
 }
 
 export const isWhole = (box, full) => box.w >= full.w - 1e-6;
+
+// The 1D names a nucleotide by strand and label_seq_id, so the two views can share it.
+export const residueKey = (chain, pos) => `${chain} ${pos}`;
+
+// The drawn residue under a point, if one is close enough.
+export function nearest(residues, x, y, reach) {
+  let best = null;
+  let gap = reach;
+  for (const r of residues) {
+    const d = Math.hypot(r.x - x, r.y - y);
+    if (d < gap) [best, gap] = [r, d];
+  }
+  return best;
+}
+
+// The nucleotide in focus and its partners, as drawn in this chain.
+export function focusIn(d, chain, key) {
+  const r = key && d.residues.find((s) => residueKey(chain, s.pos) === key);
+  if (!r) return null;
+  const partners = new Set();
+  for (const p of d.pairs) {
+    if (p.a.pos === r.pos) partners.add(p.b.pos);
+    if (p.b.pos === r.pos) partners.add(p.a.pos);
+  }
+  return { pos: r.pos, partners };
+}

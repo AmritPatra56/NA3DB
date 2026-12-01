@@ -1,6 +1,7 @@
 import StructureFacts from "./StructureFacts.jsx";
 import Molecules from "./Molecules.jsx";
 import Views from "./Views.jsx";
+import ViewLink from "./ViewLink.jsx";
 import Sources from "./Sources.jsx";
 import BasePairs from "./BasePairs.jsx";
 import NtcFamilies from "./NtcFamilies.jsx";
@@ -23,7 +24,7 @@ import { useHelp } from "../hooks/useHelp.js";
 import { useFolds } from "../hooks/useFolds.js";
 import { usePairLink } from "../hooks/usePairLink.js";
 import { rowsByPair } from "../lbn.js";
-import { pushMark, back } from "../address.js";
+import { pushMark, back, backTo } from "../address.js";
 
 function Structure({ entry, molecules, pairs, expanded, help }) {
   const [navFolded, toggleNav] = useRemembered("section_nav", "folded", "open");
@@ -34,6 +35,10 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
   const link = usePairLink();
   const note = useHelp();
   const folds = useFolds();
+  // Linked view needs the room, so it widens the views without changing the remembered choice.
+  const wide = viewsWide || choice.linked;
+  // Full screen is its own history step, so the browser's Back closes it.
+  const full = choice.linked && expanded?.views === "full";
   const showPair = (a, b, row) => {
     choice.onShow("1d");
     link.onShowPair(a, b, row);
@@ -53,11 +58,17 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
   const sections = [
     { id: "views", title: "Views", group: "views", empty: nucleicChains === 0,
       tools: (
-        <button type="button" className="download download_small band_swap" aria-pressed={viewsWide} onClick={toggleWide}>
-          <span className="band_swap_say">{viewsWide ? "Shrink views" : "Enlarge views"}</span>
-        </button>
+        <>
+          {!full && <ViewLink linked={choice.linked} onLink={choice.onLink} />}
+          {!choice.linked && (
+            <button type="button" className="download download_small band_swap" aria-pressed={viewsWide} onClick={toggleWide}>
+              <span className="band_swap_say">{viewsWide ? "Shrink views" : "Enlarge views"}</span>
+            </button>
+          )}
+        </>
       ),
       body: nucleicChains > 0 && <Views pdbId={entry.pdb_id} viewer={entry.viewer} choice={choice} pin={link.pin}
+                                         full={full} onFull={() => pushMark({ views: "full" })} onLeave={back}
                                          tableRows={rowsByPair(pairs.base_pairs?.noncanonical ?? [])} onFindRow={link.onFindRow} /> },
     { id: "overview", title: "Overview", group: "overview",
       body: <StructureFacts rows={shown.filter((row) => !CONFORMATION.has(row.key))} pdbId={entry.pdb_id} cited={Boolean(entry.citation)} /> },
@@ -100,8 +111,8 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
         <h1>{entry.pdb_id}</h1>
       </div>
       <div className="results_area_body">
-        <div className={`structure_page${navFolded ? " nav_folded" : ""}${viewsWide ? " views_wide" : ""}`}>
-          <SectionNav sections={sections} current={reading} inert={navInert} />
+        <div className={`structure_page${navFolded ? " nav_folded" : ""}${wide ? " views_wide" : ""}${full ? " views_full_page" : ""}`}>
+          <SectionNav sections={sections} current={full ? "views" : reading} inert={navInert} onLeave={full ? backTo : null} />
           <div className="nav_edge">
             <button type="button" className="panel_handle nav_handle" aria-controls="section_nav"
                     aria-expanded={!navFolded} aria-label={navLabel} title={navLabel} onClick={toggleNav}>
