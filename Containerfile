@@ -27,6 +27,8 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY . .
 COPY --from=client /build/client/dist ./client/dist
+# The 3D viewer's big binaries, gzipped once here instead of on every request (viewer_gzip.js).
+RUN node viewer_gzip.js viewer
 
 # The image's own unprivileged user: a break-in gets no root inside.
 USER node
