@@ -22,7 +22,9 @@ export function useBoxSuggest(text, getPath, onPick) {
   const wanted = focused && suggestable(trimmed) ? trimmed : null;
   const { data: reply } = useApi(focused ? ask.path : null, SUGGEST_MS, ask.round);
   const items = reply?.groups.flatMap((g) => g.items) ?? [];
-  const open = wanted !== null && reply?.text === wanted && items.length > 0 && closedFor !== wanted;
+  // The server folds accents in the text it sends back ("Šponer" comes back "Sponer"), so the reply is
+  // matched by the request it answered: useApi only hands over the reply for the current path.
+  const open = wanted !== null && ask.path === getPath(wanted) && items.length > 0 && closedFor !== wanted;
   const selecting = open && active.for === wanted;
   const at = selecting ? active.at : -1;
   const fresh = () => setActive({ for: null, at: -1 });
@@ -33,6 +35,11 @@ export function useBoxSuggest(text, getPath, onPick) {
   };
 
   function onKeyDown(e) {
+    // Enter searches, so the list must stay shut even if it arrives after the key.
+    if (e.key === "Enter" && at < 0) {
+      setClosedFor(wanted);
+      return;
+    }
     if (!open) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
@@ -40,8 +47,6 @@ export function useBoxSuggest(text, getPath, onPick) {
     } else if (e.key === "Enter" && at >= 0) {
       e.preventDefault();
       pick(items[at]);
-    } else if (e.key === "Enter") {
-      setClosedFor(wanted);
     } else if (e.key === "Escape") {
       e.preventDefault();
       setClosedFor(wanted);
