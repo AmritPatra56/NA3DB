@@ -317,33 +317,8 @@ export function build_where(query_params) {
     return { where: search, values };
 }
 
-// Rank 0: phrase and whole words; 1: phrase, partial words; 2: words apart, whole; 3: words apart, partial.
-function best_match(query_params, offset, sort) {
-    let text = clean_text(as_text(query_params.q));
-    let units = text ? search_units(text) : [];
-    if (!sort.ranked || units.length === 0) {
-        return { order: sort.unique ? sort.sql : `${sort.sql}, e.id`, values: [] };
-    }
-
-    let values = [];
-    let p = (v) => { values.push(v); return "$" + (offset + values.length); };
-
-    let phrase = text.replaceAll("\"", " ").replace(/\s+/g, " ").trim();
-    let has_phrase = `(d.prose LIKE ${p(like_normalised(phrase))} OR d.entities ILIKE ${p(like_contains(phrase))})`;
-
-    let whole = units.map((unit) => {
-        let spellings = [...new Set(unit.map((s) => like_normalised(s).slice(1, -1)).filter((s) => s && s !== "-"))];
-        if (spellings.length === 0) return "TRUE";
-        let re = p(`(^|[^a-z0-9])(${spellings.join("|")})(s|es)?([^a-z0-9]|$)`);
-        return `(d.prose ~ ${re} OR lower(coalesce(d.title, '')) ~ ${re}
-                 OR lower(coalesce(d.entities, '')) ~ ${re} OR lower(coalesce(d.residues, '')) ~ ${re})`;
-    }).join(" AND ");
-
-    let rank = `(SELECT CASE WHEN ${has_phrase} THEN 0 ELSE 2 END
-                      + CASE WHEN ${whole} THEN 0 ELSE 1 END
-                   FROM doc d WHERE d.id = e.id)`;
-    return { order: `${rank}, e.id`, values };
-}
+// e.id breaks ties, so a row cannot land on two pages.
+const order_of = (sort) => (sort.unique ? sort.sql : `${sort.sql}, e.id`);
 
 const EXPORT_LIMIT = 5000;
 
@@ -363,7 +338,7 @@ export async function search_entries(query_params) {
     let offset = (page - 1) * page_size;
 
     let sort = sort_by(as_text(query_params.sort));
-    let { order, values: ranking } = best_match(query_params, values.length, sort);
+    let order = order_of(sort);
 
     let [rows, counted] = await Promise.all([
         // Ids first: with the columns in the same query the last page took 1.7 s.
@@ -375,7 +350,7 @@ export async function search_entries(query_params) {
                    ORDER BY ${order}
                    LIMIT ${page_size} OFFSET ${offset}
                )
-               ORDER BY ${order}`, [...values, ...ranking]),
+               ORDER BY ${order}`, values),
 
         query(`SELECT count(*) AS n FROM entry e WHERE ${where}`, values)
     ]);
@@ -490,13 +465,13 @@ export async function export_entries(query_params) {
     let { where, values } = build_where(query_params);
 
     let sort = sort_by(as_text(query_params.sort));
-    let { order, values: ranking } = best_match(query_params, values.length, sort);
+    let order = order_of(sort);
 
     let [rows, counted] = await Promise.all([
         query(`SELECT ${STRUCTURE_COLUMNS} ${ENTRY_JOINS}
                WHERE ${where}
                ORDER BY ${order}
-               LIMIT ${EXPORT_LIMIT}`, [...values, ...ranking]),
+               LIMIT ${EXPORT_LIMIT}`, values),
 
         query(`SELECT count(*) AS n FROM entry e WHERE ${where}`, values)
     ]);
@@ -513,12 +488,12 @@ export async function export_entries(query_params) {
 async function export_ids(query_params, q) {
     let { where, values } = build_where(query_params);
     let sort = sort_by(as_text(query_params.sort));
-    let { order, values: ranking } = best_match(query_params, values.length, sort);
+    let order = order_of(sort);
 
     return (await q(`SELECT e.id ${ENTRY_JOINS}
                          WHERE ${where}
                          ORDER BY ${order}
-                         LIMIT ${EXPORT_LIMIT}`, [...values, ...ranking])).rows.map((r) => r.id);
+                         LIMIT ${EXPORT_LIMIT}`, values)).rows.map((r) => r.id);
 }
 
 export async function export_molecules(query_params, q = query) {

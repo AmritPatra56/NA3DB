@@ -5,7 +5,7 @@ import { queryFromAddress, addressOf, entriesPath, countPath, boxSuggestPath, su
 
 test("a plain address is the default search", () => {
   const q = queryFromAddress("", registry);
-  expect([q.page, q.sort, q.perPage, q.match, q.view, q.panelOpen]).toEqual([1, "best", 20, "contains", "cards", true]);
+  expect([q.page, q.sort, q.perPage, q.match, q.view, q.panelOpen]).toEqual([1, "id_asc", 20, "contains", "cards", true]);
   expect(addressOf(q, registry)).toBe("");
 });
 
@@ -13,6 +13,7 @@ test("what the page has no control for falls back to the default", () => {
   const q = queryFromAddress("?page=-2&per_page=abc&match=nope&view=tiles", registry);
   expect([q.page, q.perPage, q.match, q.view]).toEqual([1, 20, "contains", "cards"]);
   expect(queryFromAddress("?sort=nope", registry).sort).toBe("");
+  expect(queryFromAddress("?sort=best", registry).sort).toBe("id_asc");
   expect(queryFromAddress("?view=arcs", registry).view).toBe("grid");
 });
 

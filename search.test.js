@@ -172,7 +172,7 @@ test("results come back in id order when nothing asks otherwise", async () => {
     let expected = [...ids].sort((a, b) => a.localeCompare(b));
 
     assert.deepEqual(ids, expected);
-    assert.equal(DEFAULT_SORT.key, "best");
+    assert.equal(DEFAULT_SORT.key, "id_asc");
 });
 
 test("the first page starts at the first id overall", async () => {
@@ -411,10 +411,10 @@ test("a filter left blank explains nothing", () => {
 test("the extra columns come back in registry order, not the order asked for", () => {
     let plain = columns_for("card").map((c) => c.key);
 
-    let asked = columns_for("card", ["assigned_ntc", "confal_score"]).map((c) => c.key);
+    let asked = columns_for("card", ["monomer_flag", "assigned_ntc"]).map((c) => c.key);
 
     assert.equal(asked.length, plain.length + 2);
-    assert.deepEqual(asked.slice(-2), ["confal_score", "assigned_ntc"]);
+    assert.deepEqual(asked.slice(-2), ["assigned_ntc", "monomer_flag"]);
 
     assert.deepEqual(asked.filter((k) => plain.includes(k)), plain);
 });
@@ -1101,20 +1101,14 @@ test("a pasted paragraph neither fails nor builds a giant query", async () => {
     assert.deepEqual(await ids_for({ q: words }), []);
 });
 
-test("with a search, entries holding the whole phrase come first", async () => {
-    let phrase = await ids_for({ q: "\"phenylalanine trna\"" });
-    let ordered = (await export_entries({ q: "phenylalanine trna" })).results.map((e) => e.pdb_id);
-    assert.ok(phrase.length > 0 && ordered.length > phrase.length);
-    assert.deepEqual(ordered.slice(0, phrase.length).sort(), phrase);
+test("a search with no sort chosen lists entries A to Z by ID; old sort=best links do too (10.15)", async () => {
+    let plain = (await export_entries({ q: "dna" })).results.map((e) => e.pdb_id);
+    assert.ok(plain.length > 1);
+    assert.deepEqual(plain, [...plain].sort());
+    assert.deepEqual((await export_entries({ q: "dna", sort: "best" })).results.map((e) => e.pdb_id), plain);
 });
 
-test("a whole word ranks above the same letters inside another word", async () => {
-    let ordered = (await export_entries({ q: "dna" })).results.map((e) => e.pdb_id);
-    assert.ok(ordered.indexOf("30LM") >= 0 && ordered.indexOf("30LM") < ordered.indexOf("25QK"), ordered.join());
-    assert.ok(ordered.indexOf("1VJ4") < ordered.indexOf("25QK"), "A-DNA holds DNA as a word");
-});
-
-test("a chosen sort still wins over best match", async () => {
+test("a chosen sort still wins on a search", async () => {
     let ordered = (await export_entries({ q: "dna", sort: "id_desc" })).results.map((e) => e.pdb_id);
     assert.deepEqual(ordered, [...ordered].sort().reverse());
 });
