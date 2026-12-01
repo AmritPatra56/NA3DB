@@ -3091,6 +3091,7 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 .band_fold:hover { background: var(--accent-wash); }
 
 .band_swap { display: none; }
+.views_edge { display: none; }
 
 .band_swap::before {
     width: 15px;
@@ -4224,20 +4225,56 @@ path.arc_nc { stroke: var(--pair-nc); }
 .pair_table tr.pair_on td { background: var(--accent-wash); }
 
 @media (min-width: 1360px) {
+    /* The two columns fill the screen. Views take --share of the room (viewsShare.js),
+       never under 360px, and the sections never under 480px. Until the reader drags the
+       edge, --cap stops the sections at 1400px and very wide screens give the rest to Views. */
     .structure_page .detail_body {
-        --viewer: clamp(360px, 27vw, 560px);
         display: grid;
-        grid-template-columns: minmax(0, 1fr) var(--viewer);
+        grid-template-columns:
+            minmax(0, 1fr)
+            clamp(360px,
+                  max((100% - 40px) * var(--share, 0.45), 100% - 40px - var(--cap, 1400px)),
+                  100% - 40px - 480px);
         grid-template-rows: repeat(var(--rows), auto) 1fr;
         column-gap: 40px;
         align-content: start;
-        max-width: calc(1100px + 40px + var(--viewer));
+        max-width: none;
+        padding-right: 24px;
         overflow: visible;
     }
     .band_swap { display: inline-flex; }
-    .structure_page.views_wide .detail_body {
-        grid-template-columns: var(--viewer) minmax(0, 1fr);
+    /* Centred in the 40px gap, as tall as the sticky Views beside it. */
+    .views_edge {
+        display: block;
+        grid-column: 2;
+        grid-row: 1 / -1;
+        justify-self: start;
+        align-self: start;
+        position: sticky;
+        top: 16px;
+        width: 16px;
+        margin-left: -28px;
+        height: calc(100vh - 92px - var(--footer-h));
+        cursor: col-resize;
+        touch-action: none;
+        z-index: 2;
     }
+    .views_edge::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 7px;
+        width: 2px;
+        border-radius: 1px;
+        background: var(--border);
+        transition: background 0.15s;
+    }
+    .views_edge:hover::before,
+    .views_edge:focus-visible::before,
+    .views_edge.dragging::before { background: var(--accent); }
+    .views_edge:focus-visible { outline: none; }
+    .structure_page.views_dragging { cursor: col-resize; user-select: none; }
     .structure_page .detail_body > .page_section { grid-column: 1; }
     .structure_page .detail_body > #views {
         grid-column: 2;
