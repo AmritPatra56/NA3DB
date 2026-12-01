@@ -18,3 +18,7 @@ export const TWO_D_HIDDEN = "two_d_hidden";
 
 // localStorage: "on" when the Views section shows the 1D and 2D linked.
 export const LINKED_VIEW = "linked_view";
+// How much of the two-column room Views take on wide screens ("auto" or a share like 0.55).
+export const VIEWS_SHARE_KEY = "views_share";
+// Before 10.3 Views were only normal or wide; "on" here still means wide.
+export const VIEWS_WIDE_KEY = "views_wide";

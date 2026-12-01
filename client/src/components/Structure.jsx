@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import StructureFacts from "./StructureFacts.jsx";
 import Molecules from "./Molecules.jsx";
 import Views from "./Views.jsx";
@@ -13,6 +14,7 @@ import Citation from "./Citation.jsx";
 import Links from "./Links.jsx";
 import EntryFasta from "./EntryFasta.jsx";
 import Section from "./Section.jsx";
+import ViewsEdge from "./ViewsEdge.jsx";
 import SectionNav from "./SectionNav.jsx";
 import { SHOWN_ELSEWHERE, CONFORMATION, NUCLEIC_KINDS, groupsBySection, rowCount } from "../structure.js";
 import { NARROW } from "../reading.js";
@@ -24,19 +26,22 @@ import { useHelp } from "../hooks/useHelp.js";
 import { useFolds } from "../hooks/useFolds.js";
 import { usePairLink } from "../hooks/usePairLink.js";
 import { rowsByPair } from "../lbn.js";
+import { useViewsShare } from "../hooks/useViewsShare.js";
 import { pushMark, back, backTo } from "../address.js";
+import { shareStyle, SHARE } from "../viewsShare.js";
 
 function Structure({ entry, molecules, pairs, expanded, help }) {
   const [navFolded, toggleNav] = useRemembered("section_nav", "folded", "open");
-  const [viewsWide, toggleWide] = useRemembered("views_wide", "on", "off");
+  const body = useRef(null);
+  const views = useViewsShare(body);
   const { reading, view: followView } = useReading();
   const narrow = useMedia(NARROW);
   const choice = useViewChoice(entry.viewer, followView);
   const link = usePairLink();
   const note = useHelp();
   const folds = useFolds();
-  // Linked view needs the room, so it widens the views without changing the remembered choice.
-  const wide = viewsWide || choice.linked;
+  // Linked view needs the room, so it widens the views without changing the remembered width.
+  const share = choice.linked ? SHARE.max : views.share;
   // Full screen is its own history step, so the browser's Back closes it.
   const full = choice.linked && expanded?.views === "full";
   const showPair = (a, b, row) => {
@@ -61,8 +66,8 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
         <>
           {!full && <ViewLink linked={choice.linked} onLink={choice.onLink} />}
           {!choice.linked && (
-            <button type="button" className="download download_small band_swap" aria-pressed={viewsWide} onClick={toggleWide}>
-              <span className="band_swap_say">{viewsWide ? "Shrink views" : "Enlarge views"}</span>
+            <button type="button" className="download download_small band_swap" aria-pressed={views.wide} onClick={views.onWide}>
+              <span className="band_swap_say">{views.wide ? "Shrink views" : "Enlarge views"}</span>
             </button>
           )}
         </>
@@ -111,7 +116,7 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
         <h1>{entry.pdb_id}</h1>
       </div>
       <div className="results_area_body">
-        <div className={`structure_page${navFolded ? " nav_folded" : ""}${wide ? " views_wide" : ""}${full ? " views_full_page" : ""}`}>
+        <div className={`structure_page${navFolded ? " nav_folded" : ""}${full ? " views_full_page" : ""}${views.edge.dragging ? " views_dragging" : ""}`}>
           <SectionNav sections={sections} current={full ? "views" : reading} inert={navInert} onLeave={full ? backTo : null} />
           <div className="nav_edge">
             <button type="button" className="panel_handle nav_handle" aria-controls="section_nav"
@@ -119,7 +124,8 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
               <i className="arrow arrow_side" aria-hidden="true"></i>
             </button>
           </div>
-          <div className="detail_body" style={{ "--rows": sections.length }}>
+          <div className="detail_body" ref={body} style={{ "--rows": sections.length, ...shareStyle(share) }}>
+            {nucleicChains > 0 && !full && <ViewsEdge {...views.edge} />}
             {sections.map((s) => (
               <Section key={s.id} id={s.id} title={s.title} group={s.group} empty={s.empty} none={s.none} tools={s.tools}
                        help={help?.[s.id]} helpOpen={note.open === s.id} onHelp={note.onToggle} onHelpClose={note.onClose}
