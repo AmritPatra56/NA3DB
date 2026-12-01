@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Hero from "./Hero.jsx";
 import SearchBox from "./SearchBox.jsx";
 import LandingCount from "./LandingCount.jsx";
-import BrowseCard from "./BrowseCard.jsx";
+import BrowseColumns from "./BrowseColumns.jsx";
 import Stats from "./Stats.jsx";
 import ErrorPage from "./ErrorPage.jsx";
 import { useApi } from "../hooks/useApi.js";
@@ -74,12 +74,7 @@ function Landing() {
           <LandingCount result={typedCount.data} />
 
           <p className="browse_lead">Not sure what to type? Start from what you know.</p>
-          <div className="browse picking">
-            {cards.data?.map((card) => (
-              <BrowseCard key={card.area} card={card} answers={answers}
-                          onAnswer={answer} onTick={tick} />
-            ))}
-          </div>
+          <BrowseColumns cards={cards.data ?? []} answers={answers} onAnswer={answer} onTick={tick} />
 
           <Link className="download download_quiet landing_advanced"
                 to={picks.length ? FULL + "&" + pickUrl("", "", picks) : FULL}>Full search</Link>
