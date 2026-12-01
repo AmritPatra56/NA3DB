@@ -1,11 +1,11 @@
 import { useRef, useState } from "react";
-import SeqMapView from "./SeqMapView.jsx";
+import SeqMapStage from "./SeqMapStage.jsx";
 import SeqMapFull from "./SeqMapFull.jsx";
 import { useApi } from "../hooks/useApi.js";
 import { useNear } from "../hooks/useNear.js";
-import { fileUrl, strandNote, strandsAfter } from "../seqMap.js";
+import { strandNote, strandsAfter } from "../seqMap.js";
 
-function SeqMap({ pdbId, expanded, onExpand, onCollapse }) {
+function SeqMap({ pdbId, expanded, onCollapse }) {
   const box = useRef(null);
   const near = useNear(box);
   const [strands, setStrands] = useState([]);
@@ -21,7 +21,7 @@ function SeqMap({ pdbId, expanded, onExpand, onCollapse }) {
   return (
     <>
       <div ref={box} className="seqmap" data-entry={pdbId}>
-        <div className="seqmap_tools">
+        <SeqMapStage key={map.shown.join(",")} map={map}>
           <div className="seqmap_chips" role="group" aria-label="Strands on the ruler">
             {map.strands.map((s) => {
               const on = map.shown.includes(s.key);
@@ -32,13 +32,7 @@ function SeqMap({ pdbId, expanded, onExpand, onCollapse }) {
               );
             })}
           </div>
-          <span className="seqmap_buttons">
-            <button type="button" className="seqmap_full" aria-expanded={expanded} title="Expand here, with every strand and an overview"
-                    onClick={expanded ? onCollapse : onExpand}>{expanded ? "⤡ Collapse" : "⤢ Expand"}</button>
-            <a className="download download_small seqmap_file" href={fileUrl(map)} download title="The rows as text, in layered dot-bracket notation">Download notation</a>
-          </span>
-        </div>
-        <SeqMapView key={map.shown.join(",")} map={map} />
+        </SeqMapStage>
       </div>
       {expanded && <SeqMapFull first={map} onCollapse={onCollapse} />}
     </>

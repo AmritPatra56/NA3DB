@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 import map from "./seqmap4opj.json" with { type: "json" };
-import { W, prepare, drawingOf, fitWidth, zoomed, viewBox, strandNote, strandsAfter, quickPick, classKey } from "../src/seqMap.js";
+import { W, prepare, drawingOf, fitWidth, zoomStep, zoomed, viewBox, strandNote, strandsAfter, quickPick, classKey } from "../src/seqMap.js";
 
 const p = prepare(map);
 const dr = drawingOf(map, p, W);
@@ -64,4 +64,11 @@ test("the strand chips", () => {
   expect(quickPick(map, "all")).toEqual(map.strands.map((s) => s.key));
   expect(classKey(["NANT"]).map((k) => k.code)).toEqual(["N"]);
   expect(classKey(map.steps.map((s) => s.ntc).filter(Boolean)).map((k) => k.code)).toEqual(["A", "B", "miB"]);
+});
+
+test("the zoom buttons step by 1.6, Fit shows every column and Letters reads (10.18)", () => {
+  expect(zoomStep("in", 10, 1000, 100)).toBeCloseTo(16);
+  expect(zoomStep("out", 16, 1000, 100)).toBeCloseTo(10);
+  expect(zoomStep("fit", 10, 300, 1000)).toBeCloseTo(fitWidth(300, 1000));
+  expect(zoomStep("read", 2, 1000, 100)).toBe(W);
 });

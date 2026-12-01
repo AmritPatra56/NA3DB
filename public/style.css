@@ -3085,6 +3085,10 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16' fill='none' stroke='black' stroke-width='1.8'%3E%3Crect x='0.9' y='0.9' width='7' height='14.2' rx='1.8'/%3E%3Crect x='11' y='0.9' width='12.1' height='14.2' rx='1.8' fill='black'/%3E%3C/svg%3E");
 }
 
+.band_full::before {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'/%3E%3C/svg%3E");
+}
+
 .band_swap[aria-pressed="true"]::before {
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16' fill='none' stroke='black' stroke-width='1.8'%3E%3Crect x='0.9' y='0.9' width='12.1' height='14.2' rx='1.8' fill='black'/%3E%3Crect x='16.1' y='0.9' width='7' height='14.2' rx='1.8'/%3E%3C/svg%3E");
 }
@@ -3392,8 +3396,8 @@ path.arc_nc { stroke: var(--pair-nc); }
 @media (max-width: 820px) {
     .arc_viewer.in_place { height: 86dvh; border-radius: 10px; }
 }
-.seqmap_dialog.in_place, .ss_dialog.in_place { height: auto; max-height: min(86vh, 960px); }
-.seqmap_dialog.in_place .av_box, .ss_dialog.in_place .av_box { height: auto; max-height: inherit; }
+.ss_dialog.in_place { height: auto; max-height: min(86vh, 960px); }
+.ss_dialog.in_place .av_box { height: auto; max-height: inherit; }
 .av_box { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); height: 100%; background: var(--bg-secondary); }
 .av_top {
     display: flex;
@@ -3651,17 +3655,7 @@ path.arc_nc { stroke: var(--pair-nc); }
                                 box-shadow: inset 0 0 0 1px var(--swatch-edge); }
 .seqmap_key_note { flex-basis: 100%; font-size: 12px; color: var(--text-muted); }
 
-.seqmap_buttons { display: inline-flex; gap: 6px; }
-.seqmap_full {
-    padding: 2px 10px;
-    font: inherit;
-    color: var(--text);
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-dark);
-    border-radius: 6px;
-    cursor: pointer;
-}
-.seqmap_full:hover { border-color: var(--accent); }
+.seqmap_buttons { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .seqmap_jump {
     padding: 0 4px;
     font: inherit;
@@ -3677,6 +3671,10 @@ path.arc_nc { stroke: var(--pair-nc); }
 .seqmap_line_mod { fill: var(--pair-mod); }
 .seqmap_nan_thin { fill: var(--border-dark); }
 .smd_zoom { display: inline-flex; gap: 4px; }
+.seqmap_dialog { width: 100vw; height: 100dvh; border-radius: 0; }
+html:has(.seqmap_dialog[open]) { overflow: hidden; }
+.smd_close { padding: 4px 12px; border: 1px solid var(--border-dark); border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.smd_close:hover { border-color: var(--accent); }
 .smd_zoom button, .smd_quick button, .smd_go {
     padding: 3px 10px;
     font: inherit;
@@ -3711,6 +3709,8 @@ path.arc_nc { stroke: var(--pair-nc); }
     .smd_side { max-height: 30dvh; border-right: 0; border-bottom: 1px solid var(--border); }
     .seqmap_dialog .av_top { flex-wrap: wrap; gap: 6px; }
     .seqmap_dialog .av_title { flex-basis: 100%; order: 5; }
+    .seqmap_dialog .smd_id { order: -2; flex: 1 0 60%; }
+    .seqmap_dialog .smd_close { order: -1; margin-left: auto; }
 }
 
 /* ---- Same sequence in other entries ---------------------------------------- */
