@@ -1,0 +1,65 @@
+import { test, expect } from "@playwright/test";
+import { noSideways, openSection, watchErrors } from "./pages.js";
+
+const SECTIONS = ["Views", "Overview", "Molecules", "Sources", "Modified nucleotides", "Ligands", "Base pairs",
+  "Conformation", "Sequence map", "Same sequence", "Citation", "Links and downloads"];
+
+test("a structure page has every section, without errors or sideways scroll", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/structure/4OPJ");
+  await expect(page.locator("h1")).toHaveText("4OPJ");
+  await expect(page.locator(".page_section h2")).toHaveText(SECTIONS);
+  for (const id of ["sequence-map", "same-sequence"]) await openSection(page, id);
+  await expect(page.locator(".seqmap_tools")).toBeVisible();
+  await noSideways(page);
+  expect(errors).toEqual([]);
+});
+
+// 4WR6, a 70S ribosome: the biggest map in the 1,489, so the slowest steps get more time.
+const SLOW = { timeout: 30_000 };
+
+test("the sequence map zooms in the section and opens full screen from the band", async ({ page }) => {
+  await page.goto("/structure/4WR6");
+  const section = await openSection(page, "sequence-map");
+  await expect(section.locator("[data-zoom=in]")).toBeVisible(SLOW);
+  await section.locator("[data-zoom=fit]").click();
+  await section.locator(".band_full").click();
+  const full = page.locator("dialog.seqmap_dialog");
+  await expect(full).toBeVisible(SLOW);
+  await expect(full.locator(".smd_strands li").first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(full).toHaveCount(0);
+  await section.locator(".band_full").click();
+  await expect(full).toBeVisible(SLOW);
+  await page.evaluate(() => history.back());
+  await expect(full).toHaveCount(0);
+  await expect(page).toHaveURL(/\/structure\/4WR6/);
+});
+
+test("in a big complex the proteins start folded and the nucleic acids show", async ({ page }) => {
+  await page.goto("/structure/4WR6");
+  const molecules = await openSection(page, "molecules");
+  const groups = molecules.locator("details.molecule_group");
+  await expect(groups.filter({ hasText: /^Protein/ }).first()).not.toHaveAttribute("open");
+  await expect(groups.filter({ hasText: /^RNA \(10\)/ })).not.toHaveAttribute("open");
+});
+
+test("the 1D and 2D views open", async ({ page }) => {
+  await page.goto("/structure/4OPJ");
+  await page.getByRole("tab", { name: /^1D/ }).click();
+  await expect(page.locator("#views")).toContainText(/[().[\]]/);
+  await page.getByRole("tab", { name: /^2D/ }).click();
+  await expect(page.locator("#views svg").first()).toBeVisible();
+});
+
+test("the 3D frame opens cross-origin isolated", async ({ page }) => {
+  await page.goto("/structure/4OPJ");
+  expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
+  await page.getByRole("tab", { name: /^3D/ }).click();
+  const start = page.getByRole("button", { name: "Show the 3D model" });
+  if (await start.isVisible()) await start.click();
+  const frame = page.locator("iframe.view_3d_frame");
+  await expect(frame).toBeVisible();
+  const inside = frame.contentFrame();
+  await expect.poll(() => inside.locator("body").evaluate(() => crossOriginIsolated), { timeout: 20_000 }).toBe(true);
+});
