@@ -12,3 +12,6 @@ export const NONE_RECORDED = "None recorded for this entry.";
 export const NO_SAME_SEQUENCE = "No other entry has a chain with exactly this sequence.";
 
 export const PHONE = "(max-width: 640px)";
+
+// localStorage: the pair groups switched off in the 2D diagram, comma-separated.
+export const TWO_D_HIDDEN = "two_d_hidden";
