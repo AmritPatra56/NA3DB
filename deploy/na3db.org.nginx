@@ -8,8 +8,10 @@
 # Per-visitor speed limits, keyed by address. These lines sit outside the
 # server block because nginx only accepts them there; the names start with
 # na3db_ so they cannot clash with another site on this machine.
-#   na3db_api     every /api call: 20 a second, bursts of 40. One search page
-#                 sends about 5 at once and a structure page about 10.
+#   na3db_api     every /api call: 20 a second. The first 40 at once pass
+#                 straight away, the next 110 wait their turn instead of being
+#                 refused: a class of 30 behind one school address opening one
+#                 structure (5 calls each) all get it within about 6 s.
 #   na3db_export  downloads: 2 a second, bursts of 10. A zip asks for 4.
 #   na3db_conn    downloads running at once from one address: 4.
 limit_req_zone  $binary_remote_addr zone=na3db_api:10m    rate=20r/s;
@@ -46,7 +48,7 @@ server {
     }
 
     location /api/ {
-        limit_req zone=na3db_api burst=40 nodelay;
+        limit_req zone=na3db_api burst=150 delay=40;
         proxy_pass http://127.0.0.1:4100;
     }
 
