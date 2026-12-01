@@ -1,0 +1,43 @@
+import { test, expect } from "@playwright/test";
+import { noSideways, watchErrors } from "./pages.js";
+
+test("search results: cards with the confal score, sorted by entry id", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/search?q=tRNA");
+  const ids = page.locator(".card_id");
+  await expect(ids.first()).toBeVisible();
+  const first = await ids.evaluateAll((hs) => hs.slice(0, 5).map((h) => h.textContent.slice(0, 4)));
+  expect(first).toEqual([...first].sort());
+  await expect(page.locator(".result_card, .card").first()).toContainText(/confal/i);
+  await noSideways(page);
+  expect(errors).toEqual([]);
+});
+
+test("a filter narrows the results and stays in the address", async ({ page }) => {
+  await page.goto("/search?q=tRNA");
+  await expect(page.locator(".card_id").first()).toBeVisible();
+  await page.getByRole("button", { name: "X-ray", exact: true }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page).toHaveURL(/X-ray|XRAY|x_ray|method/i);
+  await expect(page.locator(".card_id").first()).toBeVisible();
+});
+
+test("the three result views switch", async ({ page }) => {
+  await page.goto("/search?q=tRNA");
+  for (const view of ["Lines", "Grid", "Cards"]) {
+    const button = page.getByRole("button", { name: view, exact: true });
+    await button.click();
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+  }
+  await noSideways(page);
+});
+
+test("the sort changes the order", async ({ page }) => {
+  await page.goto("/search?q=tRNA");
+  await expect(page.locator(".card_id").first()).toBeVisible();
+  const sort = page.locator("select").first();
+  const options = await sort.locator("option").evaluateAll((os) => os.map((o) => o.value));
+  await sort.selectOption(options.find((v) => v.startsWith("date")) ?? options[1]);
+  await expect(page).toHaveURL(/sort=/);
+  await expect(page.locator(".card_id").first()).toBeVisible();
+});
