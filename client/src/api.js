@@ -1,3 +1,5 @@
+import { crashReport } from "./crash.js";
+
 export async function getJSON(path, signal) {
   const res = await fetch(path, { signal });
   const body = await res.json().catch(() => null);
@@ -19,4 +21,19 @@ export function errorHeading(error) {
 
 export function failureOf(error, address) {
   return { heading: errorHeading(error), message: error.status === 404 ? `There is nothing at ${address}.` : error.message };
+}
+
+// Fire and forget: a page that has just broken must not break again on this.
+const reported = new WeakSet();
+export function reportCrash(error, where) {
+  if (error && typeof error === "object") {
+    if (reported.has(error)) return;
+    reported.add(error);
+  }
+  fetch("/api/client_error", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(crashReport(error, where)),
+    keepalive: true,
+  }).catch(() => {});
 }

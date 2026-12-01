@@ -17,3 +17,8 @@ test("no hash or an unknown one does nothing", () => {
   expect(scrollToSection("#")).toBe(false);
   expect(scrollToSection("#nowhere")).toBe(false);
 });
+
+test("a broken escape in the hash is looked up as typed, not thrown", () => {
+  expect(scrollToSection("#%")).toBe(false);
+  expect(scrollToSection("#%E0")).toBe(false);
+});
