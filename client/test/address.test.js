@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 import { createMemoryRouter } from "react-router";
-import { attachRouter, pushMark, replaceAddress, back } from "../src/address.js";
+import { attachRouter, pushMark, replaceAddress, tidyAddress, back } from "../src/address.js";
 
 const page = () => null;
 
@@ -48,4 +48,23 @@ test("an address with no panel stays without one", async () => {
   replaceAddress("?table=pairs");
   await settled();
   expect(router.state.location.state).toBeNull();
+});
+
+test("tidying an address replaces the entry, so Back still leaves the page", async () => {
+  const router = createMemoryRouter([{ path: "*", Component: page }], { initialEntries: ["/", "/search?panel=open"], initialIndex: 1 });
+  attachRouter(router);
+  expect(tidyAddress("/search")).toBe(true);
+  await settled();
+  expect(router.state.location.search).toBe("");
+  expect(router.state.historyAction).toBe("REPLACE");
+  await router.navigate(-1);
+  expect(router.state.location.pathname).toBe("/");
+});
+
+test("an address that is already tidy is left alone, entry key and all", async () => {
+  const router = at("/search?q=tRNA");
+  const key = router.state.location.key;
+  expect(tidyAddress("/search?q=tRNA")).toBe(false);
+  await settled();
+  expect(router.state.location.key).toBe(key);
 });

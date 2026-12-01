@@ -11,6 +11,9 @@ export function here() {
   return { path: pathname, search, hash };
 }
 
+// Each history entry has its own key, so a place in the list can be kept per entry.
+export const entryKey = () => router.state.location.key;
+
 function full(url) {
   if (url.startsWith("#")) return here().path + here().search + url;
   if (url.startsWith("?")) return here().path + url;
@@ -29,6 +32,13 @@ export function go(href) {
 export function pushAddress(url) {
   if (url === here().path + here().search) return false;
   router.navigate(full(url), { preventScrollReset: true });
+  return true;
+}
+
+// Tidies the address in place: no new history entry, so Back still leaves, and nothing at all when it is already tidy.
+export function tidyAddress(url) {
+  if (url === here().path + here().search) return false;
+  replaceAddress(url);
   return true;
 }
 
