@@ -10,6 +10,7 @@ import { query, DatabaseUnavailable } from "./db.js";
 import { gate } from "./gate.js";
 import { client_error_line, log_budget } from "./client_error.js";
 import { page_policy } from "./csp.js";
+import { gzipped } from "./viewer_gzip.js";
 import help from "./help_texts.js";
 import { citation_ris, citation_bibtex, citation_text, unpublished, short_name, full_name } from "./cite.js";
 import { did_you_mean, box_suggestions, warm_box_names } from "./suggest.js";
@@ -46,16 +47,16 @@ function isolate(res) {
     res.set("Cross-Origin-Embedder-Policy", "require-corp");
 }
 
+function viewer_headers(res, file) {
+    isolate(res);
+    res.set("Cross-Origin-Resource-Policy", "same-origin");
+    // index.html names the hashed chunks, so it must not be cached.
+    if (file.endsWith(".html")) res.set("Cache-Control", "no-cache");
+}
+
 if (viewer_installed) {
-    app.use("/viewer", express.static(viewer_dir, {
-        setHeaders: (res, file) => {
-            isolate(res);
-            res.set("Cross-Origin-Resource-Policy", "same-origin");
-            // index.html names the hashed chunks, so it must not be cached.
-            if (file.endsWith(".html")) res.set("Cache-Control", "no-cache");
-        },
-        maxAge: "1h"
-    }));
+    app.use("/viewer", gzipped(viewer_dir, viewer_headers));
+    app.use("/viewer", express.static(viewer_dir, { setHeaders: viewer_headers, maxAge: "1h" }));
 }
 
 const client_dir = path.resolve(process.env.CLIENT_DIR ?? path.join(import.meta.dirname, "client", "dist"));
