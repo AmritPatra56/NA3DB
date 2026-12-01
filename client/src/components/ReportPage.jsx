@@ -1,8 +1,11 @@
 import { useEffect } from "react";
+import { useLocation } from "react-router";
+import ErrorPage from "./ErrorPage.jsx";
 import ReportTabs from "./ReportTabs.jsx";
 import ReportFields from "./ReportFields.jsx";
 import ReportPreview from "./ReportPreview.jsx";
 import { useApi } from "../hooks/useApi.js";
+import { failureOf } from "../api.js";
 import { useReport } from "../hooks/useReport.js";
 import { useFieldsFold } from "../hooks/useFieldsFold.js";
 import { chosenFields } from "../report.js";
@@ -11,11 +14,17 @@ import { number } from "../format.js";
 function ReportPage() {
   const fields = useApi("/api/fields");
   const help = useApi("/api/help");
+  const { pathname, search } = useLocation();
 
   useEffect(() => {
     document.title = "NA3DB report";
   }, []);
 
+  // Without the field list there is no report to draw: say why rather than leave the page blank.
+  if (fields.error) {
+    const failure = failureOf(fields.error, pathname + search);
+    return <ErrorPage heading={failure.heading} message={failure.message} />;
+  }
   return fields.data && <Report registry={fields.data} why={help.data?.["report-tables"]} />;
 }
 
