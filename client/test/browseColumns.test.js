@@ -4,12 +4,12 @@ import { browseColumns } from "../src/browseColumns.js";
 const cards = ["made", "from", "method", "modified", "bound"].map((area) => ({ area }));
 const areas = (columns) => columns.map((col) => col.map((c) => c.area));
 
-test("three columns: 6 | 5+1 | 3+2", () => {
-  expect(areas(browseColumns(cards, 3))).toEqual([["made"], ["from", "modified"], ["method", "bound"]]);
+test("three columns: 3+2 | 5 | 3+2", () => {
+  expect(areas(browseColumns(cards, 3))).toEqual([["made", "modified"], ["from"], ["method", "bound"]]);
 });
 
-test("two columns: 6+3 | 5+1+2", () => {
-  expect(areas(browseColumns(cards, 2))).toEqual([["made", "method"], ["from", "modified", "bound"]]);
+test("two columns: 3+5 | 3+2+2", () => {
+  expect(areas(browseColumns(cards, 2))).toEqual([["made", "from"], ["method", "modified", "bound"]]);
 });
 
 test("one column keeps the order the server gives", () => {

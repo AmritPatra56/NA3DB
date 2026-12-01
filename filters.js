@@ -1,4 +1,19 @@
 
+// What makes an entity_poly row DNA, RNA or protein: one test for the Polymer type
+// groups and for the DNA, RNA and Protein questions (10.11), so their counts agree.
+const POLY_TEST = {
+    protein: `ep.type ILIKE '%polypeptide%'`,
+    dna:     `(ep.type = 'polydeoxyribonucleotide' OR ep.type ILIKE '%hybrid%')`,
+    rna:     `(ep.type = 'polyribonucleotide' OR ep.type ILIKE '%hybrid%')`
+};
+
+// Never rename a key or a value: bookmarks use them.
+export const CONTAINS = [
+    { key: "has_dna",     label: "DNA",     says: "DNA",     test: POLY_TEST.dna },
+    { key: "has_rna",     label: "RNA",     says: "RNA",     test: POLY_TEST.rna },
+    { key: "has_protein", label: "Protein", says: "protein", test: POLY_TEST.protein }
+];
+
 export const POLYMER_TYPE_SQL = `(
     SELECT CASE
                WHEN f.protein AND na.part IS NOT NULL THEN 'Protein/' || na.part
@@ -8,12 +23,10 @@ export const POLYMER_TYPE_SQL = `(
                WHEN f.protein                         THEN 'Protein'
                ELSE 'Other'
            END
-      FROM (SELECT COALESCE(bool_or(ep.type ILIKE '%polypeptide%'), false) AS protein,
+      FROM (SELECT COALESCE(bool_or(${POLY_TEST.protein}), false)         AS protein,
                    COALESCE(bool_or(ep.type ILIKE '%saccharide%'),  false) AS sacc,
-                   COALESCE(bool_or(ep.type = 'polydeoxyribonucleotide'
-                                 OR ep.type ILIKE '%hybrid%'), false)      AS dna,
-                   COALESCE(bool_or(ep.type = 'polyribonucleotide'
-                                 OR ep.type ILIKE '%hybrid%'), false)      AS rna
+                   COALESCE(bool_or(${POLY_TEST.dna}), false)             AS dna,
+                   COALESCE(bool_or(${POLY_TEST.rna}), false)             AS rna
               FROM entity_poly ep WHERE ep.entry_id = e.id) f
       CROSS JOIN LATERAL (SELECT CASE WHEN f.dna AND f.rna THEN 'DNA/RNA'
                                       WHEN f.dna           THEN 'DNA'
@@ -153,13 +166,11 @@ const band_choices = (method) => RESOLUTION_BANDS[method].map((b) =>
 
 export const BROWSE = [
     { area: "made", question: "What is it made of?", hint: "The molecules in the entry", rows: [
-        browse_ask("DNA", "polymer_type", ["DNA"]),
-        browse_ask("RNA", "polymer_type", ["RNA"]),
-        browse_ask("DNA and RNA", "polymer_type", ["DNA/RNA"]),
-        browse_ask("Protein with DNA", "polymer_type", ["Protein/DNA"]),
-        browse_ask("Protein with RNA", "polymer_type", ["Protein/RNA"]),
-        browse_ask("Protein with DNA and RNA", "polymer_type", ["Protein/DNA/RNA"])
-    ] },
+        // Three questions, not six groups: picks on different keys must all match (10.11).
+        ...CONTAINS.map(({ key, label, says }) => browse_ask(label, key, [`With ${says}`], {
+            no: [`Without ${says}`], say_yes: `with ${says}`, say_no: `without ${says}`
+        }))
+    ], foot: { text: "A structure with DNA and protein counts under both." } },
     { area: "from", question: "Where is it from?", hint: "The organism of any of its molecules", rows: [
         browse_ask("Eukaryotes", "source_organism", ["Eukaryota"], { within: "Eukaryota" }),
         browse_ask("Bacteria", "source_organism", ["Bacteria"], { within: "Bacteria" }),
@@ -452,6 +463,18 @@ export const FILTERS = [
             return null;
         }
     },
+
+    ...CONTAINS.map(({ key, label, says, test }) => ({
+        key, label, group: "Structure Components", kind: "pills", any: false,
+        options: [`With ${says}`, `Without ${says}`].map(option),
+        clause: (v) => {
+            if (v.length !== 1) return null;
+            let any = `EXISTS (SELECT 1 FROM entity_poly ep WHERE ep.entry_id = e.id AND ${test})`;
+            if (v[0] === `With ${says}`)    return `AND ${any}`;
+            if (v[0] === `Without ${says}`) return `AND NOT ${any}`;
+            return null;
+        }
+    })),
 
     {
         key: "polymer_type", label: "Polymer type",
