@@ -9,3 +9,5 @@ __pycache__/
 db/citation_cache/
 viewer/
 .DS_Store
+test-results/
+playwright-report/

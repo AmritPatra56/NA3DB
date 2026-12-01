@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "dev": "node --env-file-if-exists=.env --watch server.js",
-    "test": "node --env-file-if-exists=.env.test --test \"*.test.js\" \"db/*.test.js\""
+    "test": "node --env-file-if-exists=.env.test --test \"*.test.js\" \"db/*.test.js\"",
+    "e2e": "playwright test"
   },
   "repository": {
     "type": "git",
@@ -23,5 +24,8 @@
   "dependencies": {
     "express": "^5.2.1",
     "pg": "^8.23.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.2"
   }
 }
