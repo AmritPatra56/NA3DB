@@ -1338,7 +1338,7 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 
 .landing_inner {
     width: 100%;
-    max-width: 1000px;
+    max-width: 1200px;
     margin-bottom: 8vh;
 
     text-align: center;
@@ -1432,25 +1432,19 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     color: var(--text-muted);
 }
 
+/* The question cards in columns (BrowseColumns decides how many and which).
+   Closed, the last card of each column stretches so all columns end on one line;
+   while a card shows its list, every card keeps its own height. */
 .browse {
     margin-top: 14px;
     display: grid;
-    grid-template-columns: 1fr 1.25fr 1fr;
-    grid-template-areas:
-        "made     from method"
-        "modified from bound";
+    grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr));
     gap: 14px;
     text-align: left;
 }
-@media (min-width: 641px) and (max-width: 900px) {
-    .browse {
-        grid-template-columns: 1fr 1fr;
-        grid-template-areas:
-            "made     from"
-            "modified from"
-            "method   bound";
-    }
-}
+.browse_column { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.browse_column > .browse_card:last-child { flex-grow: 1; }
+.browse:has(.browse_options:not([hidden])) .browse_card { flex-grow: 0; }
 
 .browse_card {
     display: flex;
@@ -2887,10 +2881,6 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     .landing_advanced { padding: 10px 16px; }
 
     .browse_lead { margin-top: 12px; }
-    .browse {
-        grid-template-columns: 1fr;
-        grid-template-areas: "made" "from" "method" "modified" "bound";
-    }
     .browse_link, .browse_options a { padding: 9px 0 10px; font-size: 15px; }
     .picking .browse_options a { padding: 9px 6px 10px; }
     .browse_card .browse_answer a { min-width: 46px; padding: 7px 10px; font-size: 14px; }
