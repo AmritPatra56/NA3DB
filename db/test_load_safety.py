@@ -134,6 +134,30 @@ class LoadSafety(unittest.TestCase):
         self.load(self.file("Plain", 1))
         self.assertEqual(self.analog_families(), [])
 
+    def methods(self):
+        with lc.psycopg.connect(self.uri) as c:
+            return c.execute("SELECT ordinal, method FROM exptl WHERE entry_id = %s ORDER BY ordinal",
+                             (ID,)).fetchall()
+
+    def test_every_experimental_method_is_kept_in_file_order(self):
+        # As in 1OLN: NMR distances, then docking, for its one model.
+        path = Path(self.dir.name) / f"{ID.lower()}.cif"
+        path.write_text(cif("Two methods", 1) + f"""loop_
+_exptl.entry_id
+_exptl.method
+_exptl.crystals_number
+{ID} 'SOLUTION NMR'      ?
+{ID} 'THEORETICAL MODEL' ?
+""")
+        self.load(str(path))
+        self.assertEqual(self.methods(), [(1, "SOLUTION NMR"), (2, "THEORETICAL MODEL")])
+
+    def test_a_single_method_is_one_row(self):
+        path = Path(self.dir.name) / f"{ID.lower()}.cif"
+        path.write_text(cif("One method", 1) + f"_exptl.entry_id {ID}\n_exptl.method 'X-RAY DIFFRACTION'\n")
+        self.load(str(path))
+        self.assertEqual(self.methods(), [(1, "X-RAY DIFFRACTION")])
+
     def test_nothing_is_visible_until_the_entry_is_complete(self):
         during = []
         real = lc.mark_loaded

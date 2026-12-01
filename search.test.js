@@ -3,7 +3,7 @@ import assert from "node:assert";
 import { close } from "./db.js";
 import entries from "./entries.json" with { type: "json" };
 import { find_entry, entry_ref, export_entries, search_entries, query_problem, nonstandard_suggestions, ligand_suggestions,
-         build_where, search_units, is_exact, author_form, clean_text } from "./search.js";
+         build_where, search_units, is_exact, author_form, clean_text, ENTRY_JOINS } from "./search.js";
 import { taxa_exactly_named } from "./taxonomy.js";
 import { SORTS, DEFAULT_SORT, sort_by,
          columns_answering, columns_for,
@@ -862,6 +862,31 @@ test("a PNA strand filed as DNA is an analog, and the entry is still found as DN
     assert.deepEqual(found.pna, [found.entry_id]);
     assert.deepEqual(found.dna, [found.entry_id], "a DNA search still finds the analog bound to DNA");
     assert.ok(!found.not.includes(found.entry_id));
+});
+
+test("an entry made by two methods is found under each and listed once, with both", async () => {
+    const ROLLBACK = new Error("rollback");
+    let found;
+    await transaction(async (q) => {
+        // As 1OLN (NMR, then a theoretical model), which the seed does not hold.
+        let id = (await q(`SELECT entry_id FROM exptl WHERE method = 'X-RAY DIFFRACTION' ORDER BY 1 LIMIT 1`)).rows[0].entry_id;
+        await q(`INSERT INTO exptl (entry_id, method, ordinal) VALUES ($1, 'NEUTRON DIFFRACTION', 2)`, [id]);
+        let ids = async (params) => {
+            let { where, values } = build_where(params);
+            return (await q(`SELECT e.id ${ENTRY_JOINS} WHERE ${where}`, values)).rows.map((r) => r.id);
+        };
+        found = { id,
+                  xray: await ids({ experimental_method: "X-RAY DIFFRACTION" }),
+                  neutron: await ids({ experimental_method: "NEUTRON DIFFRACTION" }),
+                  all: await ids({}),
+                  entries: Number((await q("SELECT count(*) FROM entry")).rows[0].count),
+                  shown: (await q(`SELECT ex.method ${ENTRY_JOINS} WHERE e.id = $1`, [id])).rows };
+        throw ROLLBACK;
+    }).catch((err) => { if (err !== ROLLBACK) throw err; });
+    assert.ok(found.xray.includes(found.id));
+    assert.deepEqual(found.neutron, [found.id]);
+    assert.equal(found.all.length, found.entries, "one row per entry, however many methods");
+    assert.deepEqual(found.shown, [{ method: "X-RAY DIFFRACTION, NEUTRON DIFFRACTION" }], "in the file's order");
 });
 
 test("spaces around a search do not change it, and runs of them count as one", () => {
