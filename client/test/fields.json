@@ -16,10 +16,6 @@
     ],
     "sorts": [
         {
-            "key": "best",
-            "label": "Best match"
-        },
-        {
             "key": "deposition_desc",
             "label": "Deposition date, newest first"
         },
@@ -52,7 +48,7 @@
             "label": "Entry ID, Z to A"
         }
     ],
-    "default_sort": "best",
+    "default_sort": "id_asc",
     "match_modes": [
         {
             "key": "contains",
@@ -670,7 +666,11 @@
             "key": "confal_score",
             "label": "Overall confal score",
             "group": "3D Features",
-            "scope": "entry"
+            "scope": "entry",
+            "show": [
+                "page",
+                "card"
+            ]
         },
         {
             "key": "assigned_ntc",

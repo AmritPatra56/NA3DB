@@ -369,7 +369,8 @@ test("/api/fields describes every filter and column", async () => {
 test("the registry offers every sort, and no SQL", async () => {
     let reg = await (await fetch(base + "/api/fields")).json();
 
-    assert.equal(reg.sorts.length, 9);
+    assert.equal(reg.sorts.length, 8);
+    assert.ok(!reg.sorts.some((s) => s.key === "best"), "Best match was dropped in 10.15");
     for (const sort of reg.sorts) assert.deepEqual(Object.keys(sort).sort(), ["key", "label"]);
 
     assert.ok(!/NULLS LAST|ORDER BY|LEFT JOIN/i.test(JSON.stringify(reg)),
@@ -394,7 +395,7 @@ test("every result carries its card rows", async () => {
     let reg  = await (await fetch(base + "/api/fields")).json();
 
     let expected = reg.columns.filter((c) => (c.show || ["page"]).includes("card"));
-    assert.equal(expected.length, 11);
+    assert.equal(expected.length, 12);
 
     for (const entry of body.results) {
         assert.ok(Array.isArray(entry.card), `${entry.pdb_id} has no card`);
@@ -451,7 +452,7 @@ test("an added row keeps its place in registry order", async () => {
                      "the extra row was appended instead of placed");
 });
 
-test("the card shows the organism and not the confal score by default", async () => {
+test("the card shows the organism and the confal score by default (10.15)", async () => {
     let reg = await (await fetch(base + "/api/fields")).json();
 
     let on_card = reg.columns
@@ -459,8 +460,8 @@ test("the card shows the organism and not the confal score by default", async ()
         .map((c) => c.label);
 
     assert.ok(on_card.includes("Source organism"));
-    assert.ok(!on_card.includes("Overall confal score"));
-    assert.equal(on_card.length, 11);
+    assert.ok(on_card.includes("Overall confal score"));
+    assert.equal(on_card.length, 12);
 });
 
 test("the sidebar folds on a wide screen and never empties the strip", async () => {

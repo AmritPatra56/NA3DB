@@ -532,10 +532,6 @@ export const PILL_FILTERS = of_kind("pills");
 
 export const SORTS = [
     {
-        key: "best", label: "Best match",
-        join: "", sql: "e.id ASC", unique: true, ranked: true
-    },
-    {
         key: "deposition_desc", label: "Deposition date, newest first",
         join: "LEFT JOIN pdbx_database_status ds ON ds.entry_id = e.id",
         sql: "ds.recvd_initial_deposition_date DESC NULLS LAST"
@@ -576,7 +572,8 @@ export const SORTS = [
     }
 ];
 
-export const DEFAULT_SORT = SORTS.find((s) => s.key === "best");
+// Entry ID first: Best match was dropped in 10.15, so an old sort=best link lands here.
+export const DEFAULT_SORT = SORTS.find((s) => s.key === "id_asc");
 
 // Unknown keys fall back to the default, never interpolated.
 export function sort_by(key) {
@@ -738,7 +735,7 @@ export const COLUMNS = [
 
     {
         key: "confal_score", label: "Overall confal score", group: "3D Features",
-        scope: "entry", select: `ntc.confal_score`
+        scope: "entry", select: `ntc.confal_score`, show: ["page", "card"]
     },
 
     {

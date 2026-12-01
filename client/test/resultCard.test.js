@@ -21,6 +21,16 @@ test("a card with no pairs annotated and one ligand", () => {
   expect(p.rows.map((r) => r.key)).toEqual(["all_authors", "ligands", "title"]);
 });
 
+test("the confal score ends the facts and the numbers up front, not a row under More (10.15)", () => {
+  const card = [...entry.card, { key: "confal_score", label: "Overall confal score", value: "43.6" }];
+  const p = cardParts({ ...entry, card });
+  expect(p.when).toBe("X-ray 2.70 Å · 1995");
+  expect(p.facts.at(-1)).toEqual(["Confal score", "43.6"]);
+  expect(p.nums).toEqual([["nt", "228"], ["pairs", "82"], ["WC", "59"], ["modified", "42"], ["confal", "43.6"]]);
+  expect(p.rows.some((r) => r.key === "confal_score")).toBe(false);
+  expect(cardParts({ ...entry, card: [...card.slice(0, -1), { ...card.at(-1), searched: true }] }).rows.at(-1).key).toBe("confal_score");
+});
+
 test("lines, tiles and the short forms", () => {
   expect(lineParts(entry)).toEqual({ method: "X-ray", resolution: "2.70 Å", date: "1995-11-16" });
   expect(tileFacts(entry)).toBe("X-ray · 2.70 Å · 1995");

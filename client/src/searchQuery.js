@@ -1,5 +1,8 @@
 import { panelFromParams, filtersOfPanel } from "./panelForm.js";
 
+// Sorts the site no longer offers; old links to them open with the default.
+const RETIRED_SORTS = ["best"];
+
 const NOT = "not_";
 const VIEWS = ["cards", "lines", "grid"];
 
@@ -49,7 +52,7 @@ export function queryFromAddress(search, registry) {
     filters: filtersFromParams(params, registry),
     page: Number.isInteger(page) && page > 0 ? page : 1,
     sort: registry.sorts.some((s) => s.key === params.get("sort")) ? params.get("sort")
-        : params.has("sort") ? "" : registry.default_sort,
+        : params.has("sort") && !RETIRED_SORTS.includes(params.get("sort")) ? "" : registry.default_sort,
     perPage: perPageFrom(params.get("per_page"), registry),
     match: registry.match_modes.some((m) => m.key === match) ? match : registry.default_match,
     view: VIEWS.includes(view) ? view : "cards",
