@@ -4007,6 +4007,51 @@ path.arc_nc { stroke: var(--pair-nc); }
 .view_glyph .view_pair { stroke: var(--pair-wc); }
 .view_name { font-weight: 600; }
 .view_what { font-size: 12px; color: var(--text-muted); }
+/* Linked view: the workspace takes the tiles' place, the 1D above the 2D, each lighting the other.
+   The grid keeps a place for the 3D once it can join. */
+.band_link::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'/%3E%3C/svg%3E"); }
+.views_linked {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "bar" "one" "two";
+    gap: 12px;
+}
+.views_linked > .linked_bar { grid-area: bar; }
+.views_linked > #view-1d { grid-area: one; }
+.views_linked > #view-2d { grid-area: two; }
+.linked_bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+}
+.linked_title { font-size: 14px; font-weight: 600; }
+.linked_full::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'/%3E%3C/svg%3E"); }
+.linked_full[aria-pressed="true"]::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5'/%3E%3C/svg%3E"); }
+/* Full screen: the workspace takes the room of the page body (Overview and Views); Back or Esc leaves it. */
+.structure_page.views_full_page .detail_body > .page_section:not(#views) { display: none; }
+.views_full {
+    grid-template-rows: auto auto minmax(0, 1fr);
+    height: calc(100dvh - 190px - var(--footer-h));
+    min-height: 520px;
+}
+.views_full > #view-2d { display: flex; flex-direction: column; min-height: 0; }
+.views_full .two_d { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.views_full .two_d_stage { flex: 1 1 0; height: auto; min-height: 240px; }
+.views_full .lbn_more { display: none; }
+/* Below the two-column page there is no room for both at once: the page scrolls and the 2D keeps most of the screen. */
+@media (max-width: 1359.98px) {
+    .views_full { height: auto; min-height: 0; grid-template-rows: none; }
+    .views_full .two_d_stage { flex: none; height: 70dvh; }
+}
+@media (min-width: 1360px) {
+    .structure_page.views_full_page .detail_body > #views { grid-column: 1 / -1; }
+    .structure_page.views_full_page #views > .section_body { height: calc(100vh - 146px - var(--footer-h)); }
+    .views_full { height: 100%; min-height: 0; }
+}
 @media (max-width: 640px) {
     .view_tile { grid-template-columns: 1fr; padding: 8px; text-align: center; justify-items: center; }
     .view_glyph { grid-row: auto; }
@@ -4163,6 +4208,10 @@ path.arc_nc { stroke: var(--pair-nc); }
     dominant-baseline: central;
 }
 .two_d_letters .two_d_mod { fill: var(--pair-mod); }
+/* The nucleotide in focus and its partners; the other pairs step back. */
+.two_d_rings .two_d_focus { fill: var(--accent-wash); stroke: var(--accent); }
+.two_d_rings .two_d_partner { fill: none; stroke: var(--pair-wc); }
+.two_d_dim .two_d_pairs line:not(.two_d_on) { opacity: 0.25; }
 @media (max-width: 640px) {
     .two_d_stage { height: 60vh; }
     .two_d_pairs_pick { display: grid; grid-template-columns: 1fr 1fr; }

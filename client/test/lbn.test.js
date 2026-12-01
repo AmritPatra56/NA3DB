@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 import map from "./seqmap4opj.json" with { type: "json" };
-import { lbnLines, columnKey, columnWords, pairKey, pairColumns, strandsOf, scrollFor, rowsByPair, rowKey } from "../src/lbn.js";
+import { lbnLines, columnKey, columnWords, pairKey, pairColumns, strandsOf, scrollFor, rowsByPair, rowKey, columnOf } from "../src/lbn.js";
 
 test("the 4OPJ lines", () => {
   expect(lbnLines(map)).toEqual(["       B′           D", "seq    CGCGAaTTCGCG&CGCGAaTTCGCG", "WC     .((((((((((.&.))))))))))."]);
@@ -33,4 +33,10 @@ test("other pairs keyed by their pair, first row wins", () => {
   const rows = rowsByPair([{ ends: ["A 1", "A 9"], family: "tWH" }, { ends: ["A 9", "A 1"], family: "cSS" }, { ends: ["A 2", "A 8"], family: "cWW" }]);
   expect([...rows]).toEqual([[pairKey("A 1", "A 9"), "A 1|A 9|tWH"], [pairKey("A 2", "A 8"), "A 2|A 8|cWW"]]);
   expect(rowKey({ ends: ["x", "y"], family: "f" })).toBe("x|y|f");
+});
+
+test("a nucleotide named by the 2D is found in the lines", () => {
+  expect(columnOf(map, "A:2 4")).toBe(3);
+  expect(columnOf(map, "Z 1")).toBe(null);
+  expect(columnOf(map, null)).toBe(null);
 });
