@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import TopSearch from "./TopSearch.jsx";
 import ChipsBar from "./ChipsBar.jsx";
 import FilterPanel from "./FilterPanel.jsx";
@@ -9,12 +9,15 @@ import ResultsState from "./ResultsState.jsx";
 import Pagination from "./Pagination.jsx";
 import SearchNote from "./SearchNote.jsx";
 import { useSearch } from "../hooks/useSearch.js";
+import { useListPlace } from "../hooks/useListPlace.js";
 import { withValue } from "../panelForm.js";
 import { countLabel } from "../countLabel.js";
 
 function SearchPage() {
   const s = useSearch();
   const { registry, query, panel, results, search } = s;
+  const list = useRef(null);
+  useListPlace(list, !s.busy);
 
   useEffect(() => {
     document.title = "NA3DB · Full search";
@@ -41,7 +44,7 @@ function SearchPage() {
                                    onPerPage={(perPage) => search({ perPage, page: 1 })}
                                    onView={(view) => search({ view, page: results.page }, panel, true)} />}
           <SearchNote reply={s.note} onPhrase={(phrase) => search({ page: 1 }, withValue(panel, "q", phrase))} />
-          <div className="results_area_body">
+          <div className="results_area_body" ref={list}>
             <ResultsList entries={results.results} view={query?.view ?? "cards"} hidden={s.busy} />
             <ResultsState busy={s.busy} error={s.error?.message} empty={!s.busy && !s.error && results.total === 0}
                           suggestions={results.suggestions ?? []} getHref={s.getHref}
