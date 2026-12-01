@@ -4,7 +4,7 @@ import { query, transaction, close } from "./db.js";
 import { entry_contents, entry_citation, find_entry, search_entries, build_where,
          missing_runs, entry_base_pairs, entry_residues } from "./search.js";
 import { COLUMNS, FILTERS, ENTITY_NAME_LIMIT, SORTS, columns_answering } from "./filters.js";
-import { detail_rows, molecule_groups, ntc_section, species_case, source_section, FOLD_PROTEINS, POSITIONS_SHOWN,
+import { detail_rows, molecule_groups, ntc_section, species_case, source_section, FOLD_RNA, POSITIONS_SHOWN,
          MODIFIED_ROWS_SHOWN,
          SOURCE_LISTED, base_pair_section, PAIR_LINKS_SHOWN, sequence_lines, SEQUENCE_LINE, fasta_of, base_pair_export, base_pairs_csv,
          entry_fasta, fasta_choices } from "./detail.js";
@@ -962,11 +962,14 @@ test("a long gap reads as a range, and many gaps are cut short", () => {
                  "A1, A3, A5, A7, + 2 more gaps");
 });
 
-test("the protein group folds only when it is large", () => {
-    let proteins = (n) => ({ entities: Array.from({ length: n }, (_, i) => ({
-        kind: "Protein", type: "polymer", description: `p${i}`, length: 10, chains: [] })) });
-    assert.equal(molecule_groups(proteins(FOLD_PROTEINS)).groups[0].folded, false);
-    assert.equal(molecule_groups(proteins(FOLD_PROTEINS + 1)).groups[0].folded, true);
+test("proteins always start folded; RNA folds only past five, DNA never (10.16)", () => {
+    let many = (kind, n) => ({ entities: Array.from({ length: n }, (_, i) => ({
+        kind, type: "polymer", description: `${kind}${i}`, length: 10, chains: [] })) });
+    let folded = (kind, n) => molecule_groups(many(kind, n)).groups[0].folded;
+    assert.equal(folded("Protein", 1), true);
+    assert.equal(folded("RNA", FOLD_RNA), false);
+    assert.equal(folded("RNA", FOLD_RNA + 1), true);
+    assert.equal(folded("DNA", 20), false);
 });
 
 async function with_modified(work) {

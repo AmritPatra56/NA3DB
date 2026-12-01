@@ -33,7 +33,8 @@ export function detail_rows(entry, view = "page", also = []) {
     return rows;
 }
 
-export const FOLD_PROTEINS = 10;
+// Meeting 2 (10.16): proteins always start folded so the nucleic acids come first; a long RNA list folds too.
+export const FOLD_RNA = 5;
 export const POSITIONS_SHOWN = 5;
 export const MODIFIED_ROWS_SHOWN = 6;
 const MISSING_RUNS_SHOWN = 4;
@@ -228,7 +229,7 @@ export function molecule_groups(contents, residues = new Map()) {
     for (const g of groups) {
         g.polymer = g.rows[0].code === undefined;
         g.modified = false;
-        g.folded = g.kind === "Protein" && g.rows.length > FOLD_PROTEINS;
+        g.folded = g.kind === "Protein" || (g.kind === "RNA" && g.rows.length > FOLD_RNA);
         g.title = g.kind === "Ligand" ? "Ligands" : g.kind;
     }
 
