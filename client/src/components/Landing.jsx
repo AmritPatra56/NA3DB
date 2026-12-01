@@ -14,8 +14,6 @@ import { searchable } from "../query.js";
 import { go } from "../address.js";
 import { COUNT_SETTLE_MS } from "../constants.js";
 
-const FULL = "/search?panel=open";
-
 function Landing() {
   const [text, setText] = useState("");
   const [answers, setAnswers] = useState({});
@@ -68,16 +66,20 @@ function Landing() {
       <div className="landing">
         <div className="landing_inner">
           <Hero />
-          <SearchBox text={text} onText={setText} summary={summary}
-                     count={pickTotal === undefined ? "" : pickWords(pickTotal)} blocked={pickTotal === 0}
+          <SearchBox text={text} onText={setText} summary={summary} blocked={pickTotal === 0}
                      onClear={() => setAnswers({})} onSearch={search} onPick={pickName} />
-          <LandingCount result={typedCount.data} />
+          {/* Under the box, not beside Search, so Search stays the one main button (10.12, as RCSB does).
+              Full search carries the text and picks; the count of either sits on the right. */}
+          <div className="landing_under">
+            <Link className="download download_quiet landing_advanced"
+                  to={"/search?" + pickUrl("panel=open", typed, picks)}>Full search</Link>
+            {picks.length
+              ? <p className="landing_count" aria-live="polite">{pickTotal === undefined ? "" : pickWords(pickTotal)}</p>
+              : <LandingCount result={typedCount.data} />}
+          </div>
 
           <p className="browse_lead">Not sure what to type? Start from what you know.</p>
           <BrowseColumns cards={cards.data ?? []} answers={answers} onAnswer={answer} onTick={tick} />
-
-          <Link className="download download_quiet landing_advanced"
-                to={picks.length ? FULL + "&" + pickUrl("", "", picks) : FULL}>Full search</Link>
 
           <Stats stats={stats.data} />
         </div>
