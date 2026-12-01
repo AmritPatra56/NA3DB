@@ -570,21 +570,43 @@ test("every browse row's number is what its Yes finds, and every option's what i
     }
 });
 
-test("made-of and method rows each add up to every entry", async () => {
+test("method rows add up to every entry", async () => {
     let total = (await (await fetch(base + "/api/stats")).json()).total;
     let rows  = (await shown_rows()).filter((r) => !r.option);
+    let sum = rows.filter((r) => r.url.startsWith("/search?experimental_method=")).reduce((a, r) => a + r.count, 0);
+    assert.equal(sum, total);
+});
 
-    for (const key of ["polymer_type=", "experimental_method="]) {
-        let sum = rows.filter((r) => r.url.startsWith("/search?" + key)).reduce((a, r) => a + r.count, 0);
-        assert.equal(sum, total, key);
+test("DNA, RNA and Protein count the same entries as the Polymer type groups that hold them (10.11)", async () => {
+    let groups = { has_dna: ["DNA", "DNA/RNA", "Protein/DNA", "Protein/DNA/RNA"],
+                   has_rna: ["RNA", "DNA/RNA", "Protein/RNA", "Protein/DNA/RNA"],
+                   has_protein: ["Protein", "Protein/DNA", "Protein/RNA", "Protein/DNA/RNA", "Protein/Oligosaccharide"] };
+    let rows = BROWSE.find((g) => g.area === "made").rows;
+    assert.deepEqual(rows.map((r) => r.label), ["DNA", "RNA", "Protein"]);
+    for (const row of rows) {
+        let [key] = Object.keys(row.params);
+        assert.equal(await count_of(query_of(row.url)), await count_of(`polymer_type=${groups[key].join(",")}`), row.label);
     }
+});
+
+test("picks on DNA, RNA and Protein must all match, so each of the six groups is still one search", async () => {
+    let ask = (dna, rna, protein) => count_of(`has_dna=${dna} DNA&has_rna=${rna} RNA&has_protein=${protein} protein`);
+    let exact = { "DNA": ["With", "Without", "Without"], "RNA": ["Without", "With", "Without"],
+                  "DNA/RNA": ["With", "With", "Without"], "Protein/DNA": ["With", "Without", "With"],
+                  "Protein/RNA": ["Without", "With", "With"], "Protein/DNA/RNA": ["With", "With", "With"] };
+    for (const [group, picks] of Object.entries(exact)) {
+        assert.equal(await ask(...picks), await count_of("polymer_type=" + group), group);
+    }
+    let with_dna_no_protein = await count_of("has_dna=With DNA&has_protein=Without protein");
+    assert.equal(with_dna_no_protein, await count_of("polymer_type=DNA,DNA/RNA"), "with DNA and without protein");
+    assert.equal(await count_of("has_dna=Without DNA&has_rna=Without RNA"), 0, "every entry holds a nucleic acid");
 });
 
 test("every row's Yes and No add up to every entry, and the cards send both", async () => {
     let total = await count_of("");
     let rows = BROWSE.flatMap((g) => g.rows);
     let sent = (await shown_rows()).filter((r) => !r.option);
-    assert.equal(rows.length, 18);
+    assert.equal(rows.length, 15);
     assert.deepEqual(sent.map((r) => [r.url, r.no_url]), rows.map((r) => [r.url, r.no_url]));
     for (const row of rows) {
         assert.equal(await count_of(query_of(row.url)) + await count_of(query_of(row.no_url)), total, row.label);
