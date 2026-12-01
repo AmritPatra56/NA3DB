@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import SeqMapView from "./SeqMapView.jsx";
 import SeqMapSide from "./SeqMapSide.jsx";
 import SeqMapOverview from "./SeqMapOverview.jsx";
+import SeqMapZoom from "./SeqMapZoom.jsx";
 import { useFullMap } from "../hooks/useFullMap.js";
 import { useMapZoom } from "../hooks/useMapZoom.js";
 import { useClientWidth } from "../hooks/useSize.js";
-import { W, fileUrl, fitWidth, prepare, viewBox, centreOn } from "../seqMap.js";
+import { fileUrl, prepare, viewBox, centreOn, zoomStep } from "../seqMap.js";
 
 function SeqMapFull({ first, onCollapse }) {
   const box = useRef(null);
@@ -22,9 +23,11 @@ function SeqMapFull({ first, onCollapse }) {
   const view = useClientWidth(scroll, drawnAt);
   const frame = viewBox(at, view, w, p.n);
 
-  useEffect(() => {
-    box.current.show();
-    box.current.scrollIntoView({ block: "start", behavior: "smooth" });
+  // Closing the dialog as it leaves gives the focus back to the Full screen button.
+  useLayoutEffect(() => {
+    const d = box.current;
+    d.showModal();
+    return () => d.close();
   }, []);
 
   useEffect(() => {
@@ -37,22 +40,17 @@ function SeqMapFull({ first, onCollapse }) {
     return () => document.removeEventListener("keydown", key);
   }, [onCollapse]);
 
-  const zoomTo = (z) => onZoom((was) => (z === "fit" ? fitWidth(scroll.current.clientWidth, p.n) : z === "read" ? W : was * (z === "in" ? 1.6 : 1 / 1.6)));
   const scrollTo = (x) => { scroll.current.scrollLeft = x; };
 
   return (
-    <dialog ref={box} className="arc_viewer seqmap_dialog in_place" aria-label="Sequence map, expanded">
+    <dialog ref={box} className="arc_viewer seqmap_dialog" aria-label="Sequence map, full screen">
       <div className="av_box">
         <div className="av_top">
           <strong className="smd_id">{map.pdb_id}</strong>
           <span className="av_title">Sequence map · {map.names.join(" & ")}</span>
-          <span className="smd_zoom">
-            <button type="button" data-zoom="in" aria-label="Zoom in" onClick={() => zoomTo("in")}>＋</button>
-            <button type="button" data-zoom="out" aria-label="Zoom out" onClick={() => zoomTo("out")}>－</button>
-            <button type="button" data-zoom="fit" title="Every column on screen" onClick={() => zoomTo("fit")}>Fit</button>
-            <button type="button" data-zoom="read" title="Columns wide enough to read" onClick={() => zoomTo("read")}>Letters</button>
-          </span>
+          <SeqMapZoom onPick={(z) => onZoom((was) => zoomStep(z, was, scroll.current.clientWidth, p.n))} />
           <a className="download download_small smd_file" download href={fileUrl(map)}>Download notation</a>
+          <button type="button" className="smd_close" title="Back to the page (Esc)" onClick={onCollapse}>Close</button>
         </div>
         <div className="smd_main">
           <SeqMapSide map={map} ticked={full.ticked} onStrands={full.onStrands} onGo={(n) => scrollTo(p.starts[n] * w)} />

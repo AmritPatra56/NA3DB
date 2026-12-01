@@ -59,6 +59,11 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
     .filter((e) => NUCLEIC_KINDS.has(e.kind))
     .reduce((n, e) => n + e.chains.length, 0);
 
+  // From the band, so it opens even when the section is folded.
+  const openMap = () => {
+    if (folds.folded.has("sequence-map")) folds.onFold("sequence-map");
+    pushMark({ seqmap: true });
+  };
   const groups = groupsBySection(molecules);
   const sections = [
     { id: "views", title: "Views", group: "views", empty: nucleicChains === 0,
@@ -97,8 +102,12 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
       empty: conformation.length === 0,
       body: <><StructureFacts rows={conformation} />{pairs.ntc?.families.length > 0 && <NtcFamilies ntc={pairs.ntc} />}</> },
     { id: "sequence-map", title: "Sequence map", group: "structure", empty: nucleicChains === 0,
+      tools: nucleicChains > 0 && (
+        <button type="button" className="download download_small band_full" aria-haspopup="dialog"
+                title="The whole window, with a list of every strand" onClick={openMap}>Full screen</button>
+      ),
       body: nucleicChains > 0 && <><MapGuide /><SeqMap pdbId={entry.pdb_id} expanded={expanded?.seqmap === true}
-                                                        onExpand={() => pushMark({ seqmap: true })} onCollapse={back} /></> },
+                                                        onCollapse={back} /></> },
     { id: "same-sequence", title: "Same sequence", group: "structure", empty: !entry.same_entries, none: NO_SAME_SEQUENCE,
       body: entry.same_entries > 0 && <SameSeq pdbId={entry.pdb_id} expanded={expanded?.sameseq}
                                                onExpand={(ref) => pushMark({ sameseq: ref })} onCollapse={back} /> },
