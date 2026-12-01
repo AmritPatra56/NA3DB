@@ -1633,7 +1633,6 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 }
 .picking .browse_link { cursor: pointer; }
 
-.picked .landing_count { visibility: hidden; }
 
 .picked_line {
     display: flex;
@@ -1658,21 +1657,8 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 
 .pick_what::first-letter { text-transform: uppercase; }
 
-.pick_count {
-    position: absolute;
-    top: 50%;
-    right: 14px;
-    transform: translateY(-50%);
-    margin: 0;
-    font-size: 13px;
-    color: var(--text-muted);
-    white-space: nowrap;
-    pointer-events: none;
-}
-
 .picked .landing_search input {
     padding-left: 8px;
-    padding-right: 116px;
     min-width: 4ch;
 }
 
@@ -1690,7 +1676,17 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 .pick_clear:hover { background: var(--accent-wash); color: var(--accent); }
 .pick_clear:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-.landing_advanced { margin-top: 34px; }
+.landing_under {
+    max-width: 620px;
+    margin: 10px auto 0;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.landing_under .landing_count { margin: 0; text-align: right; }
 
 .landing_advanced::before {
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M4 7h10M18 7h2M4 17h4M12 17h8'/%3E%3Ccircle cx='16' cy='7' r='2.2'/%3E%3Ccircle cx='10' cy='17' r='2.2'/%3E%3C/svg%3E");
@@ -2878,7 +2874,7 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     .landing_search input { font-size: 16px; }
     .landing_search > button[type="submit"] { min-height: 48px; }
 
-    .landing_advanced { padding: 10px 16px; }
+    .landing_advanced { min-height: 44px; }
 
     .browse_lead { margin-top: 12px; }
     .browse_link, .browse_options a { padding: 9px 0 10px; font-size: 15px; }

@@ -18,6 +18,10 @@ test("landing: the five questions and the count", async () => {
   expect(headings(2)).toEqual(["What is it made of?", "Where is it from?", "How was it solved?", "Is it modified?", "What is bound to it?"]);
   expect(document.title).toBe("NA3DB");
   expect(rail()).toEqual(["/search", "#"]);
+  // Full search once on the page, right under the search box, not under the cards (10.12)
+  const full = [...document.querySelectorAll(".landing_inner a")].filter((a) => a.textContent === "Full search");
+  expect(full.map((a) => a.getAttribute("href"))).toEqual(["/search?panel=open"]);
+  expect(full[0].parentElement.previousElementSibling.matches("form.landing_search")).toBe(true);
 });
 
 test("search: one result for 1TTT, the rail carrying the search", async () => {
