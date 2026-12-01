@@ -8,7 +8,7 @@ function NtcClassKey({ ntcs }) {
           <span key={c.code}><i className="ntc_class_swatch" style={{ background: c.colour }}></i>{c.code} {c.name}</span>
         ))}
       </span>
-      <span className="seqmap_key_note">A two-colour bar is the step's 5′ half and 3′ half. Colours: <a href="https://github.com/molstar/molstar/blob/master/packages/extensions/dnatco/src/color.ts" target="_blank" rel="noopener">DNATCO</a>.</span>
+      <span className="seqmap_key_note">A two-colour bar is the step's 5′ half and 3′ half. Colours: <a href="https://dnatco.datmos.org/" target="_blank" rel="noopener">DNATCO</a>.</span>
     </>
   );
 }
