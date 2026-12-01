@@ -53,6 +53,29 @@ test("an unknown page answers with the styled page, not JSON", async () => {
     assert.match(html, /href="\/style\.css"/);
 });
 
+test("a lone % in a structure address is a bad request, not a server error", async () => {
+    let res = await fetch(base + "/structure/%E0");
+
+    assert.equal(res.status, 400);
+    assert.match(await res.text(), /<div id="root"><\/div>/, "the React page, which opens it as typed");
+});
+
+test("a broken page can report itself, and only small JSON is taken", async () => {
+    let post = (body, type = "application/json") =>
+        fetch(base + "/api/client_error", { method: "POST", headers: { "Content-Type": type }, body });
+
+    let ok = await post(JSON.stringify({ message: "URIError: URI malformed", where: "/structure/1B23#%" }));
+    assert.equal(ok.status, 204);
+    assert.equal(ok.headers.get("cache-control"), "no-store");
+
+    let bad = await post("{not json");
+    assert.equal(bad.status, 400);
+    assert.deepEqual(await bad.json(), { error: "Bad request" });
+
+    let big = await post(JSON.stringify({ message: "x".repeat(5000) }));
+    assert.equal(big.status, 413);
+});
+
 function raw_get(port, path) {
     return new Promise((resolve, reject) => {
         let socket = net.connect(port, "localhost", () => {
