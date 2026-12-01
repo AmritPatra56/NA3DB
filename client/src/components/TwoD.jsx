@@ -2,7 +2,8 @@ import { useRef } from "react";
 import { useTwoD } from "../hooks/useTwoD.js";
 import { usePanZoom } from "../hooks/usePanZoom.js";
 import { counted, number } from "../format.js";
-import { HINT } from "../lbn.js";
+import { HINT, KEYS_TIP } from "../lbn.js";
+import { focusIn } from "../twoD.js";
 import TwoDPairs from "./TwoDPairs.jsx";
 import TwoDDrawing from "./TwoDDrawing.jsx";
 
@@ -23,6 +24,7 @@ function TwoD({ pdbId, active, link }) {
   }
 
   const name = (k) => two.names[k] ?? k;
+  const kept = d ? focusIn(d, two.chain, link.pinned)?.pos ?? null : null;
 
   return (
     <div className="two_d">
@@ -46,7 +48,8 @@ function TwoD({ pdbId, active, link }) {
       <div className="two_d_stage">
         {!d && <p className="seqmap_wait">Reading the 2D layout…</p>}
         {d && <TwoDDrawing svgRef={svg} d={d} pairs={two.pairs} chain={two.chain} label={name(two.chain)}
-                           zoom={zoom} link={link} />}
+                           zoom={zoom} link={link} kept={kept} />}
+        {kept !== null && <p className="lbn_keys">{KEYS_TIP}</p>}
       </div>
       <p className="lbn_note">
         {d && two.pairs.length < d.pairs.length && (

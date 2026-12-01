@@ -124,3 +124,18 @@ export function focusIn(d, chain, key) {
   }
   return { pos: r.pos, partners };
 }
+
+// The next drawn nucleotide along the chain in dir (1 or -1); stays put at the ends.
+export function stepResidue(residues, pos, dir) {
+  if (!residues.length) return null;
+  const n = residues.findIndex((r) => r.pos === pos);
+  if (n < 0) return (dir > 0 ? residues[0] : residues.at(-1)).pos;
+  return residues[Math.min(Math.max(n + dir, 0), residues.length - 1)].pos;
+}
+
+// The box moved so (x, y) shows: to the middle when asked, else only if it is out of sight.
+export function showIn(box, x, y, middle, full, margin) {
+  const inside = x - margin >= box.x && x + margin <= box.x + box.w && y - margin >= box.y && y + margin <= box.y + box.h;
+  if (inside && !middle) return box;
+  return clampBox({ ...box, x: x - box.w / 2, y: y - box.h / 2 }, full);
+}
