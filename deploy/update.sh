@@ -8,6 +8,12 @@ set -euo pipefail
 cd /opt/na3db/main/app
 git pull --ff-only origin main
 
+# Known holes in our packages stop the deploy before anything is built or
+# replaced (deploy/audit.mjs). It runs in a throwaway node container, so the
+# server needs no Node of its own; the repo is mounted read-only.
+podman run --rm -v "$PWD":/src:ro,z -w /src docker.io/library/node:24-alpine \
+    node deploy/audit.mjs
+
 # The running image keeps a second name, so a bad build can be rolled back.
 podman tag localhost/na3db_main_app:latest localhost/na3db_main_app:previous
 podman build -t localhost/na3db_main_app:latest .
