@@ -1,0 +1,100 @@
+// The 2D diagram: R2DT's layout (where each residue sits) joined to the 1D map
+// (letters, numbers and base pairs), both keyed by label_seq_id.
+
+const CANONICAL = new Set(["AU", "CG", "AT"]);
+
+function median(values) {
+  const s = [...values].sort((a, b) => a - b);
+  return s.length ? s[Math.floor(s.length / 2)] : 1;
+}
+
+// One kind per pair, the same colours as the 1D: Watson-Crick, G·U wobble, the rest.
+export function pairKind(family, a, b) {
+  if (family !== "cWW") return "nc";
+  const two = [a, b].map((l) => l.toUpperCase()).sort().join("");
+  if (CANONICAL.has(two)) return "wc";
+  return two === "GU" ? "gu" : "nc";
+}
+
+// The four groups of the Base pairs section, in its order.
+export const PAIR_GROUPS = ["au", "gc", "gu", "nc"];
+
+// The groups switched off, from what was remembered; anything unknown is dropped.
+export const readHidden = (text) => (text ?? "").split(",").filter((g) => PAIR_GROUPS.includes(g));
+
+export const toggleHidden = (hidden, key) =>
+  hidden.includes(key) ? hidden.filter((g) => g !== key) : PAIR_GROUPS.filter((g) => g === key || hidden.includes(g));
+
+export function pairGroup(kind, a, b) {
+  if (kind !== "wc") return kind;
+  return [a, b].some((l) => l.toUpperCase() === "C") ? "gc" : "au";
+}
+
+// Labelled as the Base pairs section does: A–T or A–U/T once a T is in it.
+export function pairGroups(pairs, hidden) {
+  const count = Object.fromEntries(PAIR_GROUPS.map((g) => [g, 0]));
+  const withA = new Set();
+  for (const p of pairs) {
+    count[p.group]++;
+    if (p.group === "au") withA.add([p.a.letter, p.b.letter].some((l) => l.toUpperCase() === "T") ? "T" : "U");
+  }
+  const au = withA.has("T") ? (withA.has("U") ? "U/T" : "T") : "U";
+  const label = { au: `cWW A–${au}`, gc: "cWW G–C", gu: "cWW G–U", nc: "Others" };
+  return PAIR_GROUPS.map((key) => ({ key, label: label[key], count: count[key], on: !hidden.includes(key) }));
+}
+
+export function drawing(layout, map) {
+  const col = new Map();
+  map.cols.forEach((c, i) => { if (c) col.set(c[4], { i, letter: c[0], num: c[1] }); });
+
+  const residues = layout.points
+    .filter(([pos]) => col.has(pos))
+    .map(([pos, x, y]) => ({ pos, x, y, ...col.get(pos) }));
+  const at = new Map(residues.map((r) => [r.i, r]));
+
+  const step = median(residues.slice(1).map((r, n) => Math.hypot(r.x - residues[n].x, r.y - residues[n].y)));
+
+  const backbone = residues.slice(1).map((r, n) => ({ a: residues[n], b: r, gap: r.pos - residues[n].pos > 1 }));
+
+  const pairs = [];
+  for (const row of map.rows) {
+    for (const [i, j] of row.pairs) {
+      const a = at.get(i);
+      const b = at.get(j);
+      if (!a || !b || i >= j) continue;
+      const kind = pairKind(row.family, a.letter, b.letter);
+      pairs.push({ a, b, family: row.family, kind, group: pairGroup(kind, a.letter, b.letter) });
+    }
+  }
+  return { residues, backbone, pairs, step, width: layout.width, height: layout.height };
+}
+
+// The segment from a to b, cut back at both ends so it stops short of the letters.
+export function trim(a, b, cut) {
+  const d = Math.hypot(b.x - a.x, b.y - a.y);
+  if (d <= 2 * cut) return null;
+  const ux = (b.x - a.x) / d;
+  const uy = (b.y - a.y) / d;
+  return { x1: a.x + ux * cut, y1: a.y + uy * cut, x2: b.x - ux * cut, y2: b.y - uy * cut };
+}
+
+// The whole drawing with a margin of one step all round.
+export function fullBox(d) {
+  return { x: -d.step, y: -d.step, w: d.width + 2 * d.step, h: d.height + 2 * d.step };
+}
+
+// Zoom by factor about the point (px, py) of the box, never past the whole drawing
+// nor closer than a few residues across.
+export function zoomAt(box, factor, px, py, full, step) {
+  const w = Math.min(full.w, Math.max(step * 6, box.w / factor));
+  const h = (w * box.h) / box.w;
+  return clampBox({ x: px - ((px - box.x) * w) / box.w, y: py - ((py - box.y) * h) / box.h, w, h }, full);
+}
+
+// Keep the view over the drawing.
+export function clampBox(box, full) {
+  const fit = (start, size, from, span) => (size >= span ? from + (span - size) / 2 : Math.min(Math.max(start, from), from + span - size));
+  return { ...box, x: fit(box.x, box.w, full.x, full.w), y: fit(box.y, box.h, full.y, full.h) };
+}
+
+export const isWhole = (box, full) => box.w >= full.w - 1e-6;
