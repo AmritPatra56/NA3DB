@@ -467,6 +467,10 @@ async function options_of(row) {
     return row.choices ?? [];
 }
 
+// A list that grows with the archive: only kinds with entries, the most first (stable, so ties keep their order).
+export const by_count = (row, options) =>
+    row.by_count ? options.filter((o) => o.count > 0).sort((a, b) => b.count - a.count) : options;
+
 export async function browse_counts() {
     if (browse_cache && Date.now() - browse_cache.at < BROWSE_TTL_MS) return browse_cache.groups;
 
@@ -475,7 +479,7 @@ export async function browse_counts() {
         rows: with_share(await Promise.all(group.rows.map(async (row) => ({
             ...row,
             count: await count_entries(row.params),
-            options: with_share(await counted(await options_of(row)))
+            options: with_share(by_count(row, await counted(await options_of(row))))
         }))))
     })));
     browse_cache = { at: Date.now(), groups };

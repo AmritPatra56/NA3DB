@@ -138,8 +138,9 @@ const flag = `UPDATE entry e SET has_nonstandard_residue = EXISTS (
     JOIN entity_poly ep ON ep.entry_id = eps.entry_id AND ep.entity_id = eps.entity_id
     JOIN chem_comp cc ON cc.id = eps.mon_id
     WHERE eps.entry_id = e.id AND ep.type ILIKE '%nucleotide%' AND cc.mon_nstd_flag = 'n');`;
+const analogs = "UPDATE entry SET analog_families = analog_families_of(id);";
 
-const sql = ["BEGIN;", ...comps, ...body, flag, "COMMIT;", refresh].join("\n") + "\n";
+const sql = ["BEGIN;", ...comps, ...body, flag, analogs, "COMMIT;", refresh].join("\n") + "\n";
 
 writeFileSync(new URL("./seed.sql", import.meta.url), sql);
 console.log(`wrote db/seed.sql: ${entries.length} entries, ${chem_comps.size} residue codes`);
