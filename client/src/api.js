@@ -1,7 +1,12 @@
 import { crashReport } from "./crash.js";
+import { shouldRetry, retryWait, pause } from "./retry.js";
 
 export async function getJSON(path, signal) {
-  const res = await fetch(path, { signal });
+  let res = await fetch(path, { signal });
+  for (let attempt = 0; shouldRetry(res.status, attempt); attempt++) {
+    await pause(retryWait(attempt, res.headers.get("Retry-After")), signal);
+    res = await fetch(path, { signal });
+  }
   const body = await res.json().catch(() => null);
   // Aborted while the body was read.
   signal?.throwIfAborted();
