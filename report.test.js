@@ -372,12 +372,12 @@ async function pair_fixture(q) {
                  [1, "A", 5, "A", "B", 1, "U", "cWW", "2_555"], // with a symmetry copy
                  [2, "A", 5, "A", "A", 6, "U", "cWW"]];         // a later model
     for (const [n, [model, a1, s1, c1, a2, s2, c2, family, copy]] of pairs.entries()) {
-        await q(`INSERT INTO ndb_base_pair_list (base_pair_id, entry_id, pdb_model_number,
+        await q(`INSERT INTO fr3d_base_pair_list (base_pair_id, entry_id, pdb_model_number,
                      asym_id_1, seq_id_1, comp_id_1, auth_asym_id_1, auth_seq_id_1,
                      asym_id_2, seq_id_2, comp_id_2, auth_asym_id_2, auth_seq_id_2, struct_oper_id_2)
                  VALUES ($1, 'ZZ09', $2, $3, $4, $5, $3, $6, $7, $8, $9, $7, $10, $11)`,
                 [n + 1, model, a1, s1, c1, String(s1), a2, s2, c2, String(s2), copy ?? "1"]);
-        await q(`INSERT INTO ndb_base_pair_annotation (base_pair_id, entry_id, lw_family, class)
+        await q(`INSERT INTO fr3d_base_pair_annotation (base_pair_id, entry_id, lw_family, class)
                  VALUES ($1, 'ZZ09', $2, 'x')`, [n + 1, family]);
     }
 }

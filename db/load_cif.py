@@ -207,7 +207,7 @@ ALL_TABLES = [
     "ndb_struct_ntc_overall", "ndb_struct_ntc_step",
     "ndb_struct_ntc_step_summary", "ndb_struct_ntc_step_parameters",
     "ndb_struct_sugar_step_parameters",
-    "ndb_base_pair_list", "ndb_base_pair_annotation",
+    "fr3d_base_pair_list", "fr3d_base_pair_annotation",
     # T9
     "pdbx_validate_rmsd_bond", "pdbx_validate_rmsd_angle",
 ]
@@ -1009,7 +1009,7 @@ def load_ndb_struct_sugar_step_parameters(cur, eid, text):
 def load_ndb_base_pair_list(cur, eid, text):
     rp = _parse_loop(text, "ndb_base_pair_list")
     if not rp: return 0
-    return _many(cur, """INSERT INTO ndb_base_pair_list
+    return _many(cur, """INSERT INTO fr3d_base_pair_list
         (base_pair_id,entry_id,PDB_model_number,
          asym_id_1,entity_id_1,seq_id_1,comp_id_1,PDB_ins_code_1,alt_id_1,struct_oper_id_1,
          asym_id_2,entity_id_2,seq_id_2,comp_id_2,PDB_ins_code_2,alt_id_2,struct_oper_id_2,
@@ -1027,7 +1027,7 @@ def load_ndb_base_pair_list(cur, eid, text):
 def load_ndb_base_pair_annotation(cur, eid, text):
     rp = _parse_loop(text, "ndb_base_pair_annotation")
     if not rp: return 0
-    return _many(cur, """INSERT INTO ndb_base_pair_annotation
+    return _many(cur, """INSERT INTO fr3d_base_pair_annotation
         (base_pair_id,entry_id,orientation,base_1_edge,base_2_edge,
          lw_family_num,lw_family,class,subclass)
         VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
@@ -1199,8 +1199,8 @@ def process_cif(cur, conn, filepath: str) -> dict:
     else:
         S["ndb_struct_ntc_step_summary"] = S["ndb_struct_ntc_step_parameters"] = S["ndb_struct_sugar_step_parameters"] = 0
 
-    S["ndb_base_pair_list"] = run_table(cur, "ndb_base_pair_list", load_ndb_base_pair_list, cur, eid, text)
-    S["ndb_base_pair_annotation"] = run_table(cur, "ndb_base_pair_annotation", load_ndb_base_pair_annotation, cur, eid, text) if _count(cur, "ndb_base_pair_list", eid) > 0 else 0
+    S["fr3d_base_pair_list"] = run_table(cur, "fr3d_base_pair_list", load_ndb_base_pair_list, cur, eid, text)
+    S["fr3d_base_pair_annotation"] = run_table(cur, "fr3d_base_pair_annotation", load_ndb_base_pair_annotation, cur, eid, text) if _count(cur, "fr3d_base_pair_list", eid) > 0 else 0
 
     # T9
     S["pdbx_validate_rmsd_bond"]  = run_table(cur, "pdbx_validate_rmsd_bond",  load_pdbx_validate_rmsd_bond,  cur, eid, text)
@@ -1236,8 +1236,8 @@ def verify(conn, eid):
         ("ntc_summary count",    "SELECT COUNT(*) FROM ndb_struct_ntc_step_summary WHERE entry_id=%s"),
         ("ntc_params count",     "SELECT COUNT(*) FROM ndb_struct_ntc_step_parameters WHERE entry_id=%s"),
         ("sugar_params count",   "SELECT COUNT(*) FROM ndb_struct_sugar_step_parameters WHERE entry_id=%s"),
-        ("base_pair count",      "SELECT COUNT(*) FROM ndb_base_pair_list WHERE entry_id=%s"),
-        ("bp_annotation count",  "SELECT COUNT(*) FROM ndb_base_pair_annotation WHERE entry_id=%s"),
+        ("base_pair count",      "SELECT COUNT(*) FROM fr3d_base_pair_list WHERE entry_id=%s"),
+        ("bp_annotation count",  "SELECT COUNT(*) FROM fr3d_base_pair_annotation WHERE entry_id=%s"),
         ("bond_outliers",        "SELECT COUNT(*) FROM pdbx_validate_rmsd_bond WHERE entry_id=%s"),
         ("angle_outliers",       "SELECT COUNT(*) FROM pdbx_validate_rmsd_angle WHERE entry_id=%s"),
         ("FK atom→chain",

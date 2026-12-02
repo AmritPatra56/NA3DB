@@ -1025,12 +1025,12 @@ async function with_pairs(rows, work = (q) => entry_base_pairs("ZZ03", q)) {
             await q(`INSERT INTO chem_comp (id, mon_nstd_flag, parent_comp_id) VALUES ('5MC', 'n', 'C'), ('PSU', 'n', 'U')
                      ON CONFLICT (id) DO UPDATE SET parent_comp_id = EXCLUDED.parent_comp_id`);
             for (const [i, [model, c1, r1, n1, c2, r2, n2, family]] of rows.entries()) {
-                await q(`INSERT INTO ndb_base_pair_list (base_pair_id, entry_id, pdb_model_number,
+                await q(`INSERT INTO fr3d_base_pair_list (base_pair_id, entry_id, pdb_model_number,
                              auth_asym_id_1, comp_id_1, auth_seq_id_1, seq_id_1,
                              auth_asym_id_2, comp_id_2, auth_seq_id_2, seq_id_2)
                          VALUES ($1, 'ZZ03', $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
                         [i + 1, model, c1, r1, String(n1), n1, c2, r2, String(n2), n2]);
-                await q(`INSERT INTO ndb_base_pair_annotation (base_pair_id, entry_id, lw_family, class)
+                await q(`INSERT INTO fr3d_base_pair_annotation (base_pair_id, entry_id, lw_family, class)
                          VALUES ($1, 'ZZ03', $2, $3)`, [i + 1, family, `${family}_${r1}-${r2}`]);
             }
             result = await work(q);
@@ -1070,9 +1070,9 @@ test("an NMR entry counts its first model only", async () => {
 test("each pair says where it sits, and which copy of the chain each end is", async () => {
     let pairs = await with_pairs([[1, "A", "G", 1, "A", "C", 9, "cWW"],
                                   [1, "A", "G", 2, "A", "C", 8, "cWW"]], async (q) => {
-        await q(`UPDATE ndb_base_pair_list SET asym_id_1 = 'A', asym_id_2 = 'A',
+        await q(`UPDATE fr3d_base_pair_list SET asym_id_1 = 'A', asym_id_2 = 'A',
                         struct_oper_id_1 = '1', struct_oper_id_2 = '1' WHERE entry_id = 'ZZ03'`);
-        await q(`UPDATE ndb_base_pair_list SET struct_oper_id_2 = '2'
+        await q(`UPDATE fr3d_base_pair_list SET struct_oper_id_2 = '2'
                   WHERE entry_id = 'ZZ03' AND seq_id_1 = 2`);
         return entry_base_pairs("ZZ03", q);
     });

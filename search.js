@@ -548,13 +548,13 @@ export async function export_dot_brackets(query_params, q = query) {
 
     // Joined in JS: the planner looped over 370,000 pairs and took 16 s.
     let cww = new Set((await q(
-        `SELECT entry_id || ' ' || base_pair_id AS k FROM ndb_base_pair_annotation
+        `SELECT entry_id || ' ' || base_pair_id AS k FROM fr3d_base_pair_annotation
           WHERE entry_id = ANY($1) AND lw_family = 'cWW'`, [ids])).rows.map((r) => r.k));
 
     let listed = (await q(
         `SELECT concat_ws(' ', entry_id, base_pair_id, coalesce(pdb_model_number, 1),
                           asym_id_1, seq_id_1, comp_id_1, asym_id_2, seq_id_2, comp_id_2) AS r
-           FROM ndb_base_pair_list
+           FROM fr3d_base_pair_list
           WHERE entry_id = ANY($1)
             AND COALESCE(struct_oper_id_1, '1') = '1' AND COALESCE(struct_oper_id_2, '1') = '1'`,
         [ids])).rows.flatMap(({ r }) => {
@@ -572,7 +572,7 @@ export async function export_dot_brackets(query_params, q = query) {
     let first = new Map();
     for (const p of listed) first.set(p.entry_id, Math.min(first.get(p.entry_id) ?? Infinity, p.model));
     let annotated = new Set((await q(
-        `SELECT DISTINCT entry_id FROM ndb_base_pair_list WHERE entry_id = ANY($1)`, [ids])).rows
+        `SELECT DISTINCT entry_id FROM fr3d_base_pair_list WHERE entry_id = ANY($1)`, [ids])).rows
         .map((r) => r.entry_id));
 
     let pairs = listed.filter((p) => p.model === first.get(p.entry_id) &&
@@ -814,8 +814,8 @@ export async function entry_base_pairs(id, q = query) {
              -- subquery for every pair, 13 s for a big NMR ensemble (6WLO).
              SELECT l.*, a.lw_family,
                     min(coalesce(l.pdb_model_number, 1)) OVER () AS first_model
-               FROM ndb_base_pair_list l
-               JOIN ndb_base_pair_annotation a USING (entry_id, base_pair_id)
+               FROM fr3d_base_pair_list l
+               JOIN fr3d_base_pair_annotation a USING (entry_id, base_pair_id)
               WHERE l.entry_id = (SELECT e.id FROM entry e WHERE UPPER(e.id) = UPPER($1))),
          b AS (
              SELECT p.*,
@@ -1285,15 +1285,15 @@ export async function chain_tracks(chains, q = query) {
             GROUP BY s.entry_id, s.asym_id, s.seq_id
             ORDER BY s.entry_id, s.asym_id, s.seq_id`, [entries, labels]),
         q(`WITH m AS (SELECT l.entry_id, min(coalesce(l.pdb_model_number, 1)) AS first_model
-                        FROM ndb_base_pair_list l WHERE l.entry_id = ANY($1) GROUP BY l.entry_id),
+                        FROM fr3d_base_pair_list l WHERE l.entry_id = ANY($1) GROUP BY l.entry_id),
               p AS (SELECT l.entry_id, l.asym_id_1 AS label, l.seq_id_1 AS pos_1, l.seq_id_2 AS pos_2,
                            a.lw_family AS family,
                            translate(regexp_replace(COALESCE(c1.parent_comp_id, l.comp_id_1), '^D(?=[ACGTU]$)', ''), 'T', 'U') AS base_1,
                            translate(regexp_replace(COALESCE(c2.parent_comp_id, l.comp_id_2), '^D(?=[ACGTU]$)', ''), 'T', 'U') AS base_2
-                      FROM ndb_base_pair_list l
+                      FROM fr3d_base_pair_list l
                       ${wanted} ON l.entry_id = w.entry AND l.asym_id_1 = w.label
                       JOIN m ON m.entry_id = l.entry_id AND coalesce(l.pdb_model_number, 1) = m.first_model
-                      JOIN ndb_base_pair_annotation a ON a.entry_id = l.entry_id AND a.base_pair_id = l.base_pair_id
+                      JOIN fr3d_base_pair_annotation a ON a.entry_id = l.entry_id AND a.base_pair_id = l.base_pair_id
                       LEFT JOIN chem_comp c1 ON c1.id = l.comp_id_1
                       LEFT JOIN chem_comp c2 ON c2.id = l.comp_id_2
                      WHERE l.asym_id_2 = l.asym_id_1
