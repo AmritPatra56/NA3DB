@@ -222,3 +222,10 @@ test("every page shows the mark as its favicon", () => {
         assert.ok(readFileSync(new URL(`./public/assets/${f}`, import.meta.url)).length > 200, f);
     }
 });
+
+// One type scale (10.22): whole pixels only, nothing below 10px, so near-identical sizes do not creep back.
+const SIZES = new Set([10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 24]);
+test("font sizes come from the one scale", () => {
+    let sizes = [...CSS.matchAll(/font(?:-size)?:[^;{}]*?(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]));
+    assert.deepEqual([...new Set(sizes.filter((n) => !SIZES.has(n)))], []);
+});
