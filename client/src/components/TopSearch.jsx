@@ -1,7 +1,7 @@
 import SuggestList from "./SuggestList.jsx";
 import BoxCount from "./BoxCount.jsx";
 import { useBoxSuggest } from "../hooks/useBoxSuggest.js";
-import { BOX_PLACEHOLDER } from "../constants.js";
+import { BOX_PLACEHOLDER, TEXT_LIMIT } from "../constants.js";
 
 function TopSearch({ registry, query, values, onValue, onMatch, getSuggestPath, onPick, count, onSuggest }) {
   const box = registry.filters.find((f) => f.prominent);
@@ -16,7 +16,7 @@ function TopSearch({ registry, query, values, onValue, onMatch, getSuggestPath, 
         ))}
       </div>
       <div className="top_search_box">
-        <input type="text" id={box.key} name={box.key} form="query_form" autoComplete="off"
+        <input type="text" maxLength={TEXT_LIMIT} id={box.key} name={box.key} form="query_form" autoComplete="off"
                placeholder={BOX_PLACEHOLDER}
                {...names.input}
                value={values[box.key]}
