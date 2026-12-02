@@ -2,13 +2,14 @@ import { Fragment, useRef } from "react";
 import SameSeqChart from "./SameSeqChart.jsx";
 import { VERDICT_ICON } from "../sameSeq.js";
 import { scrollFor } from "../sameSeqChart.js";
+import { scrollBehavior } from "../motion.js";
 
 function openMapGuide(ev) {
   const guide = document.getElementById("sequence-map-guide");
   if (!guide) return;
   ev.preventDefault();
   guide.open = true;
-  guide.scrollIntoView({ behavior: "smooth", block: "start" });
+  guide.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
 }
 
 function SameSeqPanel({ d, w, sel, onSelect }) {
@@ -21,7 +22,7 @@ function SameSeqPanel({ d, w, sel, onSelect }) {
     const x = d.diffs[n - 1];
     if (!x) return;
     onSelect(n);
-    if (!fromList) list.current.querySelector(`[data-n="${n}"]`).scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (!fromList) list.current.querySelector(`[data-n="${n}"]`).scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
     const box = scroll.current;
     let { left, long } = scrollFor(x, w, box.clientWidth, false);
     if (fromList && long) {
@@ -29,7 +30,7 @@ function SameSeqPanel({ d, w, sel, onSelect }) {
       if (end.current === n) { left = scrollFor(x, w, box.clientWidth, true).left; end.current = null; }
       else end.current = n;
     }
-    box.scrollTo({ left, behavior: "smooth" });
+    box.scrollTo({ left, behavior: scrollBehavior() });
   };
 
   return (
