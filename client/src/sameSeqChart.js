@@ -1,4 +1,4 @@
-import { barRects, rowColour } from "./seqMap.js";
+import { DOT_RISE, barRects, dotPath, rowColour } from "./seqMap.js";
 
 export const W = 14, W_FULL = 20;    // one column, in the section and expanded
 export const LABEL_W = 78;
@@ -71,13 +71,11 @@ export function chartOf(d, w) {
     const ends = new Map();
     for (const [i, j, who] of r.pairs) { ends.set(i, who); ends.set(j, who); }
     const tints = [...ends].filter(([, who]) => ONLY[who]).map(([i, who]) => ({ i, x: i * w + 0.5, cls: ONLY[who] }));
-    const dots = [];
-    [...r.text].forEach((ch, i) => { if (ch === ".") dots.push(i); });
     const marks = [true, false].map((na) => [...ends].filter(([, who]) => (who === "n") === na).map(([i]) => i).sort((p, q) => p - q))
       .map((cols, m) => ({ na: m === 0, x: cols.map(xOf).join(" "), text: cols.map((i) => r.text[i]).join(""), count: cols.length }))
       .filter((m) => m.count);
     return { k, y: rowY(k) + 4, tintY: rowY(k) - ROW / 2 + 1, colour: rowColour(r.name), tints,
-             dots: dots.map(xOf).join(" "), dotText: ".".repeat(dots.length), marks };
+             dots: dotPath(r.text, xOf, rowY(k) + 4 - DOT_RISE), marks };
   });
 
   const marks = spots.map((s) => ({ ...s, y: s.line * MARK + MARK / 2 + 1, title: d.diffs[s.n - 1].text }));

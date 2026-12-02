@@ -62,6 +62,20 @@ export function prepare(map) {
   };
 }
 
+// Each run of "." in a pair row as one dotted subpath (a zero dash, round caps, one dot per column).
+// Thousands of placed "." glyphs took 4WR6 about 1.4 s to lay out; one path per row takes milliseconds (10.22).
+export const DOT_RISE = 1.3;   // a "." sits just above the text baseline
+export function dotPath(text, xOf, y) {
+  const parts = [];
+  let start = -1;
+  for (let i = 0; i <= text.length; i++) {
+    if (text[i] === ".") { if (start < 0) start = i; continue; }
+    if (start >= 0) parts.push(`M${xOf(start)} ${y}H${xOf(i - 1) + 0.5}`);
+    start = -1;
+  }
+  return parts.join("");
+}
+
 export function drawingOf(map, p, w) {
   const { n, strandOf, starts } = p;
   const xOf = (i) => i * w + w / 2;
@@ -101,10 +115,8 @@ export function drawingOf(map, p, w) {
   // Nothing under a bracket: a mark there reads as a dot inside it.
   const rows = map.rows.map((r, k) => {
     const ends = r.pairs.flat().sort((a, b) => a - b);
-    const dots = [];
-    [...r.text].forEach((ch, i) => { if (ch === ".") dots.push(i); });
     return { k, y: rowY(k) + 4, colour: rowColour(r.name), ticks: r.pairs.flat().map((i) => i * w),
-             dots: dots.map(xOf).join(" "), dotText: ".".repeat(dots.length),
+             dots: dotPath(r.text, xOf, rowY(k) + 4 - DOT_RISE),
              marks: ends.map(xOf).join(" "), markText: ends.map((i) => r.text[i]).join("") };
   });
 

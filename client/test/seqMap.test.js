@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 import map from "./seqmap4opj.json" with { type: "json" };
-import { W, prepare, drawingOf, fitWidth, zoomStep, zoomed, viewBox, strandNote, strandsAfter, quickPick, classKey } from "../src/seqMap.js";
+import { W, prepare, drawingOf, fitWidth, zoomStep, zoomed, viewBox, strandNote, strandsAfter, quickPick, classKey, dotPath } from "../src/seqMap.js";
 
 const p = prepare(map);
 const dr = drawingOf(map, p, W);
@@ -31,7 +31,7 @@ test("NtC bars: a pale box with no NtC, one colour or two halves", () => {
 
 test("the pair row", () => {
   expect(dr.rows).toHaveLength(1);
-  expect(dr.rows[0]).toMatchObject({ y: 84, dots: "7 161 189 343", dotText: "....", markText: "(((((((((())))))))))",
+  expect(dr.rows[0]).toMatchObject({ y: 84, dots: "M7 82.7H7.5M161 82.7H161.5M189 82.7H189.5M343 82.7H343.5", markText: "(((((((((())))))))))",
     marks: "21 35 49 63 77 91 105 119 133 147 203 217 231 245 259 273 287 301 315 329" });
 });
 
@@ -71,4 +71,11 @@ test("the zoom buttons step by 1.6, Fit shows every column and Letters reads (10
   expect(zoomStep("out", 16, 1000, 100)).toBeCloseTo(10);
   expect(zoomStep("fit", 10, 300, 1000)).toBeCloseTo(fitWidth(300, 1000));
   expect(zoomStep("read", 2, 1000, 100)).toBe(W);
+});
+
+test("dotPath: one subpath per run of dots, ending just past the last dot", () => {
+  const xOf = (i) => i * 10 + 5;
+  expect(dotPath("..((..)).", xOf, 20)).toBe("M5 20H15.5M45 20H55.5M85 20H85.5");
+  expect(dotPath("(())", xOf, 20)).toBe("");
+  expect(dotPath("", xOf, 20)).toBe("");
 });

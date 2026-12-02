@@ -77,7 +77,7 @@ function RowMarks({ r, w }) {
   return (
     <>
       {r.tints.map((t) => <rect key={t.i} x={t.x} y={r.tintY} width={w - 1} height={14} rx={3} className={t.cls} />)}
-      <text x={r.dots} y={r.y} className="seqmap_dots">{r.dotText}</text>
+      <path d={r.dots} className="seqmap_dots" strokeDasharray={`0 ${w}`} />
       {r.marks.map((m) => (
         <text key={m.na ? "na" : "on"} x={m.x} y={r.y} className={m.na ? "seqmap_marks ss_na_text" : "seqmap_marks"}
               style={m.na ? undefined : { fill: r.colour }}>{m.text}</text>
