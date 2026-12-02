@@ -1059,7 +1059,14 @@ export async function entry_citation(id, q = query) {
     };
 }
 
+// Search time grows with the text's length; no reader types this much, a script could tie up the database.
+export const TEXT_LIMIT = 500;
+
 export function query_problem(query) {
+    if (FILTERS.some((f) => f.kind === "text" && as_text(query[f.key]).length > TEXT_LIMIT)) {
+        return `Search text is limited to ${TEXT_LIMIT} characters. Please shorten it.`;
+    }
+
     let page = as_text(query.page);
 
     if (page !== "" && (!/^[0-9]+$/.test(page) || Number(page) < 1)) {
