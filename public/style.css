@@ -7,7 +7,7 @@
     --border-dark: #c6cdd7;
     --text: #1b2330;
     --text-muted: #5e6878;
-    --text-dim: #7f8a9a;
+    --text-dim: #646e7e;
     --accent: #24508f;
     --on-accent: #ffffff;
     --input-border: #7f8a9a;
@@ -511,6 +511,13 @@ body {
     border-color: var(--focus);
 }
 
+/* A ring like every other control, not just the border colour (10.22). */
+.field input:focus-visible,
+.range_row input:focus-visible,
+.per_page_field input:focus-visible,
+.sort_field select:focus-visible,
+.top_search input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
 /* <---------------pill buttons-------------> */
 
 .pill_group {
@@ -638,8 +645,6 @@ input::placeholder {
     border-radius: 5px;
     font: inherit;
     font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
     background-color: transparent;
     color: var(--text-muted);
     border: 1px solid var(--input-border);
@@ -2332,7 +2337,7 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 .pair_au { background: #5dcaa5; color: #04342c; }
 .pair_gc { background: #0f7a58; color: #eeedfe; }
 .pair_gu { background: #e0a030; color: #412402; }
-.pair_nc { background: #7f77dd; color: #eeedfe; }
+.pair_nc { background: #5f56c4; color: #eeedfe; }
 .pair_legend {
     display: flex;
     flex-wrap: wrap;
@@ -3594,7 +3599,7 @@ path.arc_nc { stroke: var(--pair-nc); }
     border-radius: 999px;
     cursor: pointer;
 }
-.seqmap_chip[aria-pressed="true"] { color: #fff; background: #1d9e75; border-color: #1d9e75; }
+.seqmap_chip[aria-pressed="true"] { color: #fff; background: #147a5a; border-color: #147a5a; }
 .seqmap_partner { border-style: dashed; border-color: #1d9e75; }
 .seqmap_scroll {
     display: flex;
@@ -3756,9 +3761,9 @@ html:has(.seqmap_dialog[open]) { overflow: hidden; }
     white-space: nowrap;
 }
 .ss_go:hover, .ss_run:hover, .ss_full:hover, .ss_swap:hover, .ss_show:hover { border-color: var(--accent); }
-.ss_go[aria-pressed="true"] { color: #fff; background: #1d9e75; border-color: #1d9e75; }
-.ss_run { color: #fff; background: #1d9e75; border-color: #1d9e75; }
-.ss_run:hover { background: #17845f; border-color: #17845f; }
+.ss_go[aria-pressed="true"] { color: #fff; background: #147a5a; border-color: #147a5a; }
+.ss_run { color: #fff; background: #147a5a; border-color: #147a5a; }
+.ss_run:hover { background: #0f6b4e; border-color: #0f6b4e; }
 .ss_show { margin-top: 8px; }
 
 .ss_compare { margin-top: 14px; scroll-margin-top: 80px; }
@@ -3796,7 +3801,7 @@ html:has(.seqmap_dialog[open]) { overflow: hidden; }
     border-radius: 5px;
 }
 .ss_ab_a { background: #475569; }
-.ss_ab_b { background: #94a3b8; }
+.ss_ab_b { background: #64748b; }
 .ss_full { margin-left: auto; }
 
 .ss_panel { margin-top: 12px; }
