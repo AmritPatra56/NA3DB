@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 import { test, expect, afterEach, vi } from "vitest";
-import { screen, cleanup, waitFor } from "@testing-library/react";
+import { screen, cleanup, waitFor, configure } from "@testing-library/react";
 import { renderAt } from "./render.jsx";
+
+// Whole pages draw in well under a second alone, but the full suite starts 41 files at once
+// and the default 1s wait then ran out now and then. A wait ends as soon as the page is there.
+configure({ asyncUtilTimeout: 5000 });
+vi.setConfig({ testTimeout: 15000 });
 
 afterEach(() => {
   cleanup();
