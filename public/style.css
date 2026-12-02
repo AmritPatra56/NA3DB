@@ -3635,8 +3635,8 @@ path.arc_nc { stroke: var(--pair-nc); }
 .seqmap_seq { font: 600 12px ui-monospace, "SFMono-Regular", Menlo, monospace; text-anchor: middle; fill: var(--text); }
 .seqmap_mod { fill: var(--pair-mod); font-weight: 800; color: var(--pair-mod); }
 .seqmap_gone { fill: var(--text-dim); font-weight: 400; font-style: italic; }
-.seqmap_dots, .seqmap_marks { font: 600 12px ui-monospace, "SFMono-Regular", Menlo, monospace; text-anchor: middle; }
-.seqmap_dots { fill: var(--border-dark); }
+.seqmap_marks { font: 600 12px ui-monospace, "SFMono-Regular", Menlo, monospace; text-anchor: middle; }
+.seqmap_dots { fill: none; stroke: var(--border-dark); stroke-width: 2.4; stroke-linecap: round; }
 .seqmap_band { fill: var(--seq-band); opacity: 0.45; }
 .seqmap_partner_band { fill: var(--seq-partner); }
 .seqmap_ring { fill: none; stroke: #f43f5e; stroke-width: 1.6; }
