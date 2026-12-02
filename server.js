@@ -16,7 +16,7 @@ import { citation_ris, citation_bibtex, citation_text, unpublished, short_name, 
 import { did_you_mean, box_suggestions, warm_box_names } from "./suggest.js";
 import { public_registry, columns_answering, POLYMER_TYPE_ALIASES } from "./filters.js";
 import { detail_rows, molecule_groups, base_pair_section, fasta_of,
-         entry_fasta, base_pair_export, base_pairs_csv, sequence_map, sequence_map_text, arc_thumbnail, arc_summary,
+         entry_fasta, base_pair_export, base_pairs_csv, sequence_map, sequence_map_text, arc_summary,
          arc_views, ntc_section } from "./detail.js";
 
 const app = express();
@@ -389,19 +389,6 @@ async function arc_numbers(id) {
     if (!kept || Date.now() - kept.at > HOUR) await arcs_of(id);
     return ARC_NUMBERS.get(id).value;
 }
-
-app.get("/structure/:id/arcs.svg", async (req, res) => {
-    let entry = await entry_ref(req.params.id);
-
-    if (!entry) {
-        res.status(404).type("text/plain").send(`No entry with id ${req.params.id}`);
-        return;
-    }
-
-    res.set("Cache-Control", "public, max-age=3600")
-       .type("image/svg+xml")
-       .send(arc_thumbnail((await arcs_of(entry.pdb_id)).arcs, entry.pdb_id));
-});
 
 app.get("/api/entries/:id/arcs", async (req, res) => {
     let entry = await entry_ref(req.params.id);

@@ -670,30 +670,6 @@ export function arc_summary(arcs) {
              wc: arcs.layout.pairs.filter((p) => p[2] === "wc").length };
 }
 
-const THUMB_COLOURS = { wc: "#139068", gu: "#e0a030", nc: "#7f77dd" };
-const xml = (v) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-
-// An <img> does not see the page CSS; the media query follows the surrounding page's color-scheme.
-const THUMB_DARK = `<style>@media (prefers-color-scheme: dark) {`
-    + `.s{stroke:#85858a}.wc{stroke:#1d9e75}.nc{stroke:#afa9ec}.m{fill:#cecbf6}.e{fill:#85858a}}</style>`;
-export function arc_thumbnail(arcs, pdb_id) {
-    if (!arcs) {
-        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 150" role="img" aria-label="${xml(pdb_id)}: no base pairs annotated">`
-             + `<text x="150" y="80" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" fill="#94a3b8" class="e">No base pairs annotated</text>${THUMB_DARK}</svg>`;
-    }
-    let stroke = Math.round(Math.min(2.4, arcs.stroke * 1.4) * 100) / 100;
-    let lines = arcs.chains.map((c) =>
-        `<line x1="${c.x1}" y1="${arcs.base}" x2="${c.x2}" y2="${arcs.base}"${c.symmetry ? ' stroke-dasharray="4 2.5"' : ""}/>`).join("");
-    let paths = ["nc", "gu", "wc"].filter((k) => arcs.paths[k])
-        .map((k) => `<path stroke="${THUMB_COLOURS[k]}" class="${k}" d="${arcs.paths[k]}"/>`).join("");
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 2 ${arcs.width} ${(arcs.bottom ?? arcs.base) + 4}" role="img" aria-label="${xml(pdb_id)}: ${arcs.counts.drawn} base pairs as arcs">`
-         + THUMB_DARK
-         + `<g stroke="#64748b" stroke-width="2.6" stroke-linecap="round" class="s">${lines}</g>`
-         + `<g fill="none" stroke-width="${stroke}">${paths}</g>`
-         + (arcs.dot_path ? `<path fill="#26215c" class="m" d="${arcs.dot_path}"/>` : "")
-         + `</svg>`;
-}
-
 // RCSB's header layout: >1OB5_2|Chains B, D, F|TRANSFER-RNA, PHE|Saccharomyces cerevisiae (4932)
 export const FASTA_LINE = 80;
 
