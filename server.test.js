@@ -926,13 +926,10 @@ test("the arcs API gives the viewer every pair as numbers, and a 404 for an unkn
     assert.equal((await fetch(base + "/api/entries/ZZZZ/arcs")).status, 404);
 });
 
-test("each entry has a small arc picture for the Arcs view, kept by the browser for an hour", async () => {
+test("the old arc picture route is gone: nothing used it and big ones were slow", async () => {
     let res = await fetch(base + "/structure/4tna/arcs.svg");
-    assert.equal(res.status, 200);
-    assert.match(res.headers.get("content-type"), /^image\/svg\+xml/);
-    assert.equal(res.headers.get("cache-control"), "public, max-age=3600");
-    assert.match(await res.text(), /^<svg xmlns="http:\/\/www.w3.org\/2000\/svg".*No base pairs annotated/s);
-    assert.equal((await fetch(base + "/structure/ZZZZ/arcs.svg")).status, 404);
+    assert.equal(res.status, 404);
+    assert.match(res.headers.get("content-type"), /^text\/html/, "the site's own not-found page");
 });
 
 test("each search result carries its card's arc numbers, null when nothing is drawn", async () => {

@@ -195,24 +195,6 @@ test("the layout gives the viewer the same picture as numbers", () => {
                      "A1 to the copy's 8th, at 8 + 8; the ends named in position order; 2-6 crosses 3-11, so under the line");
 });
 
-test("the small picture is a standalone image: own colours, no labels, escaped id", async () => {
-    const { arc_thumbnail } = await import("./detail.js");
-    let entities = [polymer("1", "DNA", ["A"], 8)];
-    let d = pair_arcs(entities, new Map([["1", residues_for(8, [3])]]),
-                      [pair("A", 1, "A", 8, "cWW", "wc", "1", "2"), pair("A", 2, "A", 7, "tWH", "nc", "1", "2")]);
-    let svg = arc_thumbnail(d, "1D26");
-
-    assert.match(svg, /^<svg xmlns="http:\/\/www.w3.org\/2000\/svg"/);
-    assert.match(svg, /<path stroke="#139068" class="wc" d="M/);
-    assert.match(svg, /<path stroke="#7f77dd" class="nc" d="M/);
-    assert.ok(!svg.includes("#e0a030"), "no G·U, no G·U path");
-    assert.match(svg, /stroke-dasharray/, "the copy is dashed");
-    assert.match(svg, /<path fill="#26215c" class="m"/, "modified dots");
-    assert.match(svg, /@media \(prefers-color-scheme: dark\)/);
-    assert.ok(!svg.includes("<text"), "no labels at this size");
-    assert.match(arc_thumbnail(null, `<x>"`), /&lt;x>&quot;: no base pairs annotated/);
-});
-
 test("a card's numbers come from the same picture: strands, nucleotides, pairs, Watson–Crick, modified", async () => {
     const { arc_summary } = await import("./detail.js");
     let entities = [polymer("1", "DNA", ["A"], 8)];
