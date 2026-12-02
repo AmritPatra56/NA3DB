@@ -5,6 +5,7 @@ import SameSeqCompare from "./SameSeqCompare.jsx";
 import SameSeqDialog from "./SameSeqDialog.jsx";
 import { useCompare } from "../hooks/useCompare.js";
 import { ROWS_SHOWN, leadText, refName, sortedEntries } from "../sameSeq.js";
+import { scrollBehavior } from "../motion.js";
 
 function SameSeqGroup({ group, many, expanded, onExpand, onCollapse }) {
   const [all, setAll] = useState(false);
@@ -16,7 +17,7 @@ function SameSeqGroup({ group, many, expanded, onExpand, onCollapse }) {
   // flushSync: show "Comparing…" before scrolling.
   const onRow = (a, b) => {
     flushSync(() => cmp.onRow(a, b));
-    box.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    box.current.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
   };
   const compare = <SameSeqCompare group={group} cmp={cmp} expanded={full} boxRef={box} onExpand={onExpand} onCollapse={onCollapse} />;
   return (

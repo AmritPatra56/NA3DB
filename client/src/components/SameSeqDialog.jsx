@@ -1,11 +1,12 @@
 import { useEffect, useRef } from "react";
+import { scrollBehavior } from "../motion.js";
 
 function SameSeqDialog({ onCollapse, children }) {
   const box = useRef(null);
 
   useEffect(() => {
     box.current.show();
-    box.current.scrollIntoView({ block: "start", behavior: "smooth" });
+    box.current.scrollIntoView({ block: "start", behavior: scrollBehavior() });
   }, []);
 
   useEffect(() => {
