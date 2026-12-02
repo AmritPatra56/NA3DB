@@ -218,6 +218,15 @@ for (const [query, expected] of bad_queries) {
     });
 }
 
+test("search text is capped at 500 characters in every text field (10.32)", () => {
+    let long = "a".repeat(501);
+    for (const key of ["q", "entry_id", "author_name", "assigned_ntc", "source_organism", "ligand"]) {
+        assert.equal(query_problem({ [key]: long }), "Search text is limited to 500 characters. Please shorten it.", key);
+    }
+    assert.equal(query_problem({ q: "a".repeat(500) }), null, "500 is still fine");
+    assert.equal(query_problem({ q: ["a", long] }), null, "only the first value is read, as as_text does");
+});
+
 test("the gate and the floor disagree on purpose", async () => {
     assert.ok(query_problem({ page: "2.9" }), "the gate should reject a fractional page");
     assert.equal((await search_entries({ page: "2.9" })).page, 2);

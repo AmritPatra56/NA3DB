@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import NameList from "./NameList.jsx";
 import { useApi } from "../hooks/useApi.js";
+import { TEXT_LIMIT } from "../constants.js";
 import { CLOSED, namesFor, drawn, closed, stepped } from "../nameSuggest.js";
 
 function SuggestField({ filter, value, onValue, onFill }) {
@@ -39,7 +40,7 @@ function SuggestField({ filter, value, onValue, onFill }) {
   return (
     <div className="field suggest_field">
       <label htmlFor={filter.key}>{filter.label}</label>
-      <input type="text" id={filter.key} name={filter.key} placeholder={filter.placeholder}
+      <input type="text" maxLength={TEXT_LIMIT} id={filter.key} name={filter.key} placeholder={filter.placeholder}
              data-suggest={filter.suggest} autoComplete="off" role="combobox" aria-autocomplete="list"
              aria-expanded={shown} aria-controls={listId}
              aria-activedescendant={shown && list.active >= 0 ? `${listId}_${list.active}` : undefined}
