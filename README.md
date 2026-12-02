@@ -633,7 +633,6 @@ All JSON unless noted. Filters go in the query string, the same as on the websit
 | `GET /api/entries/:id/sequence_map` | the sequence map. `?format=text` for the dot-bracket file |
 | `GET /api/entries/:id/same_sequence` | the chains sharing a sequence with this entry |
 | `GET /api/same_sequence/compare?a=&b=` | two chains compared, each given as `ENTRY:CHAIN` |
-| `GET /structure/:id/arcs.svg` | the small arc picture, as SVG |
 | `GET /structure/:id/fasta` | FASTA of every molecule. `?only=na` for nucleic acids only |
 | `GET /structure/:id/fasta/:entity` | FASTA of one molecule |
 | `GET /structure/:id/citation?format=ris` | the primary citation, `ris` or `bib` |
