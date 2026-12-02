@@ -55,7 +55,7 @@ function SeqMapDrawing({ map, p, d, w, shown, pinned, svgRef, onPointerMove, onP
         </g>
         {d.rows.map((r) => d.wide ? (
           <Fragment key={r.k}>
-            <text x={r.dots} y={r.y} className="seqmap_dots">{r.dotText}</text>
+            <path d={r.dots} className="seqmap_dots" strokeDasharray={`0 ${w}`} />
             <text x={r.marks} y={r.y} className="seqmap_marks" style={{ fill: r.colour }}>{r.markText}</text>
           </Fragment>
         ) : (
