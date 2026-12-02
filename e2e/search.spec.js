@@ -41,3 +41,17 @@ test("the sort changes the order", async ({ page }) => {
   await expect(page).toHaveURL(/sort=/);
   await expect(page.locator(".card_id").first()).toBeVisible();
 });
+
+test("a long method line stays inside its card (1OLN)", async ({ page }) => {
+  await page.goto("/search?q=1OLN");
+  await expect(page.locator(".card_id").first()).toBeVisible();
+  await noSideways(page);
+});
+
+test("the sort menu is wide enough to read", async ({ page }) => {
+  await page.goto("/search?q=tRNA");
+  const sort = page.locator(".sort_field select");
+  await expect(sort).toBeVisible();
+  const box = await sort.boundingBox();
+  expect(box.width, "the sort menu is squeezed").toBeGreaterThan(150);
+});

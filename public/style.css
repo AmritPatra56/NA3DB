@@ -1118,6 +1118,7 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 
 .results_count,
 .results_tools {
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 16px;
@@ -1151,6 +1152,7 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 .per_page_field input:focus { border-color: var(--focus); }
 
 .sort_field {
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -1164,6 +1166,8 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 }
 
 .sort_field select {
+    min-width: 0;
+    text-overflow: ellipsis;
     font-weight: 600;
     padding: 6px 22px 6px 10px;
     border-radius: 5px;
@@ -2124,9 +2128,9 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
         grid-template-rows: auto;
         gap: 0;
     }
-    .card_head { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 8px; }
+    .card_head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 8px; }
     .card_id { font-size: 18px; }
-    .card_when { display: block; grid-column: 2; grid-row: 1; justify-self: end; margin: 0; font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+    .card_when { display: block; grid-column: 2; grid-row: 1; justify-self: end; margin: 0; font-size: 12px; color: var(--text-muted); text-align: right; }
     .card_title {
         grid-column: 1 / -1;
         margin: 4px 0 10px;
@@ -2155,6 +2159,7 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 
 .view_switch {
     display: flex;
+    flex-shrink: 0; /* the sort menu gives way instead: squeezed, Lines read "Lir" (10.22) */
     border: 1px solid var(--input-border);
     border-radius: 5px;
     overflow: hidden;
@@ -2706,6 +2711,8 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     .sort_field span,
     .per_page_field span { display: none; }
 
+    /* Its own row: squeezed beside the view buttons it showed only "Er" (10.22). */
+    .sort_field { grid-column: 1 / -1; grid-row: 3; }
     .sort_field select { width: 100%; }
 
     .view_switch button,
@@ -4295,4 +4302,28 @@ html:has(.seqmap_dialog[open]) { overflow: hidden; }
     #views .view_what { display: none; }
     #views .view_tile[aria-selected="true"] .view_what { display: block; position: absolute; left: 0; bottom: 0; font-size: 13px; }
     .section_nav .group_views { display: none; }
+}
+
+/* Phone: a finger needs about 32px. Padding grows the tap area; links inside sentences stay as they are (10.22). */
+@media (max-width: 640px) {
+    .seqmap_chip, .arc_full, .arc_views a, .pill_more, .card_more, .panel_handle,
+    .ss_go, .ss_run, .ss_swap, .ss_show, .ss_pick select, .smd_zoom button { min-height: 32px; }
+
+    .guide > summary,
+    .citation_abstract summary,
+    .more_positions summary { padding-block: 8px; }
+
+    .ss_id a,
+    .jump_to a,
+    .molecule_table a,
+    .page_section td a:not(.pair_show),
+    .citation_actions .detail_link,
+    .link_list a { display: inline-block; padding-block: 8px; }
+    .jump_to a,
+    .page_section td a:not(.pair_show) { padding-inline: 4px; }
+    /* In tables the bigger area overlaps the cell padding, so the text stays level with its row. */
+    .ss_id a,
+    .molecule_table a,
+    .page_section td a:not(.pair_show) { margin-block: -8px; }
+    .card_id a { display: inline-block; padding-block: 4px; }
 }

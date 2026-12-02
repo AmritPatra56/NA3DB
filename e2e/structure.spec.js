@@ -63,3 +63,18 @@ test("the 3D frame opens cross-origin isolated", async ({ page }) => {
   const inside = frame.contentFrame();
   await expect.poll(() => inside.locator("body").evaluate(() => crossOriginIsolated), { timeout: 20_000 }).toBe(true);
 });
+
+test.describe("on phone", () => {
+  test.skip(({ isMobile }) => !isMobile, "tap size matters on a touch screen");
+
+  test("small links and toggles are big enough to tap", async ({ page }) => {
+    await page.goto("/structure/4OPJ");
+    const links = await openSection(page, "links");
+    const targets = [links.locator(".link_list a").first(), page.locator(".citation_abstract summary"), page.locator(".jump_to a").first()];
+    for (const t of targets) {
+      await t.scrollIntoViewIfNeeded();
+      const box = await t.boundingBox();
+      expect(box.height, `${await t.textContent()} is too small to tap`).toBeGreaterThanOrEqual(31);
+    }
+  });
+});
