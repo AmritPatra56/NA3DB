@@ -44,9 +44,9 @@ test("every token in use is defined, and every token defined is used", () => {
 
 const THEME_FREE = new Set([
     "#378add", "#1d9e75", "#ba7517",                        // group hues
-    "#5dcaa5", "#04342c", "#e0a030", "#412402", "#7f77dd", "#eeedfe", "#cecbf6", "#26215c", "#0f7a58", // pair badges
-    "#f43f5e", "#dc2626", "#f59e0b", "#17845f",             // marks, gaps, a green button's hover
-    "#fff", "#475569", "#94a3b8"                            // text on filled badges, the A and B badges
+    "#5dcaa5", "#04342c", "#e0a030", "#412402", "#7f77dd", "#eeedfe", "#cecbf6", "#26215c", "#0f7a58", "#5f56c4", // pair badges
+    "#f43f5e", "#dc2626", "#f59e0b", "#147a5a", "#0f6b4e", // marks, gaps, the filled green buttons and their hover
+    "#fff", "#475569", "#64748b"                            // text on filled badges, the A and B badges
 ]);
 test("no colour outside the tokens unless it is meant to be the same in both themes", () => {
     let rest = CSS.replace(LIGHT_BLOCK, "").replace(DARK_BY_CHOICE, "").replace(DARK_BY_DEVICE, "")
