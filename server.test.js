@@ -220,6 +220,14 @@ test("an impossible query is 400, not 500", async () => {
     assert.match((await res.json()).error, /cannot be higher/);
 });
 
+test("search text over 500 characters is a 400 before it reaches the database (10.32)", async () => {
+    for (const path of ["/api/entries", "/api/count", "/api/box_suggestions", "/api/export"]) {
+        let res = await fetch(base + path + "?q=" + "a".repeat(501));
+        assert.equal(res.status, 400, path);
+        assert.equal((await res.json()).error, "Search text is limited to 500 characters. Please shorten it.");
+    }
+});
+
 test("an unknown /api path answers in JSON", async () => {
     let res = await fetch(base + "/api/nonsense");
 

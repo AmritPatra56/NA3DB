@@ -1,7 +1,7 @@
 import PickedLine from "./PickedLine.jsx";
 import SuggestList from "./SuggestList.jsx";
 import { useBoxSuggest } from "../hooks/useBoxSuggest.js";
-import { BOX_PLACEHOLDER } from "../constants.js";
+import { BOX_PLACEHOLDER, TEXT_LIMIT } from "../constants.js";
 
 function SearchBox({ text, onText, summary, blocked, onClear, onSearch, onPick }) {
   const names = useBoxSuggest(text, (t) => "/api/box_suggestions?q=" + encodeURIComponent(t), onPick);
@@ -11,7 +11,7 @@ function SearchBox({ text, onText, summary, blocked, onClear, onSearch, onPick }
           onSubmit={(e) => { names.close(); onSearch(e); }}>
       <div className="landing_field">
         <PickedLine summary={summary} onClear={onClear} />
-        <input type="text" name="q" autoFocus autoComplete="off"
+        <input type="text" name="q" maxLength={TEXT_LIMIT} autoFocus autoComplete="off"
                placeholder={summary ? "" : BOX_PLACEHOLDER}
                {...names.input}
                value={text}
