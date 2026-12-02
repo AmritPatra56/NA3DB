@@ -28,7 +28,7 @@ SELECT s.entry_id, s.asym_id, min(s.pdb_strand_id)
   FROM pdbx_poly_seq_scheme s
   JOIN entity_poly ep ON ep.entry_id = s.entry_id AND ep.entity_id = s.entity_id
  WHERE ep.type IN ('polyribonucleotide', 'polydeoxyribonucleotide/polyribonucleotide hybrid')
-   AND EXISTS (SELECT 1 FROM ndb_base_pair_list b
+   AND EXISTS (SELECT 1 FROM fr3d_base_pair_list b
                 WHERE b.entry_id = s.entry_id AND b.asym_id_1 = s.asym_id AND b.asym_id_2 = s.asym_id)
  GROUP BY 1, 2 ORDER BY 1, 2"""
 
