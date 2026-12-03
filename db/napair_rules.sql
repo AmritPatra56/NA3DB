@@ -6,7 +6,7 @@
 --
 -- The rules the columns can hold alone (cis/trans, edges, family from edges,
 -- family number, class in family, sub_class in class, metric only when scored)
--- are CHECK constraints in migration 020, and every link is a foreign key.
+-- are CHECK constraints in migrations 020 and 022, and every link is a foreign key.
 -- These are the rules that need more than one row.
 --
 -- Format: "-- rule: <name> | <rule or note> | <what must be true>" then the query.
@@ -83,6 +83,17 @@ GROUP BY entry_id, base_pair_id, sub_class HAVING count(*) > 1;
 -- rule: scored_pair_has_rmsd_and_nearest | rule | A pair with a verdict other than not_applicable has its RMSD and nearest curated pair
 SELECT entry_id, id, napasco_annotation, napair_rmsd, nearest_curated_bp FROM ndb_base_pair_validation
 WHERE napasco_annotation <> 'not_applicable' AND (napair_rmsd IS NULL OR nearest_curated_bp IS NULL);
+
+-- rule: nearest_curated_has_same_sub_class | rule | A score is measured against a curated pair of the annotation's own sub_class
+SELECT v.entry_id, v.id, a.sub_class, v.nearest_curated_bp FROM ndb_base_pair_validation v
+JOIN ndb_base_pair_annotation a ON (a.entry_id, a.id) = (v.entry_id, v.id)
+WHERE v.nearest_curated_bp IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM ndb_base_pair_annotation_curated c
+                   WHERE c.base_pair_id = v.nearest_curated_bp AND c.sub_class = a.sub_class);
+
+-- rule: curated_pair_has_annotation | rule | Every curated reference pair has its family and class (curated set, no entry)
+SELECT c.id FROM ndb_base_pair_list_curated c
+WHERE NOT EXISTS (SELECT 1 FROM ndb_base_pair_annotation_curated a WHERE a.base_pair_id = c.id);
 
 -- rule: pair_not_with_itself | rule | A nucleotide never pairs with itself
 SELECT entry_id, id FROM ndb_base_pair_list
