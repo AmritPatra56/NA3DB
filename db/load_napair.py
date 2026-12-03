@@ -75,8 +75,8 @@ def column(item: str) -> str:
     return item.lower().replace("l-w_", "lw_")
 
 
-def parse(text: str) -> dict:
-    """{table: [row dicts]} for the seven categories. '.' and '?' become None.
+def parse(text: str, tables: list = TABLES) -> dict:
+    """{table: [row dicts]} for the given categories (default: the seven). '.' and '?' become None.
 
     The files have no data_ line, which gemmi needs, so one is added.
     """
@@ -84,7 +84,7 @@ def parse(text: str) -> dict:
         text = "data_napair\n" + text
     block = cif.read_string(text)[0]
     out = {}
-    for t in TABLES:
+    for t in tables:
         table = block.find_mmcif_category(f"_{t}.")
         if not table:
             out[t] = []

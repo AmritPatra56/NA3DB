@@ -1,8 +1,10 @@
-"""Tests for load_napair.py and the data rules in napair_rules.sql.
+"""Tests for load_napair.py, load_napair_curated.py and the data rules in napair_rules.sql.
 
 Parser tests need no database. The load and rule tests use the test database
 (.env.test) with a made-up entry ZZNP (RNA G1 C2 A3, chain A), loaded with
-load_cif.py and removed afterwards; skipped when there is no .env.test.
+load_cif.py and removed afterwards; skipped when there is no .env.test. ZZNP's
+score names a real curated pair, which is added for it unless already there.
+Curated set tests run in a transaction that is always rolled back.
 
     cd db && python3 -m unittest test_load_napair
 """
@@ -25,14 +27,42 @@ def _module(name):
 
 
 ln = _module("load_napair")
+lnc = _module("load_napair_curated")
 
 ENV = HERE.parent / ".env.test"
 if not ENV.exists():
     ENV = Path(os.environ.get("NA3DB_ENV_TEST", HERE.parents[1] / "interface" / ".env.test"))
 REAL = Path(os.environ.get("NAPAIR_DIR", "/home/amrit/Documents/napair/data"))
+REAL_CURATED = REAL.parent / "ndb-bp-ext-curated.cif"
 ID = "ZZNP"
 
 PAIR = "1 1 A 1 1 G ? . 1 A 1 2 C ? . 1 A 1 A 2"
+
+
+# Two real curated pairs as in ndb-bp-ext-curated.cif (the second given an insertion code and an alt id).
+# The first is ZZNP's nearest curated pair.
+NEAREST = "9mtp_1A_G_2886_1_555_1A_C_2814_1_555"
+CURATED_PAIRS = [
+    f"{NEAREST} 9mtp 1 A  1  2886 G  . ? 1_555 A  1  2814 C  . ? 1_555 1A 2886 1A 2814",
+    "1s72_0_G_2494_1_555_0_C_2493_1_555 1s72 1 A  1  2494 G  . A 1_555 A  1  2493 C  B ? 1_555 0  2494 0  2493",
+]
+CURATED_ANNOTATIONS = [
+    f"2540 {NEAREST} cis   Watson-Crick Watson-Crick 1  cWW cWW_G-C cWW_G-C_1",
+    "1    1s72_0_G_2494_1_555_0_C_2493_1_555 cis   Hoogsteen    Hoogsteen    7  cHH cHH_G-C cHH_G-C_1",
+]
+LIST_ITEMS = """id PDB_accession_code PDB_model_num label_asym_id_1 label_entity_id_1 label_seq_id_1 label_comp_id_1
+label_alt_id_1 PDB_ins_code_1 struct_oper_id_1 label_asym_id_2 label_entity_id_2 label_seq_id_2 label_comp_id_2
+label_alt_id_2 PDB_ins_code_2 struct_oper_id_2 auth_asym_id_1 auth_seq_id_1 auth_asym_id_2 auth_seq_id_2""".split()
+ANNOTATION_ITEMS = """id base_pair_id orientation base_1_edge base_2_edge l-w_family_num l-w_family_name class
+sub_class""".split()
+
+
+def curated(pairs=CURATED_PAIRS, annotations=CURATED_ANNOTATIONS, extra_col=""):
+    """A curated set in the layout of ndb-bp-ext-curated.cif."""
+    head = lambda cat, items: "loop_\n" + "".join(f"_{cat}.{i}\n" for i in items)
+    return ("data_ndb-bp-ext-curated\n" + head("ndb_base_pair_list_curated", LIST_ITEMS) + "\n".join(pairs) + "\n"
+            + head("ndb_base_pair_annotation_curated", ANNOTATION_ITEMS + ([extra_col] if extra_col else []))
+            + "\n".join(a + (" x" if extra_col else "") for a in annotations) + "\n")
 
 
 def napair(pair=PAIR, extra_col=""):
@@ -91,7 +121,7 @@ _ndb_base_pair_validation.napasco_metric
 _ndb_base_pair_validation.napasco_annotation
 _ndb_base_pair_validation.nearest_curated_BP
 _ndb_base_pair_validation.details
-1 1 0.209 75.84 preferred 9mtp_1A_G_2886_1_555_1A_C_2814_1_555 ?
+1 1 0.209 75.84 preferred {NEAREST} ?
 
 loop_
 _ndb_base_pair_overall.entry_id
@@ -257,10 +287,22 @@ class WithZZNP(unittest.TestCase):
         path.write_text(STRUCTURE)
         with ln.psycopg.connect(cls.uri) as c:
             assert lc.load_one(c, str(path), ID), "the ZZNP structure did not load"
+            # ZZNP's score names NEAREST; add it unless a loaded curated set already has it.
+            d = ln.parse(curated(CURATED_PAIRS[:1], CURATED_ANNOTATIONS[:1]), lnc.TABLES)
+            cls.added_nearest = not c.execute("SELECT 1 FROM ndb_base_pair_list_curated WHERE id = %s",
+                                              (NEAREST,)).fetchone()
+            if cls.added_nearest:
+                for t in lnc.TABLES:
+                    cols = list(d[t][0])
+                    c.execute(f"INSERT INTO {t} ({', '.join(cols)}) VALUES ({', '.join(['%s'] * len(cols))})",
+                              [d[t][0][k] for k in cols])
 
     @classmethod
     def tearDownClass(cls):
         cls.remove_entry()
+        if cls.added_nearest:
+            with ln.psycopg.connect(cls.uri) as c:
+                c.execute("DELETE FROM ndb_base_pair_list_curated WHERE id = %s", (NEAREST,))
         cls.dir.cleanup()
 
     @classmethod
@@ -349,6 +391,87 @@ class Load(WithZZNP):
         self.assertEqual(self.counts(), [1, 1, 1, 1, 1, 1, 1])
 
 
+@unittest.skipUnless(ENV.exists(), "no .env.test")
+class Curated(unittest.TestCase):
+    """load_napair_curated.py, each test in a transaction that is rolled back."""
+
+    def setUp(self):
+        ln.load_env_file(str(ENV))
+        self.c = ln.psycopg.connect(ln.db_uri())
+        self.addCleanup(self.c.close)
+        self.addCleanup(self.c.rollback)
+        self.before = self.counts()
+
+    def counts(self):
+        return [self.c.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in lnc.TABLES]
+
+    def load(self, text):
+        return lnc.load_curated(self.c, ln.parse(text, lnc.TABLES))
+
+    def test_parse_reads_both_categories(self):
+        d = ln.parse(curated(), lnc.TABLES)
+        self.assertEqual([len(d[t]) for t in lnc.TABLES], [2, 2])
+        self.assertEqual(d["ndb_base_pair_list_curated"][1]["pdb_ins_code_1"], "A")
+        self.assertIsNone(d["ndb_base_pair_list_curated"][1]["pdb_ins_code_2"])
+        self.assertEqual(d["ndb_base_pair_annotation_curated"][0]["lw_family_name"], "cWW")
+
+    def test_real_file_counts(self):
+        if not REAL_CURATED.exists():
+            self.skipTest(f"{REAL_CURATED} not found")
+        d = ln.parse(REAL_CURATED.read_text(), lnc.TABLES)
+        self.assertEqual([len(d[t]) for t in lnc.TABLES], [4710, 4718])
+
+    def test_the_set_is_replaced_whole(self):
+        self.assertEqual(self.load(curated()), dict(zip(lnc.TABLES, [2, 2])))
+        self.assertEqual(self.counts(), [2, 2])
+        self.load(curated())
+        self.assertEqual(self.counts(), [2, 2])
+
+    def test_values_arrive_typed(self):
+        self.load(curated())
+        r = self.c.execute("SELECT label_seq_id_1, label_alt_id_2, pdb_accession_code FROM ndb_base_pair_list_curated "
+                           "WHERE id = '1s72_0_G_2494_1_555_0_C_2493_1_555'").fetchone()
+        self.assertEqual(r, (2494, "B", "1s72"))
+        self.assertEqual(self.c.execute("SELECT lw_family_num FROM ndb_base_pair_annotation_curated WHERE id = 1")
+                         .fetchone()[0], 7)
+
+    def test_the_link_from_scores_is_checked_after_a_load(self):
+        self.load(curated())
+        self.assertTrue(self.c.execute("SELECT convalidated FROM pg_constraint WHERE conname = %s",
+                                       (lnc.NEAREST_FK,)).fetchone()[0])
+
+    def refused(self, text, message):
+        with self.assertRaisesRegex(Exception, message):
+            self.load(text)
+        self.assertEqual(self.counts(), self.before)
+
+    def test_an_annotation_of_a_missing_pair_keeps_the_old_set(self):
+        self.refused(curated(CURATED_PAIRS[:1]), "foreign key")
+
+    def test_a_wrong_family_keeps_the_old_set(self):
+        self.refused(curated(annotations=[CURATED_ANNOTATIONS[0].replace(" cWW cWW_G-C", " cWH cWW_G-C"),
+                                          CURATED_ANNOTATIONS[1]]), 'check constraint "bpac_')
+
+    def test_an_unknown_column_keeps_the_old_set(self):
+        self.refused(curated(extra_col="details"), "columns not in the table")
+
+
+class CuratedLink(WithZZNP):
+    """A score's nearest curated pair must exist, now and after a new curated set."""
+
+    def test_a_new_set_without_a_scores_pair_is_refused(self):
+        self.load(napair())
+        with ln.psycopg.connect(self.uri) as c:
+            with self.assertRaisesRegex(Exception, "fk_bpv_nearest_curated"):
+                lnc.load_curated(c, ln.parse(curated(CURATED_PAIRS[1:], CURATED_ANNOTATIONS[1:]), lnc.TABLES))
+            self.assertTrue(c.execute("SELECT 1 FROM ndb_base_pair_list_curated WHERE id = %s", (NEAREST,)).fetchone())
+
+    def test_a_score_naming_an_unknown_curated_pair_is_refused(self):
+        with self.assertRaisesRegex(Exception, "fk_bpv_nearest_curated"):
+            self.load(napair().replace(NEAREST, "1abc_A_G_1_1_555_A_C_2_1_555"))
+        self.assertEqual(self.counts(), [0] * 7)
+
+
 def rules():
     """{name: (kind, sql)} from napair_rules.sql, the same file db/napair_rules.js reads."""
     out = {}
@@ -376,6 +499,9 @@ BREAKS = {
     "annotation_has_its_validation": "DELETE FROM ndb_base_pair_validation",
     "sub_class_once_per_pair": copy_row("ndb_base_pair_annotation", '{"id": 2}'),
     "scored_pair_has_rmsd_and_nearest": "UPDATE ndb_base_pair_validation SET nearest_curated_bp = NULL",
+    "nearest_curated_has_same_sub_class": "UPDATE ndb_base_pair_annotation SET sub_class = 'cWW_G-C_2'",
+    # The curated set has no entry: this break hits the fixture pair, rolled back like the others.
+    "curated_pair_has_annotation": f"DELETE FROM ndb_base_pair_annotation_curated WHERE base_pair_id = '{NEAREST}'",
     "pair_not_with_itself": "UPDATE ndb_base_pair_list SET label_seq_id_2 = 1, label_comp_id_2 = 'G', auth_seq_id_2 = '1'",
     "pair_listed_once": copy_row("ndb_base_pair_list", '{"id": 2}'),
     "unpaired_listed_once": copy_row("ndb_base_unpaired_list", '{"id": 2}'),
@@ -393,7 +519,9 @@ class Rules(WithZZNP):
     """Each rule in napair_rules.sql holds on a correct entry and catches its break."""
 
     def count(self, c, sql):
-        return c.execute(f"SELECT count(*) FROM ({sql}) x WHERE x.entry_id = %s", (ID,)).fetchone()[0]
+        """Rows of the rule for ZZNP; a rule on the curated set has no entry_id, so all its rows count."""
+        return c.execute(f"SELECT count(*) FROM ({sql}) x WHERE coalesce(to_jsonb(x) ->> 'entry_id', %s) = %s",
+                         (ID, ID)).fetchone()[0]
 
     def test_every_rule_has_a_break(self):
         self.assertEqual(sorted(BREAKS), sorted(rules()))
@@ -409,7 +537,8 @@ class Rules(WithZZNP):
             with self.subTest(rule=name), ln.psycopg.connect(self.uri) as c:
                 with c.transaction(force_rollback=True):
                     ln.load_entry(c, ID, ln.parse(napair()), ln.table_columns(c.cursor()), False)
-                    c.execute(BREAKS[name] if "INSERT" in BREAKS[name] else BREAKS[name] + f" WHERE entry_id = '{ID}'")
+                    b = BREAKS[name]
+                    c.execute(b if "INSERT" in b or " WHERE " in b else b + f" WHERE entry_id = '{ID}'")
                     self.assertGreater(self.count(c, sql), 0)
 
 
