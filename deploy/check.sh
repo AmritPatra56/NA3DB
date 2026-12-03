@@ -1,6 +1,6 @@
 #!/bin/sh
 # Every check before a merge or deploy, on your own computer (10.21):
-# server tests, client tests, lint, build, then the browser tests on desktop and phone.
+# server tests, loader tests, client tests, lint, build, then the browser tests on desktop and phone.
 # Stops at the first failure. Run from anywhere: deploy/check.sh
 set -eu
 cd "$(dirname "$0")/.."
@@ -13,6 +13,13 @@ echo "== Server tests"
 node --env-file="$ENV_TEST" --test "*.test.js" "db/*.test.js" > "$LOG" 2>&1 \
   || { tail -40 "$LOG"; exit 1; }
 grep -E "^ℹ (pass|fail)" "$LOG"
+
+# After the server tests, never during: the loader tests add a made-up entry to the test database.
+echo "== Loader tests (Python)"
+ENV_ABS="$(realpath "$ENV_TEST")"
+(cd db && NA3DB_ENV_TEST="$ENV_ABS" python3 -m unittest test_load_napair test_load_cif test_load_safety \
+   test_load_layouts_2d test_make_layouts_2d > "$LOG" 2>&1) || { tail -40 "$LOG"; exit 1; }
+grep -E "^(Ran|OK)" "$LOG"
 
 echo "== Client tests, lint and build"
 (cd client && npx vitest run --reporter=dot && npx eslint src test && npm run build > /dev/null)
