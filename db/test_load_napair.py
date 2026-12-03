@@ -1,6 +1,6 @@
-"""Tests for load_napair.py.
+"""Tests for load_napair.py and the data rules in napair_rules.sql.
 
-Parser tests need no database. The load tests use the test database
+Parser tests need no database. The load and rule tests use the test database
 (.env.test) with a made-up entry ZZNP (RNA G1 C2 A3, chain A), loaded with
 load_cif.py and removed afterwards; skipped when there is no .env.test.
 
@@ -243,7 +243,8 @@ class Parse(unittest.TestCase):
 
 
 @unittest.skipUnless(ENV.exists(), "no .env.test")
-class Load(unittest.TestCase):
+class WithZZNP(unittest.TestCase):
+    """ZZNP's structure is loaded once per class; its NApair rows are cleared before each test."""
 
     @classmethod
     def setUpClass(cls):
@@ -281,6 +282,9 @@ class Load(unittest.TestCase):
     def load(self, text, reload=False):
         with ln.psycopg.connect(self.uri) as c:
             return ln.load_entry(c, ID, ln.parse(text), ln.table_columns(c.cursor()), reload)
+
+
+class Load(WithZZNP):
 
     def test_every_table_gets_its_rows(self):
         self.load(napair())
@@ -343,6 +347,70 @@ class Load(unittest.TestCase):
         second = run()
         self.assertIn("0 to load, 1 already loaded", second.stderr)
         self.assertEqual(self.counts(), [1, 1, 1, 1, 1, 1, 1])
+
+
+def rules():
+    """{name: (kind, sql)} from napair_rules.sql, the same file db/napair_rules.js reads."""
+    out = {}
+    for part in (HERE / "napair_rules.sql").read_text().split("\n-- rule: ")[1:]:
+        head, *body = part.split("\n")
+        name, kind, _ = (x.strip() for x in head.split("|"))
+        out[name] = (kind, "\n".join(l for l in body if not l.startswith("--")).strip().rstrip(";"))
+    return out
+
+
+def copy_row(table, change):
+    """INSERT a copy of ZZNP's first row of a table, with some columns changed."""
+    return (f"INSERT INTO {table} SELECT (jsonb_populate_record(NULL::{table}, to_jsonb(x) || '{change}')).* "
+            f"FROM {table} x WHERE entry_id = '{ID}' LIMIT 1")
+
+
+# One break per rule, each on a clean ZZNP; the rule must catch it.
+BREAKS = {
+    "overall_counts_match_rows": "UPDATE ndb_base_pair_overall SET number_of_unpaired = 2",
+    "model_counts_match_rows": "UPDATE ndb_base_pair_overall_model SET number_of_basepairs = 2",
+    "overall_is_sum_of_models": "UPDATE ndb_base_pair_overall_model SET number_of_unpaired = 5",
+    "global_score_only_when_scored": "UPDATE ndb_base_pair_overall SET napasco_global = NULL",
+    "model_is_in_the_structure": copy_row("ndb_base_pair_overall_model", '{"pdb_model_num": 2}'),
+    "pair_has_annotation": "DELETE FROM ndb_base_pair_annotation",
+    "annotation_has_its_validation": "DELETE FROM ndb_base_pair_validation",
+    "sub_class_once_per_pair": copy_row("ndb_base_pair_annotation", '{"id": 2}'),
+    "scored_pair_has_rmsd_and_nearest": "UPDATE ndb_base_pair_validation SET nearest_curated_bp = NULL",
+    "pair_not_with_itself": "UPDATE ndb_base_pair_list SET label_seq_id_2 = 1, label_comp_id_2 = 'G', auth_seq_id_2 = '1'",
+    "pair_listed_once": copy_row("ndb_base_pair_list", '{"id": 2}'),
+    "unpaired_listed_once": copy_row("ndb_base_unpaired_list", '{"id": 2}'),
+    "never_paired_and_unpaired": copy_row("ndb_base_unpaired_list",
+                                          '{"id": 2, "label_seq_id": 1, "label_comp_id": "G", "auth_seq_id": "1"}'),
+    "author_numbers_match_structure": "UPDATE ndb_base_pair_list SET auth_seq_id_1 = '99'",
+    "class_letters_are_parent_bases": "UPDATE ndb_base_pair_annotation SET class = 'cWW_A-C', sub_class = 'cWW_A-C_1'",
+    "pair_listed_again_reversed": copy_row("ndb_base_pair_list", """{"id": 2,
+        "label_seq_id_1": 2, "label_comp_id_1": "C", "auth_seq_id_1": "2",
+        "label_seq_id_2": 1, "label_comp_id_2": "G", "auth_seq_id_2": "1"}"""),
+}
+
+
+class Rules(WithZZNP):
+    """Each rule in napair_rules.sql holds on a correct entry and catches its break."""
+
+    def count(self, c, sql):
+        return c.execute(f"SELECT count(*) FROM ({sql}) x WHERE x.entry_id = %s", (ID,)).fetchone()[0]
+
+    def test_every_rule_has_a_break(self):
+        self.assertEqual(sorted(BREAKS), sorted(rules()))
+
+    def test_a_correct_entry_breaks_no_rule(self):
+        self.load(napair())
+        with ln.psycopg.connect(self.uri) as c:
+            self.assertEqual({n: self.count(c, sql) for n, (_, sql) in rules().items()},
+                             {n: 0 for n in rules()})
+
+    def test_each_rule_catches_its_break(self):
+        for name, (_, sql) in rules().items():
+            with self.subTest(rule=name), ln.psycopg.connect(self.uri) as c:
+                with c.transaction(force_rollback=True):
+                    ln.load_entry(c, ID, ln.parse(napair()), ln.table_columns(c.cursor()), False)
+                    c.execute(BREAKS[name] if "INSERT" in BREAKS[name] else BREAKS[name] + f" WHERE entry_id = '{ID}'")
+                    self.assertGreater(self.count(c, sql), 0)
 
 
 if __name__ == "__main__":
