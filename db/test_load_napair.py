@@ -1,0 +1,349 @@
+"""Tests for load_napair.py.
+
+Parser tests need no database. The load tests use the test database
+(.env.test) with a made-up entry ZZNP (RNA G1 C2 A3, chain A), loaded with
+load_cif.py and removed afterwards; skipped when there is no .env.test.
+
+    cd db && python3 -m unittest test_load_napair
+"""
+import importlib.util
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+
+def _module(name):
+    spec = importlib.util.spec_from_file_location(name, HERE / f"{name}.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+ln = _module("load_napair")
+
+ENV = HERE.parent / ".env.test"
+if not ENV.exists():
+    ENV = Path(os.environ.get("NA3DB_ENV_TEST", HERE.parents[1] / "interface" / ".env.test"))
+REAL = Path(os.environ.get("NAPAIR_DIR", "/home/amrit/Documents/napair/data"))
+ID = "ZZNP"
+
+PAIR = "1 1 A 1 1 G ? . 1 A 1 2 C ? . 1 A 1 A 2"
+
+
+def napair(pair=PAIR, extra_col=""):
+    """A NApair file for ZZNP in the real layout: G1-C2 is a cWW pair, A3 is unpaired."""
+    return f"""loop_
+_ndb_base_pair_provenance.entry_id
+_ndb_base_pair_provenance.software_id
+_ndb_base_pair_provenance.software_name
+_ndb_base_pair_provenance.software_version
+_ndb_base_pair_provenance.software_url
+_ndb_base_pair_provenance.bp_params_version
+_ndb_base_pair_provenance.details
+{ID} 1 NAPAIR 1.0 ? 1.0 'Base pair assignment using geometric parameters'
+
+loop_
+_ndb_base_pair_list.id
+_ndb_base_pair_list.PDB_model_num
+_ndb_base_pair_list.label_asym_id_1
+_ndb_base_pair_list.label_entity_id_1
+_ndb_base_pair_list.label_seq_id_1
+_ndb_base_pair_list.label_comp_id_1
+_ndb_base_pair_list.PDB_ins_code_1
+_ndb_base_pair_list.label_alt_id_1
+_ndb_base_pair_list.struct_oper_id_1
+_ndb_base_pair_list.label_asym_id_2
+_ndb_base_pair_list.label_entity_id_2
+_ndb_base_pair_list.label_seq_id_2
+_ndb_base_pair_list.label_comp_id_2
+_ndb_base_pair_list.PDB_ins_code_2
+_ndb_base_pair_list.label_alt_id_2
+_ndb_base_pair_list.struct_oper_id_2
+_ndb_base_pair_list.auth_asym_id_1
+_ndb_base_pair_list.auth_seq_id_1
+_ndb_base_pair_list.auth_asym_id_2
+_ndb_base_pair_list.auth_seq_id_2{extra_col}
+{pair}
+
+loop_
+_ndb_base_pair_annotation.id
+_ndb_base_pair_annotation.base_pair_id
+_ndb_base_pair_annotation.orientation
+_ndb_base_pair_annotation.base_1_edge
+_ndb_base_pair_annotation.base_2_edge
+_ndb_base_pair_annotation.l-w_family_num
+_ndb_base_pair_annotation.l-w_family_name
+_ndb_base_pair_annotation.class
+_ndb_base_pair_annotation.sub_class
+_ndb_base_pair_annotation.details
+1 1 cis Watson-Crick Watson-Crick 1 cWW cWW_G-C cWW_G-C_1 ?
+
+loop_
+_ndb_base_pair_validation.id
+_ndb_base_pair_validation.base_pair_id
+_ndb_base_pair_validation.napair_rmsd
+_ndb_base_pair_validation.napasco_metric
+_ndb_base_pair_validation.napasco_annotation
+_ndb_base_pair_validation.nearest_curated_BP
+_ndb_base_pair_validation.details
+1 1 0.209 75.84 preferred 9mtp_1A_G_2886_1_555_1A_C_2814_1_555 ?
+
+loop_
+_ndb_base_pair_overall.entry_id
+_ndb_base_pair_overall.NAPASCO_global
+_ndb_base_pair_overall.number_of_basepairs
+_ndb_base_pair_overall.number_of_preferred
+_ndb_base_pair_overall.number_of_of_concern
+_ndb_base_pair_overall.number_of_not_applicable
+_ndb_base_pair_overall.number_of_unpaired
+{ID} 75.84 1 1 0 0 1
+
+loop_
+_ndb_base_pair_overall_model.entry_id
+_ndb_base_pair_overall_model.PDB_model_num
+_ndb_base_pair_overall_model.NAPASCO_global_model
+_ndb_base_pair_overall_model.number_of_basepairs
+_ndb_base_pair_overall_model.number_of_preferred
+_ndb_base_pair_overall_model.number_of_of_concern
+_ndb_base_pair_overall_model.number_of_not_applicable
+_ndb_base_pair_overall_model.number_of_unpaired
+{ID} 1 75.84 1 1 0 0 1
+
+loop_
+_ndb_base_unpaired_list.id
+_ndb_base_unpaired_list.PDB_model_num
+_ndb_base_unpaired_list.label_entity_id
+_ndb_base_unpaired_list.label_asym_id
+_ndb_base_unpaired_list.label_seq_id
+_ndb_base_unpaired_list.label_comp_id
+_ndb_base_unpaired_list.label_alt_id
+_ndb_base_unpaired_list.PDB_ins_code
+_ndb_base_unpaired_list.auth_asym_id
+_ndb_base_unpaired_list.auth_seq_id
+_ndb_base_unpaired_list.details
+1 1 1 A 3 A . ? A 3 ?
+"""
+
+
+STRUCTURE = f"""data_{ID}
+_struct.entry_id {ID}
+_struct.title 'NApair loader test'
+_entity.id 1
+_entity.type polymer
+_entity.pdbx_description 'test RNA'
+_entity_poly.entity_id 1
+_entity_poly.type polyribonucleotide
+loop_
+_entity_poly_seq.entity_id
+_entity_poly_seq.num
+_entity_poly_seq.mon_id
+_entity_poly_seq.hetero
+1 1 G n
+1 2 C n
+1 3 A n
+_struct_asym.id A
+_struct_asym.entity_id 1
+loop_
+_pdbx_poly_seq_scheme.asym_id
+_pdbx_poly_seq_scheme.entity_id
+_pdbx_poly_seq_scheme.seq_id
+_pdbx_poly_seq_scheme.mon_id
+_pdbx_poly_seq_scheme.ndb_seq_num
+_pdbx_poly_seq_scheme.pdb_seq_num
+_pdbx_poly_seq_scheme.auth_seq_num
+_pdbx_poly_seq_scheme.pdb_mon_id
+_pdbx_poly_seq_scheme.auth_mon_id
+_pdbx_poly_seq_scheme.pdb_strand_id
+_pdbx_poly_seq_scheme.pdb_ins_code
+_pdbx_poly_seq_scheme.hetero
+A 1 1 G 1 1 1 G G A . n
+A 1 2 C 2 2 2 C C A . n
+A 1 3 A 3 3 3 A A A . n
+_pdbx_struct_oper_list.id 1
+_pdbx_struct_oper_list.type 'identity operation'
+_pdbx_struct_oper_list.name 1_555
+_pdbx_struct_oper_list.symmetry_operation x,y,z
+_pdbx_struct_oper_list.matrix[1][1] 1.0
+_pdbx_struct_oper_list.matrix[1][2] 0.0
+_pdbx_struct_oper_list.matrix[1][3] 0.0
+_pdbx_struct_oper_list.vector[1] 0.0
+_pdbx_struct_oper_list.matrix[2][1] 0.0
+_pdbx_struct_oper_list.matrix[2][2] 1.0
+_pdbx_struct_oper_list.matrix[2][3] 0.0
+_pdbx_struct_oper_list.vector[2] 0.0
+_pdbx_struct_oper_list.matrix[3][1] 0.0
+_pdbx_struct_oper_list.matrix[3][2] 0.0
+_pdbx_struct_oper_list.matrix[3][3] 1.0
+_pdbx_struct_oper_list.vector[3] 0.0
+loop_
+_atom_site.group_PDB
+_atom_site.id
+_atom_site.type_symbol
+_atom_site.label_atom_id
+_atom_site.label_alt_id
+_atom_site.label_comp_id
+_atom_site.label_asym_id
+_atom_site.label_entity_id
+_atom_site.label_seq_id
+_atom_site.pdbx_PDB_ins_code
+_atom_site.Cartn_x
+_atom_site.Cartn_y
+_atom_site.Cartn_z
+_atom_site.occupancy
+_atom_site.B_iso_or_equiv
+_atom_site.auth_seq_id
+_atom_site.auth_comp_id
+_atom_site.auth_asym_id
+_atom_site.auth_atom_id
+_atom_site.pdbx_PDB_model_num
+ATOM 1 C C1' . G A 1 1 ? 1.0 0.0 0.0 1.0 20.0 1 G A C1' 1
+ATOM 2 C C1' . C A 1 2 ? 2.0 0.0 0.0 1.0 20.0 2 C A C1' 1
+ATOM 3 C C1' . A A 1 3 ? 3.0 0.0 0.0 1.0 20.0 3 A A C1' 1
+"""
+
+
+class Parse(unittest.TestCase):
+    def test_file_without_data_line_is_read(self):
+        d = ln.parse(napair())
+        self.assertEqual([len(d[t]) for t in ln.TABLES], [1, 1, 1, 1, 1, 1, 1])
+
+    def test_dots_and_question_marks_become_none(self):
+        pair = ln.parse(napair())["ndb_base_pair_list"][0]
+        self.assertIsNone(pair["pdb_ins_code_1"])
+        self.assertIsNone(pair["label_alt_id_1"])
+        self.assertIsNone(ln.parse(napair())["ndb_base_pair_provenance"][0]["software_url"])
+
+    def test_item_names_become_column_names(self):
+        d = ln.parse(napair())
+        self.assertEqual(d["ndb_base_pair_annotation"][0]["lw_family_name"], "cWW")
+        self.assertIn("nearest_curated_bp", d["ndb_base_pair_validation"][0])
+        self.assertIn("pdb_model_num", d["ndb_base_pair_list"][0])
+
+    def test_quoted_text_keeps_spaces(self):
+        self.assertEqual(ln.parse(napair())["ndb_base_pair_provenance"][0]["details"],
+                         "Base pair assignment using geometric parameters")
+
+    def test_entry_id_from_file_name(self):
+        self.assertEqual(ln.entry_id_from("/x/1a4d_napair.cif"), "1A4D")
+
+    def test_real_file_counts(self):
+        f = REAL / "1a4d_napair.cif"
+        if not f.exists():
+            self.skipTest(f"{f} not found")
+        d = ln.parse(f.read_text())
+        self.assertEqual({t: len(d[t]) for t in ln.TABLES}, {
+            "ndb_base_pair_provenance": 1, "ndb_base_pair_overall": 1, "ndb_base_pair_overall_model": 1,
+            "ndb_base_pair_list": 17, "ndb_base_pair_annotation": 17, "ndb_base_pair_validation": 17,
+            "ndb_base_unpaired_list": 7})
+
+
+@unittest.skipUnless(ENV.exists(), "no .env.test")
+class Load(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        ln.load_env_file(str(ENV))
+        cls.uri = ln.db_uri()
+        cls.dir = tempfile.TemporaryDirectory()
+        lc = _module("load_cif")
+        cls.remove_entry()
+        path = Path(cls.dir.name) / f"{ID.lower()}.cif"
+        path.write_text(STRUCTURE)
+        with ln.psycopg.connect(cls.uri) as c:
+            assert lc.load_one(c, str(path), ID), "the ZZNP structure did not load"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.remove_entry()
+        cls.dir.cleanup()
+
+    @classmethod
+    def remove_entry(cls):
+        with ln.psycopg.connect(cls.uri) as c:
+            c.execute("DELETE FROM entry WHERE id = %s", (ID,))
+            c.execute("DELETE FROM loaded_entries WHERE entry_id = %s", (ID,))
+
+    def setUp(self):
+        with ln.psycopg.connect(self.uri) as c:
+            c.execute("DELETE FROM ndb_base_pair_provenance WHERE entry_id = %s", (ID,))
+            c.execute("DELETE FROM ndb_base_pair_overall WHERE entry_id = %s", (ID,))
+
+    def counts(self):
+        with ln.psycopg.connect(self.uri) as c:
+            return [c.execute(f"SELECT count(*) FROM {t} WHERE entry_id = %s", (ID,)).fetchone()[0]
+                    for t in ln.TABLES]
+
+    def load(self, text, reload=False):
+        with ln.psycopg.connect(self.uri) as c:
+            return ln.load_entry(c, ID, ln.parse(text), ln.table_columns(c.cursor()), reload)
+
+    def test_every_table_gets_its_rows(self):
+        self.load(napair())
+        self.assertEqual(self.counts(), [1, 1, 1, 1, 1, 1, 1])
+
+    def test_values_arrive_typed(self):
+        self.load(napair())
+        with ln.psycopg.connect(self.uri) as c:
+            row = c.execute("""SELECT l.label_seq_id_2, a.lw_family_num, v.napasco_metric, l.pdb_ins_code_1
+                               FROM ndb_base_pair_list l
+                               JOIN ndb_base_pair_annotation a ON (a.entry_id, a.base_pair_id) = (l.entry_id, l.id)
+                               JOIN ndb_base_pair_validation v ON (v.entry_id, v.id) = (a.entry_id, a.id)
+                               WHERE l.entry_id = %s""", (ID,)).fetchone()
+        self.assertEqual(row[:2], (2, 1))
+        self.assertAlmostEqual(row[2], 75.84, places=2)
+        self.assertIsNone(row[3])
+
+    def test_reload_replaces_instead_of_doubling(self):
+        self.load(napair())
+        self.load(napair(), reload=True)
+        self.assertEqual(self.counts(), [1, 1, 1, 1, 1, 1, 1])
+
+    def test_a_second_load_without_reload_is_refused(self):
+        self.load(napair())
+        with self.assertRaises(Exception):
+            self.load(napair())
+        self.assertEqual(self.counts(), [1, 1, 1, 1, 1, 1, 1])
+
+    def test_a_pair_on_a_missing_residue_leaves_nothing(self):
+        with self.assertRaises(Exception):
+            self.load(napair(pair="1 1 A 1 1 G ? . 1 A 1 9 C ? . 1 A 1 A 9"))
+        self.assertEqual(self.counts(), [0] * 7)
+
+    def test_a_pair_with_the_wrong_nucleotide_leaves_nothing(self):
+        with self.assertRaises(Exception):
+            self.load(napair(pair="1 1 A 1 1 G ? . 1 A 1 2 U ? . 1 A 1 A 2"))
+        self.assertEqual(self.counts(), [0] * 7)
+
+    def test_an_unknown_column_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "not in the table"):
+            self.load(napair(pair=PAIR + " x", extra_col="\n_ndb_base_pair_list.new_item"))
+        self.assertEqual(self.counts(), [0] * 7)
+
+    def test_a_file_naming_another_entry_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "entry_id"):
+            self.load(napair().replace(f"{ID} 1 NAPAIR", "1ABC 1 NAPAIR"))
+        self.assertEqual(self.counts(), [0] * 7)
+
+    def test_command_skips_entries_not_in_na3db_and_loaded_ones(self):
+        d = Path(self.dir.name) / "napair"
+        d.mkdir(exist_ok=True)
+        (d / f"{ID.lower()}_napair.cif").write_text(napair())
+        (d / "zzzz_napair.cif").write_text(napair())
+        run = lambda *a: subprocess.run([sys.executable, str(HERE / "load_napair.py"), "--dir", str(d),
+                                         "--env", str(ENV), *a], capture_output=True, text=True)
+        first = run()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertIn("1 to load, 0 already loaded, 1 not in NA3DB", first.stderr)
+        self.assertIn("Not in NA3DB, skipped: ZZZZ", first.stderr)
+        second = run()
+        self.assertIn("0 to load, 1 already loaded", second.stderr)
+        self.assertEqual(self.counts(), [1, 1, 1, 1, 1, 1, 1])
+
+
+if __name__ == "__main__":
+    unittest.main()
