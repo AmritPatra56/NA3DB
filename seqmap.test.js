@@ -124,13 +124,13 @@ test("every row of other pairs names two columns of the 1D view, and they pair t
     let copy = { label_1: "A", pos_1: 1, label_2: "A", pos_2: 3, family: "tHS", kind: "nc", copy_1: "1", copy_2: "2_755" };
     let pairs = [...PAIRS, copy];
     let rows = base_pair_section(pairs.map((p) => ({ ...p, chain_1: "A", chain_2: "A", bases: "AG", res_1: "", res_2: "" })))
-        .noncanonical;
+        .rows;
     let tracks = { residues: TRACKS.residues.map((r) => ({ ...r, num: String(r.pos + 100) })), steps: [] };
     let map = sequence_map(rna(["A"]), tracks, pairs);
     let col = new Map(map.cols.map((c, i) => [column_key(map, i), i]));
     let paired = new Set(map.rows.flatMap((r) => r.pairs.map(([i, j]) => `${i} ${j}`)));
 
-    assert.equal(rows.length, 6);
+    assert.equal(rows.length, pairs.length, "every pair has a row (12.12)");
     assert.deepEqual(rows.at(-1).ends, ["A 1", "A:2_755 3"]);
     for (const r of rows) {
         let [i, j] = r.ends.map((k) => col.get(k)).sort((a, b) => a - b);

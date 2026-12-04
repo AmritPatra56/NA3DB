@@ -382,10 +382,10 @@ app.get("/api/entries/:id/base_pairs", async (req, res) => {
     if (req.query.format === "csv") {
         res.attachment(`${entry.pdb_id}_base_pairs${source === "fr3d" ? "_fr3d" : ""}.csv`)
            .set("Content-Type", "text/csv; charset=utf-8")
-           .send(base_pairs_csv(pairs));
+           .send(base_pairs_csv(pairs, source));
         return;
     }
-    res.json({ source, ...base_pair_export(entry.pdb_id, pairs) });
+    res.json({ source, ...base_pair_export(entry.pdb_id, pairs, source) });
 });
 
 async function arcs_of(id, asked, source = "napair") {
