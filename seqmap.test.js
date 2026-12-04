@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert";
-import { sequence_map, sequence_map_text, MAP_STRANDS, base_pair_section } from "./detail.js";
+import { sequence_map, sequence_map_text, MAP_STRANDS, base_pair_section, napasco_band } from "./detail.js";
 import { columnKey as column_key } from "./client/src/lbn.js";
 
 const rna = (labels) => [{ id: "1", kind: "RNA", chains: labels.map((label) => ({ label, auth: label })) },
@@ -161,4 +161,20 @@ test("the text file is the notation, NtC steps in comment lines", () => {
     assert.ok(lines.includes(`${"WC".padEnd(12)}: .((..([[.[[..{.{{{{.{{{...)..].].]].))......}}}.}}}}}......`));
     assert.ok(lines.every((l) => !l || l.startsWith(">") || l.startsWith("#") || /^\S+\s*: /.test(l)),
               "every other line is a row a reader of the notation parses");
+});
+
+test("NApair's map rows carry each pair's band beside its pairs, for 1D and 2D; FR3D's carry none (12.13)", () => {
+    let scores = [81.2, 5, 4.99, null];
+    let rated = PAIRS.map((p, k) => ({ ...p, napasco: scores[k % 4], rating: scores[k % 4] === null ? "not_applicable" : "preferred" }));
+    let map = sequence_map(rna(["A"]), TRACKS, rated);
+    let want = new Map(rated.map((p) => [[p.pos_1, p.pos_2].sort((a, b) => a - b).map((n) => n - 1).join(" "), napasco_band(p.napasco)]));
+
+    for (const r of map.rows) {
+        assert.equal(r.bands.length, r.pairs.length, r.name);
+        r.pairs.forEach(([i, j], k) => assert.equal(r.bands[k], want.get(`${i} ${j}`), `${r.name} ${i}-${j}`));
+    }
+    assert.deepEqual(new Set(map.rows.flatMap((r) => r.bands)), new Set(["band4", "band1", "band0", "unscored"]));
+    assert.equal(sequence_map_text("9CFN", map), sequence_map_text("9CFN", sequence_map(rna(["A"]), TRACKS, PAIRS)),
+                 "the notation file is the same with bands");
+    assert.ok(sequence_map(rna(["A"]), TRACKS, PAIRS).rows.every((r) => !("bands" in r)), "FR3D: no bands");
 });

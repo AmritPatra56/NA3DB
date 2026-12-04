@@ -295,6 +295,19 @@ export function curated_name(id) {
     return `${p[0].toUpperCase()} ${p[1]} ${p[2]}${p[3]} – ${p[6]} ${p[7]}${p[8]}`;
 }
 
+// NAPASCO bands as NApair's own 3D view draws them (12.13): a band holds its lower edge,
+// so 5 is band1; 100 stays in band4. Checked against napair.wasm at 5, 25, 50 and 75.
+export const NAPASCO_BANDS = ["band0", "band1", "band2", "band3", "band4", "unscored"];
+const BAND_FROM = [0, 5, 25, 50, 75];
+
+export function napasco_band(score) {
+    if (score === null || score === undefined || !Number.isFinite(Number(score))) return "unscored";
+    return `band${Math.max(0, BAND_FROM.findLastIndex((from) => Number(score) >= from))}`;
+}
+
+// NApair rates every pair it scores or not ("not_applicable"); FR3D pairs carry no rating, so no bands.
+const scored = (pairs) => pairs.some((p) => p.rating != null);
+
 export function base_pair_section(pairs) {
     if (!pairs.length) return null;
 
@@ -581,12 +594,16 @@ export function pair_arcs(entities, residues, pairs, view = {}) {
     let depth = Math.ceil(drawn.reduce((m, p) => (p.below ? Math.max(m, peak(p)[2]) : m), 0));
     let paths = { wc: "", gu: "", nc: "" };
     for (const p of drawn) paths[p.kind] += arc(p);
+    let banded = scored(drawn);
+    let band_paths = banded ? Object.fromEntries(NAPASCO_BANDS.map((b) => [b, ""])) : null;
+    if (banded) for (const p of drawn) band_paths[napasco_band(p.napasco)] += arc(p);
 
     let shown = new Map(line.map((c) => [`${c.label} ${c.copy}`, c.shown]));
     let named = (e, res) => `${shown.get(`${e.label} ${e.copy}`)}:${res ?? e.pos}`;
     let label = (p) => `${named(p.ends[0], p.res_1)} – ${named(p.ends[1], p.res_2)} · ${p.family}`;
     let each = drawn.length > ARC_HOVER_MAX ? null
-             : drawn.map((p) => ({ kind: p.kind, d: arc(p), label: label(p) }));
+             : drawn.map((p) => ({ kind: p.kind, d: arc(p), label: label(p),
+                                   ...(banded && { band: napasco_band(p.napasco) }) }));
 
     let layout = {
         strands: on_line,
@@ -597,7 +614,9 @@ export function pair_arcs(entities, residues, pairs, view = {}) {
                 .sort((u, v) => u.i - v.i);
             let row = [ends[0].i, ends[1].i, p.kind, label(p), p.family, ends[0].name, ends[1].name];
             return p.below ? [...row, 1] : row;
-        })
+        }),
+        // Each pair's NAPASCO band, in the order of pairs; null for FR3D.
+        bands: banded ? drawn.map((p) => napasco_band(p.napasco)) : null
     };
 
     let dots = line.flatMap((c) => c.modified.filter((pos) => pos <= c.length).map((pos) => {
@@ -610,7 +629,7 @@ export function pair_arcs(entities, residues, pairs, view = {}) {
         bottom: ARC_BASE + (depth && depth + 4), below: drawn.filter((p) => p.below).length,
         chains: line.map(({ label, copy, symmetry, shown, length, x1, x2 }) =>
             ({ label, copy, symmetry, name: shown, length, x1, x2 })),
-        paths, each, layout,
+        paths, bands: band_paths, each, layout,
         stroke: Math.round(Math.max(0.4, 1.7 * Math.min(1, Math.sqrt(40 / drawn.length))) * 100) / 100,
         dot_path: dots.join(""),
         counts: { drawn: drawn.length,
@@ -929,11 +948,17 @@ export function sequence_map(entities, tracks, pairs, wanted = []) {
         let key = `${i} ${j} ${family}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        placed.push({ i, j, family, row: family === "cWW" ? (p.kind === "wc" ? "WC" : "cWW") : family });
+        placed.push({ i, j, family, row: family === "cWW" ? (p.kind === "wc" ? "WC" : "cWW") : family,
+                      band: napasco_band(p.napasco) });
     }
 
     let rows = layer_rows(placed, cols.length, seps);
-    for (const r of rows) r.pairs = r.pairs.map((p) => [p.i, p.j]);
+    let banded = scored(pairs);
+    for (const r of rows) {
+        // Beside pairs, not inside them: the compare chart adds its own third value to each pair.
+        r.bands = banded ? r.pairs.map((p) => p.band) : null;
+        r.pairs = r.pairs.map((p) => [p.i, p.j]);
+    }
 
     let steps = [];
     for (const t of tracks.steps) {
@@ -955,7 +980,8 @@ export function sequence_map(entities, tracks, pairs, wanted = []) {
         shown: shown.map((s) => s.key),
         names: shown.map((s) => s.name),
         cols: cols.map((c) => c && [c.letter, c.num, c.seen ? 1 : 0, c.code, c.pos]),
-        rows: rows.map(({ name, family, text, pairs, overflow }) => ({ name, family, text, pairs, overflow: !!overflow })),
+        rows: rows.map(({ name, family, text, pairs, bands, overflow }) =>
+            ({ name, family, text, pairs, ...(bands && { bands }), overflow: !!overflow })),
         steps,
         seq
     };

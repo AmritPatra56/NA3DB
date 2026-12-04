@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 import map from "./seqmap4opj.json" with { type: "json" };
-import { lbnLines, columnKey, columnWords, pairKey, pairColumns, strandsOf, scrollFor, rowsByPair, rowKey, columnOf, stepColumn, pinKey } from "../src/lbn.js";
+import { lbnLines, columnKey, columnWords, pairKey, pairColumns, strandsOf, scrollFor, rowsByPair, rowKey, columnOf, stepColumn, pinKey, bandRuns } from "../src/lbn.js";
 
 test("the 4OPJ lines", () => {
   expect(lbnLines(map)).toEqual(["       B′           D", "seq    CGCGAaTTCGCG&CGCGAaTTCGCG", "WC     .((((((((((.&.))))))))))."]);
@@ -61,4 +61,14 @@ test("the keys that move, show or drop the kept nucleotide", () => {
   expect(pinKey({ key: "ArrowRight", shiftKey: true })).toBe(null);
   expect(pinKey({ key: "ArrowLeft", ctrlKey: true })).toBe(null);
   expect(pinKey({ key: "a" })).toBe(null);
+});
+
+test("a pair row is cut into runs, each pair's brackets in its band's colour, dots left plain", () => {
+  const row = { pairs: [[0, 5], [1, 4]], bands: ["band4", "band0"] };
+  expect(bandRuns("((..))", row, (b) => `c-${b}`)).toEqual([
+    { text: "(", colour: "c-band4" }, { text: "(", colour: "c-band0" }, { text: "..", colour: null },
+    { text: ")", colour: "c-band0" }, { text: ")", colour: "c-band4" }]);
+  expect(bandRuns("((..))", { pairs: [[0, 5], [1, 4]], bands: ["band2", "band2"] }, (b) => b)
+    .map((r) => r.text)).toEqual(["((", "..", "))"]);
+  expect(bandRuns("(..)", { pairs: [[0, 3]] }, (b) => b)).toEqual([{ text: "(..)", colour: null }], "no bands: one plain run");
 });

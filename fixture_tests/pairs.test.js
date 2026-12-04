@@ -115,3 +115,18 @@ test("the NAPASCO filter and sorts use NApair's score, and entries without one c
     let card = (await get("/api/entries?entry_id=ZZP1")).results.find((r) => r.pdb_id === "ZZP1")?.card;
     assert.equal(card?.find((c) => c.key === "napasco_score")?.value, "46.76");
 });
+
+test("the arcs and the sequence map carry NApair's bands, from the same scores as the CSV; FR3D none (12.13)", async () => {
+    let arcs = await get("/api/entries/ZZP1/arcs");
+    assert.deepEqual(arcs.pairs.map((p, k) => [p[3].split(" · ")[0], arcs.bands[k]]),
+                     [["R:G101 – R:C108", "band4"], ["R:G102 – R:U107", "band1"],
+                      ["R:A104 – R′:PSU105", "band1"], ["R:G106 – R:C103", "unscored"]]);
+    let page = (await get("/api/entries/ZZP1/pairs")).arc_view.arcs;
+    assert.deepEqual(page.each.map((e) => e.band).sort(), ["band1", "band1", "band4", "unscored"]);
+    let map = await get("/api/entries/ZZP1/sequence_map");
+    assert.deepEqual(map.rows.flatMap((r) => r.pairs.map((p, k) => `${p} ${r.bands[k]}`)).sort(),
+                     ["0,7 band4", "1,6 band1", "2,5 unscored", "3,14 band1"], "A104 pairs with the copy R′");
+
+    assert.equal((await get("/api/entries/ZZP1/arcs?source=fr3d")).bands, null);
+    assert.ok((await get("/api/entries/ZZP1/sequence_map?source=fr3d")).rows.every((r) => !("bands" in r)));
+});

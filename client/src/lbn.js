@@ -87,3 +87,18 @@ export function pinKey({ key, altKey, ctrlKey, metaKey, shiftKey }) {
 }
 
 export const KEYS_TIP = "Use ← → to move along the chain, Enter to bring it into view, Esc to let go.";
+
+// A pair row cut into runs of one colour, so each pair's brackets take its NAPASCO band (12.13).
+// Dots and anything unpaired stay uncoloured (colour null).
+export function bandRuns(text, row, colourOf) {
+  const at = new Map();
+  (row.bands ?? []).forEach((band, k) => { for (const i of row.pairs[k]) at.set(i, colourOf(band)); });
+  const runs = [];
+  for (let i = 0; i < text.length; i++) {
+    const colour = at.get(i) ?? null;
+    const last = runs[runs.length - 1];
+    if (last && last.colour === colour) last.text += text[i];
+    else runs.push({ text: text[i], colour });
+  }
+  return runs;
+}

@@ -56,12 +56,16 @@ function SeqMapDrawing({ map, p, d, w, shown, pinned, svgRef, onPointerMove, onP
         {d.rows.map((r) => d.wide ? (
           <Fragment key={r.k}>
             <path d={r.dots} className="seqmap_dots" strokeDasharray={`0 ${w}`} />
-            <text x={r.marks} y={r.y} className="seqmap_marks" style={{ fill: r.colour }}>{r.markText}</text>
+            {r.groups.map((g) => <text key={g.colour} x={g.marks} y={r.y} className="seqmap_marks" style={{ fill: g.colour }}>{g.markText}</text>)}
           </Fragment>
         ) : (
-          <g key={r.k} style={{ fill: r.colour }}>
-            {r.ticks.map((x, n) => <rect key={n} x={x} y={rowY(r.k) - 4} width={Math.max(0.8, w)} height="8" />)}
-          </g>
+          <Fragment key={r.k}>
+            {r.groups.map((g) => (
+              <g key={g.colour} style={{ fill: g.colour }}>
+                {g.ticks.map((x, n) => <rect key={n} x={x} y={rowY(r.k) - 4} width={Math.max(0.8, w)} height="8" />)}
+              </g>
+            ))}
+          </Fragment>
         ))}
       </svg>
     </>

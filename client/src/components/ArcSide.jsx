@@ -1,8 +1,9 @@
 import GlyphIcon from "./GlyphIcon.jsx";
 import { KIND, familyCounts, familyWords, isModified } from "../arcView.js";
 import { number } from "../format.js";
+import { bandColour } from "../napasco.js";
 
-function ArcSide({ pdbId, d, L, on, fam, listRef, onHover, onPick, onFamily }) {
+function ArcSide({ pdbId, d, bands, L, on, fam, listRef, onHover, onPick, onFamily }) {
   const rowClass = (i) => (isModified(d, L, i) ? "av_modres" : undefined);
   return (
     <div className="av_side">
@@ -30,7 +31,7 @@ function ArcSide({ pdbId, d, L, on, fam, listRef, onHover, onPick, onFamily }) {
                 <td className={rowClass(a)}>{nameA}</td>
                 <td className={rowClass(b)}>{nameB}</td>
                 <td><GlyphIcon fam={f} /> {f}</td>
-                <td><i className={`av_sw arc_${kind}`}></i>{KIND[kind]}</td>
+                <td><i className={`av_sw arc_${kind}`} style={bands ? { background: bandColour(bands[i]) } : undefined}></i>{KIND[kind]}</td>
               </tr>
             ))}
           </tbody>

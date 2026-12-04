@@ -9,7 +9,7 @@ import { useSize } from "../hooks/useSize.js";
 import { useArcView } from "../hooks/useArcView.js";
 import { scrollBehavior } from "../motion.js";
 
-function ArcViewer({ pdbId, source, view, onCollapse }) {
+function ArcViewer({ pdbId, source, banded, view, onCollapse }) {
   const arcs = useApi(withSource(`/api/entries/${encodeURIComponent(pdbId)}/arcs?assembly=${encodeURIComponent(view)}`, source));
   const d = arcs.data;
   const box = useRef(null);
@@ -39,6 +39,7 @@ function ArcViewer({ pdbId, source, view, onCollapse }) {
   };
 
   const drawn = d?.pairs.length > 0;
+  const bands = banded ? d?.bands ?? null : null;
   const note = arcs.error ? "Could not load the pairs." : !d ? "Loading…" : !drawn ? "No base pairs annotated for this entry." : null;
 
   return (
@@ -57,10 +58,10 @@ function ArcViewer({ pdbId, source, view, onCollapse }) {
               <button type="button" className="av_fit" onClick={() => v.f && v.onFit()}>Fit</button>
               <span>drag to move · wheel or buttons to zoom</span>
             </div>
-            <ArcStage d={d} view={v} svgRef={svgRef} onPointed={onPointed} />
+            <ArcStage d={d} bands={bands} view={v} svgRef={svgRef} onPointed={onPointed} />
             <ArcInfo d={d} L={v.L} on={v.on} note={note} />
           </div>
-          <ArcSide pdbId={pdbId} d={drawn ? d : null} L={v.L} on={v.on} fam={v.fam} listRef={listRef}
+          <ArcSide pdbId={pdbId} d={drawn ? d : null} bands={bands} L={v.L} on={v.on} fam={v.fam} listRef={listRef}
                    onHover={v.onHover} onPick={v.onPick} onFamily={v.onFamily} />
         </div>
       </div>

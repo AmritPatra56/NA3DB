@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 import map from "./seqmap4opj.json" with { type: "json" };
-import { W, prepare, drawingOf, fitWidth, zoomStep, zoomed, viewBox, strandNote, strandsAfter, quickPick, classKey, dotPath } from "../src/seqMap.js";
+import { W, prepare, drawingOf, rowGroups, rowColour, fitWidth, zoomStep, zoomed, viewBox, strandNote, strandsAfter, quickPick, classKey, dotPath } from "../src/seqMap.js";
 
 const p = prepare(map);
 const dr = drawingOf(map, p, W);
@@ -31,7 +31,9 @@ test("NtC bars: a pale box with no NtC, one colour or two halves", () => {
 
 test("the pair row", () => {
   expect(dr.rows).toHaveLength(1);
-  expect(dr.rows[0]).toMatchObject({ y: 84, dots: "M7 82.7H7.5M161 82.7H161.5M189 82.7H189.5M343 82.7H343.5", markText: "(((((((((())))))))))",
+  expect(dr.rows[0]).toMatchObject({ y: 84, dots: "M7 82.7H7.5M161 82.7H161.5M189 82.7H189.5M343 82.7H343.5" });
+  expect(dr.rows[0].groups).toHaveLength(1);
+  expect(dr.rows[0].groups[0]).toMatchObject({ markText: "(((((((((())))))))))",
     marks: "21 35 49 63 77 91 105 119 133 147 203 217 231 245 259 273 287 301 315 329" });
 });
 
@@ -78,4 +80,14 @@ test("dotPath: one subpath per run of dots, ending just past the last dot", () =
   expect(dotPath("..((..)).", xOf, 20)).toBe("M5 20H15.5M45 20H55.5M85 20H85.5");
   expect(dotPath("(())", xOf, 20)).toBe("");
   expect(dotPath("", xOf, 20)).toBe("");
+});
+
+test("NAPASCO colours a row's pairs by band, grouping the ends; without bands the row keeps its colour", () => {
+  const r = { name: "WC", pairs: [[0, 7], [1, 6], [2, 5]], bands: ["band4", "band1", "band4"] };
+  expect(rowGroups(r, true)).toEqual([
+    { colour: "var(--napasco-band4)", ends: [0, 7, 2, 5] },
+    { colour: "var(--napasco-band1)", ends: [1, 6] },
+  ]);
+  expect(rowGroups(r, false)).toEqual([{ colour: rowColour("WC"), ends: [0, 7, 1, 6, 2, 5] }]);
+  expect(rowGroups({ ...r, bands: undefined }, true)).toHaveLength(1);
 });

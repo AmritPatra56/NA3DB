@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import StructureFacts from "./StructureFacts.jsx";
 import Molecules from "./Molecules.jsx";
 import Views from "./Views.jsx";
@@ -11,6 +11,7 @@ import SeqMap from "./SeqMap.jsx";
 import SameSeq from "./SameSeq.jsx";
 import { NO_SAME_SEQUENCE, NO_BASE_PAIRS } from "../constants.js";
 import PairSwitch from "./PairSwitch.jsx";
+import ColourSwitch from "./ColourSwitch.jsx";
 import { withSource } from "../pairSource.js";
 import Citation from "./Citation.jsx";
 import Links from "./Links.jsx";
@@ -51,6 +52,13 @@ function Structure({ entry, molecules, pairs, source, onSource, expanded, help }
     link.onShowPair(a, b, row);
   };
 
+  // Each picture colours its pairs by type (as always) or by NAPASCO band, NApair's pairs only (12.13).
+  const [colours, setColours] = useState({ views: "type", arcs: "type", map: "type" });
+  const colourBy = (pic) => (source === "napair" ? colours[pic] : "type");
+  const colourSwitch = (pic) => source === "napair" && (
+    <ColourSwitch value={colours[pic]} onChange={(v) => setColours((was) => ({ ...was, [pic]: v }))} />
+  );
+
   const navInert = navFolded && !narrow;
   const navLabel = navFolded ? "Show the sections" : "Hide the sections";
 
@@ -71,6 +79,7 @@ function Structure({ entry, molecules, pairs, source, onSource, expanded, help }
     { id: "views", title: "Views", group: "views", empty: nucleicChains === 0,
       tools: (
         <>
+          {colourSwitch("views")}
           {!full && <ViewLink linked={choice.linked} onLink={choice.onLink} />}
           {!choice.linked && (
             <button type="button" className="download download_small band_swap" aria-pressed={views.wide} onClick={views.onWide}>
@@ -79,7 +88,7 @@ function Structure({ entry, molecules, pairs, source, onSource, expanded, help }
           )}
         </>
       ),
-      body: nucleicChains > 0 && <Views pdbId={entry.pdb_id} source={source} viewer={entry.viewer} choice={choice} pin={link.pin}
+      body: nucleicChains > 0 && <Views pdbId={entry.pdb_id} source={source} colourBy={colourBy("views")} viewer={entry.viewer} choice={choice} pin={link.pin}
                                          full={full} onFull={() => pushMark({ views: "full" })} onLeave={back}
                                          tableRows={rowsByPair(pairs.base_pairs?.rows ?? [])} onFindRow={link.onFindRow} /> },
     { id: "overview", title: "Overview", group: "overview",
@@ -95,8 +104,11 @@ function Structure({ entry, molecules, pairs, source, onSource, expanded, help }
     { id: "ligands", title: "Ligands", group: "composition", empty: rowCount(groups.ligands) === 0,
       body: <Molecules sectionId="ligands" pdbId={entry.pdb_id} groups={groups.ligands} /> },
     { id: "base-pairs", title: "Base pairs", group: "structure", empty: !pairs.base_pairs, none: NO_BASE_PAIRS,
-      tools: pairs.base_pairs && <a className="download download_small" href={withSource(`/api/entries/${entry.pdb_id}/base_pairs?format=csv`, source)} download title="Download every pair as CSV">CSV</a>,
-      body: pairs.base_pairs && <BasePairs pdbId={entry.pdb_id} source={source} bp={pairs.base_pairs} napasco={pairs.napasco} view={pairs.arc_view}
+      tools: pairs.base_pairs && <>
+        {pairs.arc_view.arcs && colourSwitch("arcs")}
+        <a className="download download_small" href={withSource(`/api/entries/${entry.pdb_id}/base_pairs?format=csv`, source)} download title="Download every pair as CSV">CSV</a>
+      </>,
+      body: pairs.base_pairs && <BasePairs pdbId={entry.pdb_id} source={source} colourBy={colourBy("arcs")} bp={pairs.base_pairs} napasco={pairs.napasco} view={pairs.arc_view}
                                       expanded={expanded?.arc === pairs.arc_view.key}
                                       onExpand={() => pushMark({ arc: pairs.arc_view.key })} onCollapse={back}
                                       rowOn={link.rowOn} find={link.find} onShowPair={showPair} /> },
@@ -104,11 +116,12 @@ function Structure({ entry, molecules, pairs, source, onSource, expanded, help }
       empty: conformation.length === 0,
       body: <><StructureFacts rows={conformation} />{pairs.ntc?.families.length > 0 && <NtcFamilies ntc={pairs.ntc} />}</> },
     { id: "sequence-map", title: "Sequence map", group: "structure", empty: nucleicChains === 0,
-      tools: nucleicChains > 0 && (
+      tools: nucleicChains > 0 && (<>
+        {colourSwitch("map")}
         <button type="button" className="download download_small band_full" aria-haspopup="dialog"
                 title="The whole window, with a list of every strand" onClick={openMap}>Full screen</button>
-      ),
-      body: nucleicChains > 0 && <><MapGuide /><SeqMap pdbId={entry.pdb_id} source={source} expanded={expanded?.seqmap === true}
+      </>),
+      body: nucleicChains > 0 && <><MapGuide /><SeqMap pdbId={entry.pdb_id} source={source} colourBy={colourBy("map")} expanded={expanded?.seqmap === true}
                                                         onCollapse={back} /></> },
     { id: "same-sequence", title: "Same sequence", group: "structure", empty: !entry.same_entries, none: NO_SAME_SEQUENCE,
       body: entry.same_entries > 0 && <SameSeq pdbId={entry.pdb_id} source={source} expanded={expanded?.sameseq}
