@@ -1073,6 +1073,20 @@ export async function entry_ntc_classes(id, q = query) {
     return result.rows;
 }
 
+const NAPASCO_COUNTS = `number_of_basepairs AS pairs, number_of_preferred AS preferred, number_of_of_concern AS of_concern,
+                        number_of_not_applicable AS not_applicable, number_of_unpaired AS unpaired`;
+
+// NApair's NAPASCO score for the entry and for each model (12.10).
+export async function entry_napasco(id, q = query) {
+    let entry = "(SELECT e.id FROM entry e WHERE UPPER(e.id) = UPPER($1))";
+    let [overall, models] = await Promise.all([
+        q(`SELECT napasco_global AS score, ${NAPASCO_COUNTS} FROM ndb_base_pair_overall WHERE entry_id = ${entry}`,
+          [as_text(id).trim()]),
+        q(`SELECT pdb_model_num AS model, napasco_global_model AS score, ${NAPASCO_COUNTS}
+             FROM ndb_base_pair_overall_model WHERE entry_id = ${entry} ORDER BY pdb_model_num`, [as_text(id).trim()])]);
+    return { overall: overall.rows[0] ?? null, models: models.rows };
+}
+
 let references = null;
 
 export async function entry_citation(id, q = query) {

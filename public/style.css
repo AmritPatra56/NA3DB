@@ -2413,6 +2413,15 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     background: var(--bg-secondary);
     cursor: help;
 }
+.napasco_line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    font-size: 13px;
+}
+.napasco_ratings { margin-top: 4px; color: var(--text-muted); }
+.napasco_table td, .napasco_table th { text-align: right; }
+.napasco_table td:first-child, .napasco_table th:first-child { text-align: left; }
 .pair_chains, .pair_links { margin: 12px 0 0; font-size: 13px; }
 .pair_list { font-size: 13px; }
 .pair_links { padding-left: 18px; }

@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { search_entries, export_entries, export_molecules, export_ligands, export_dot_brackets, find_entry, entry_ref, query_problem,
          count_entries, entry_citation, entry_contents, entry_base_pairs, entry_sequence_tracks,
          entry_residues, ligand_suggestions, nonstandard_suggestions, organism_suggestions, pill_counts, database_stats, browse_counts,
-         same_sequence, same_sequence_count, compare_same_sequence, entry_ntc_classes, entry_assemblies,
+         same_sequence, same_sequence_count, compare_same_sequence, entry_ntc_classes, entry_assemblies, entry_napasco,
          entry_layouts_2d, PAIR_SOURCES, pair_source } from "./search.js";
 import { query, DatabaseUnavailable } from "./db.js";
 import { gate } from "./gate.js";
@@ -17,7 +17,7 @@ import { did_you_mean, box_suggestions, warm_box_names } from "./suggest.js";
 import { public_registry, columns_answering, POLYMER_TYPE_ALIASES } from "./filters.js";
 import { detail_rows, molecule_groups, base_pair_section, fasta_of,
          entry_fasta, base_pair_export, base_pairs_csv, sequence_map, sequence_map_text, arc_summary,
-         arc_views, ntc_section } from "./detail.js";
+         arc_views, ntc_section, napasco_section } from "./detail.js";
 
 const app = express();
 
@@ -352,11 +352,13 @@ app.get("/api/entries/:id/pairs", async (req, res) => {
         return;
     }
 
-    let [contents, residues, pairs, ntc_classes, assemblies] = await Promise.all([
+    let [contents, residues, pairs, ntc_classes, assemblies, napasco] = await Promise.all([
         entry_contents(entry.pdb_id), entry_residues(entry.pdb_id), entry_base_pairs(entry.pdb_id, source),
-        entry_ntc_classes(entry.pdb_id), entry_assemblies(entry.pdb_id)]);
+        entry_ntc_classes(entry.pdb_id), entry_assemblies(entry.pdb_id),
+        source === "napair" ? entry_napasco(entry.pdb_id) : { overall: null, models: [] }]);
     let view = arc_views(contents.entities, residues, pairs, assemblies, String(req.query.assembly ?? ""));
-    res.json({ source, ...pairs_reply(pairs, view, ntc_classes) });
+    // NAPASCO scores NApair's pairs, so the FR3D view has none.
+    res.json({ source, ...pairs_reply(pairs, view, ntc_classes), napasco: napasco_section(napasco.overall, napasco.models) });
 });
 
 export function pairs_reply(pairs, { au, arcs, ...view }, ntc_classes) {

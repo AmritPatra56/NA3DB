@@ -753,6 +753,17 @@ export function ntc_section(classes) {
     return { families, assigned, unassigned, key };
 }
 
+// NAPASCO for NApair's pairs (12.10). pairs counts pairs; the three ratings count annotations,
+// and a pair can carry two, so they need not add up to pairs (Kuba, Dec 3).
+// No block when NApair found no pairs. The per-model list only for ensembles.
+export function napasco_section(overall, models) {
+    if (!overall?.pairs) return null;
+    let counts = (r) => ({ score: r.score, pairs: r.pairs, preferred: r.preferred ?? 0, of_concern: r.of_concern ?? 0,
+                           not_applicable: r.not_applicable ?? 0, unpaired: r.unpaired ?? 0 });
+    return { ...counts(overall),
+             models: models.length > 1 ? [...models].sort((x, y) => x.model - y.model).map((m) => ({ model: m.model, ...counts(m) })) : [] };
+}
+
 const LBN_BRACKETS = ["()", "[]", "{}", "<>", "Aa", "Bb", "Cc", "Dd"];
 const LBN_FAMILIES = ["cWH", "cWS", "cHW", "cHH", "cHS", "cSW", "cSH", "cSS",
                       "tWW", "tWH", "tWS", "tHW", "tHH", "tHS", "tSW", "tSH", "tSS"];

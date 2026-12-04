@@ -4,7 +4,7 @@ import { query, transaction, close } from "./db.js";
 import { entry_contents, entry_citation, find_entry, search_entries, build_where,
          missing_runs, entry_base_pairs, entry_residues } from "./search.js";
 import { COLUMNS, FILTERS, ENTITY_NAME_LIMIT, SORTS, columns_answering } from "./filters.js";
-import { detail_rows, molecule_groups, ntc_section, species_case, source_section, FOLD_RNA, POSITIONS_SHOWN,
+import { detail_rows, molecule_groups, ntc_section, napasco_section, species_case, source_section, FOLD_RNA, POSITIONS_SHOWN,
          MODIFIED_ROWS_SHOWN,
          SOURCE_LISTED, base_pair_section, PAIR_LINKS_SHOWN, sequence_lines, SEQUENCE_LINE, fasta_of, base_pair_export, base_pairs_csv,
          entry_fasta, fasta_choices } from "./detail.js";
@@ -1339,3 +1339,25 @@ test("NtC steps are counted by CANA class, each class named, no class last and a
     assert.deepEqual(ntc_section([]).families, []);
 });
 
+
+test("NAPASCO: the pair total is NApair's own count, the ratings are counted per annotation and kept apart", () => {
+    let overall = { score: 2.86, pairs: 168, preferred: 61, of_concern: 99, not_applicable: 10, unpaired: 255 };
+    let n = napasco_section(overall, [{ model: 1, ...overall }]);
+    assert.deepEqual(n, { ...overall, models: [] }, "one model: no per-model list");
+    assert.notEqual(n.preferred + n.of_concern + n.not_applicable, n.pairs, "1ANR: 170 annotations, 168 pairs");
+
+    let models = [{ model: 2, score: 25.1, pairs: 1, preferred: 0, of_concern: 1, not_applicable: 0, unpaired: 2 },
+                  { model: 1, score: 80.75, pairs: 2, preferred: 2, of_concern: 0, not_applicable: 0, unpaired: 0 }];
+    assert.deepEqual(napasco_section({ ...overall, pairs: 3 }, models).models.map((m) => [m.model, m.score]),
+                     [[1, 80.75], [2, 25.1]], "every model, in order");
+});
+
+test("NAPASCO: no block without NApair pairs; counts NApair left empty read as 0", () => {
+    assert.equal(napasco_section(null, []), null, "no NApair run");
+    assert.equal(napasco_section({ score: null, pairs: 0, preferred: null, of_concern: null, not_applicable: null,
+                                   unpaired: 0 }, []), null, "470D: NApair found no pairs");
+    let all_na = napasco_section({ score: null, pairs: 2, preferred: null, of_concern: null, not_applicable: 2,
+                                   unpaired: 0 }, []);
+    assert.deepEqual([all_na.score, all_na.preferred, all_na.of_concern, all_na.not_applicable], [null, 0, 0, 2],
+                     "pairs, none of them scored");
+});

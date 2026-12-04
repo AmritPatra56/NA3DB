@@ -76,3 +76,14 @@ test("the dot-bracket export follows the source", async () => {
     assert.deepEqual(await dbn("ZZP2", "&source=fr3d"), { text: "", records: 0, unannotated: ["ZZP2"] },
                      "FR3D keeps no record of an empty run");
 });
+
+test("NAPASCO comes with NApair's pairs only: totals as NApair counts them, every model of an ensemble", async () => {
+    let one = await get("/api/entries/ZZP1/pairs");
+    assert.deepEqual(one.napasco, { score: 46.76, pairs: 4, preferred: 2, of_concern: 2, not_applicable: 1,
+                                    unpaired: 1, models: [] }, "4 pairs, 5 annotations");
+    let two = (await get("/api/entries/ZZP2/pairs")).napasco;
+    assert.deepEqual(two.models.map((m) => [m.model, m.score, m.pairs, m.preferred, m.of_concern]),
+                     [[1, 80.75, 2, 2, 0], [2, 25.1, 1, 0, 1]]);
+    assert.equal((await get("/api/entries/ZZP3/pairs")).napasco, null, "no NApair pairs, no score");
+    assert.equal((await get("/api/entries/ZZP1/pairs?source=fr3d")).napasco, null, "FR3D pairs are not scored");
+});
