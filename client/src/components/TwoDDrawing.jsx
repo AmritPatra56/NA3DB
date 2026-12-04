@@ -1,8 +1,9 @@
 import { pinKey } from "../lbn.js";
+import { bandColour } from "../napasco.js";
 import { focusIn, nearest, residueKey, stepResidue, trim } from "../twoD.js";
 
 // The drawing itself. Pointing at a nucleotide, or tapping it, goes up to Views (link).
-function TwoDDrawing({ svgRef, d, pairs, chain, label, zoom, link, kept }) {
+function TwoDDrawing({ svgRef, d, pairs, chain, label, zoom, link, kept, banded }) {
   const s = d.step;
   const focus = focusIn(d, chain, link.key);
   const at = (ev) => {
@@ -68,6 +69,7 @@ function TwoDDrawing({ svgRef, d, pairs, chain, label, zoom, link, kept }) {
           const nc = p.kind === "nc";
           const cls = touches(p) ? `two_d_${p.group} two_d_on` : `two_d_${p.group}`;
           return t && <line key={`${p.a.pos}-${p.b.pos}-${p.family}`} {...t} className={cls}
+                            style={banded ? { stroke: bandColour(p.band) } : undefined}
                             strokeWidth={nc ? s * 0.05 : undefined}
                             strokeDasharray={nc ? `${s * 0.12} ${s * 0.1}` : undefined}>
             <title>{`${p.a.letter}${p.a.num} · ${p.b.letter}${p.b.num} (${p.family})`}</title>

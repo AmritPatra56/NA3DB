@@ -1,3 +1,4 @@
+import { bandColour } from "./napasco.js";
 import { withSource } from "./pairSource.js";
 import { NTC_CLASS_COLOURS, NTC_CLASS_NAMES, ntc_classes, ntc_fill } from "../../public/cana.js";
 
@@ -77,7 +78,18 @@ export function dotPath(text, xOf, y) {
   return parts.join("");
 }
 
-export function drawingOf(map, p, w) {
+// Each pair's two ends, gathered by colour: the row's own, or each pair's NAPASCO band (12.13).
+export function rowGroups(r, banded) {
+  if (!banded || !r.bands) return [{ colour: rowColour(r.name), ends: r.pairs.flat() }];
+  const by = new Map();
+  r.pairs.forEach((pr, k) => {
+    const colour = bandColour(r.bands[k]);
+    by.set(colour, [...(by.get(colour) ?? []), ...pr]);
+  });
+  return [...by].map(([colour, ends]) => ({ colour, ends }));
+}
+
+export function drawingOf(map, p, w, banded = false) {
   const { n, strandOf, starts } = p;
   const xOf = (i) => i * w + w / 2;
   const height = Y_ROWS + map.rows.length * ROW + 4;
@@ -115,10 +127,11 @@ export function drawingOf(map, p, w) {
 
   // Nothing under a bracket: a mark there reads as a dot inside it.
   const rows = map.rows.map((r, k) => {
-    const ends = r.pairs.flat().sort((a, b) => a - b);
-    return { k, y: rowY(k) + 4, colour: rowColour(r.name), ticks: r.pairs.flat().map((i) => i * w),
-             dots: dotPath(r.text, xOf, rowY(k) + 4 - DOT_RISE),
-             marks: ends.map(xOf).join(" "), markText: ends.map((i) => r.text[i]).join("") };
+    const groups = rowGroups(r, banded).map(({ colour, ends }) => {
+      const sorted = ends.toSorted((a, b) => a - b);
+      return { colour, ticks: ends.map((i) => i * w), marks: sorted.map(xOf).join(" "), markText: sorted.map((i) => r.text[i]).join("") };
+    });
+    return { k, y: rowY(k) + 4, colour: rowColour(r.name), groups, dots: dotPath(r.text, xOf, rowY(k) + 4 - DOT_RISE) };
   });
 
   return { width: Math.ceil(n * w), height, wide, xOf, ruler, seps, letters, lines, bw, bars, rows, band: Math.max(w, 2) };

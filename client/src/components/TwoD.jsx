@@ -6,8 +6,9 @@ import { HINT, KEYS_TIP } from "../lbn.js";
 import { focusIn } from "../twoD.js";
 import TwoDPairs from "./TwoDPairs.jsx";
 import TwoDDrawing from "./TwoDDrawing.jsx";
+import BandKey from "./BandKey.jsx";
 
-function TwoD({ pdbId, source, active, link }) {
+function TwoD({ pdbId, source, colourBy, active, link }) {
   const two = useTwoD(pdbId, source, active);
   const svg = useRef(null);
   const d = two.drawing;
@@ -25,6 +26,7 @@ function TwoD({ pdbId, source, active, link }) {
 
   const name = (k) => two.names[k] ?? k;
   const kept = d ? focusIn(d, two.chain, link.pinned)?.pos ?? null : null;
+  const banded = colourBy === "napasco" && Boolean(d?.pairs.some((p) => p.band));
 
   return (
     <div className="two_d">
@@ -44,11 +46,12 @@ function TwoD({ pdbId, source, active, link }) {
           <button type="button" onClick={zoom.onReset} disabled={!d || zoom.whole}>Fit</button>
         </span>
       </div>
-      {d && <TwoDPairs groups={two.groups} onToggle={two.onToggleGroup} />}
+      {d && <TwoDPairs groups={two.groups} swatches={!banded} onToggle={two.onToggleGroup} />}
+      {banded && <BandKey bands={two.pairs.map((p) => p.band)} />}
       <div className="two_d_stage">
         {!d && <p className="seqmap_wait">Reading the 2D layout…</p>}
         {d && <TwoDDrawing svgRef={svg} d={d} pairs={two.pairs} chain={two.chain} label={name(two.chain)}
-                           zoom={zoom} link={link} kept={kept} />}
+                           zoom={zoom} link={link} kept={kept} banded={banded} />}
         {kept !== null && <p className="lbn_keys">{KEYS_TIP}</p>}
       </div>
       <p className="lbn_note">

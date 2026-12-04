@@ -58,13 +58,14 @@ export function drawing(layout, map) {
 
   const pairs = [];
   for (const row of map.rows) {
-    for (const [i, j] of row.pairs) {
+    row.pairs.forEach(([i, j], k) => {
       const a = at.get(i);
       const b = at.get(j);
-      if (!a || !b || i >= j) continue;
+      if (!a || !b || i >= j) return;
       const kind = pairKind(row.family, a.letter, b.letter);
-      pairs.push({ a, b, family: row.family, kind, group: pairGroup(kind, a.letter, b.letter) });
-    }
+      // NApair's band rides along (12.13); FR3D's map has none.
+      pairs.push({ a, b, family: row.family, kind, group: pairGroup(kind, a.letter, b.letter), band: row.bands?.[k] ?? null });
+    });
   }
   return { residues, backbone, pairs, step, width: layout.width, height: layout.height };
 }

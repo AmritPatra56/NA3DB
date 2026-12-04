@@ -7,7 +7,7 @@ import { useClientWidth } from "../hooks/useSize.js";
 import { LABEL_W, fileUrl, prepare, viewBox, centreOn, zoomStep } from "../seqMap.js";
 
 // The map in the section: zoom and an overview right on it; Full screen sits in the band (10.18).
-function SeqMapStage({ map, children }) {
+function SeqMapStage({ map, banded, children }) {
   const scroll = useRef(null);
   const p = useMemo(() => prepare(map), [map]);
   const [at, setAt] = useState(0);
@@ -28,7 +28,7 @@ function SeqMapStage({ map, children }) {
         </span>
       </div>
       {wider && <SeqMapOverview map={map} p={p} frame={frame} onCentre={(i) => scrollTo(centreOn(i, w, scroll.current.clientWidth))} />}
-      <SeqMapView map={map} w={w} scrollRef={scroll} onScroll={(ev) => onMoved(ev.currentTarget.scrollLeft)} />
+      <SeqMapView map={map} banded={banded} w={w} scrollRef={scroll} onScroll={(ev) => onMoved(ev.currentTarget.scrollLeft)} />
     </>
   );
 }

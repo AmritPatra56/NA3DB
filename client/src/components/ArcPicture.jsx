@@ -2,14 +2,18 @@ import { Fragment } from "react";
 import { Link } from "react-router";
 import { ARC_KINDS, strandMiddle } from "../structure.js";
 import ArcViewer from "./ArcViewer.jsx";
+import BandKey from "./BandKey.jsx";
+import { BANDS, bandColour } from "../napasco.js";
 import { assemblyLink } from "../pairSource.js";
 import { number, counted } from "../format.js";
 
-function ArcPicture({ pdbId, source, view, expanded, onExpand, onCollapse }) {
+function ArcPicture({ pdbId, source, colourBy, view, expanded, onExpand, onCollapse }) {
   const a = view.arcs;
   const strands = a.chains.length;
   const labelled = strands <= 8;
   const strandWords = strands === 1 ? "one strand" : `${strands} strands`;
+  const banded = colourBy === "napasco" && Boolean(a.bands);
+  const bandsDrawn = !banded ? [] : a.each ? a.each.map((e) => e.band) : BANDS.map((b) => b.key).filter((k) => a.bands[k]);
   const toggle = expanded ? onCollapse : onExpand;
   const label = `Arc diagram: ${a.counts.drawn} base pairs drawn as arcs over ${strandWords} (${a.chains.map((c) => c.name).join(", ")}), ${number(a.counts.nucleotides)} nucleotides`;
 
@@ -31,7 +35,11 @@ function ArcPicture({ pdbId, source, view, expanded, onExpand, onCollapse }) {
             ))}
             <g className="arc_lines" strokeWidth={a.stroke}>
               {a.each
-                ? a.each.map((e, i) => <path key={i} className={`arc_${e.kind}`} d={e.d}><title>{e.label}</title></path>)
+                ? a.each.map((e, i) => (
+                  <path key={i} className={`arc_${e.kind}`} style={banded ? { stroke: bandColour(e.band) } : undefined} d={e.d}><title>{e.label}</title></path>
+                ))
+                : banded
+                ? BANDS.filter((b) => a.bands[b.key]).map((b) => <path key={b.key} style={{ stroke: b.colour }} d={a.bands[b.key]} />)
                 : <><path className="arc_nc" d={a.paths.nc} /><path className="arc_gu" d={a.paths.gu} /><path className="arc_wc" d={a.paths.wc} /></>}
             </g>
             {a.dot_path && <path className="arc_dot" d={a.dot_path} />}
@@ -53,10 +61,10 @@ function ArcPicture({ pdbId, source, view, expanded, onExpand, onCollapse }) {
             <button type="button" className="arc_full" data-arc-open={pdbId} data-arc-view={view.key} aria-expanded={String(expanded)}
                   onClick={toggle}>{expanded ? "⤡ Collapse" : "⤢ Expand"}</button>
           </span>
-          <span className="arc_key">
+          {banded ? <BandKey bands={bandsDrawn} /> : <span className="arc_key">
             {ARC_KINDS.filter(([kind]) => a.paths[kind]).map(([kind, text]) => <span key={kind}><i className={`arc_${kind}`}></i>{text}</span>)}
             {a.counts.modified > 0 && <span><i className="arc_mod"></i>modified</span>}
-          </span>
+          </span>}
           {view.about.map((line) => <span key={line} className="arc_note">{line}</span>)}
           {a.counts.copies > 0 && !view.assembly && <span className="arc_note">′ marks a copy from the crystal's symmetry</span>}
           {view.note && (
@@ -67,7 +75,7 @@ function ArcPicture({ pdbId, source, view, expanded, onExpand, onCollapse }) {
           )}
         </figcaption>
       </figure>
-      {expanded && <ArcViewer pdbId={pdbId} source={source} view={view.key} onCollapse={onCollapse} />}
+      {expanded && <ArcViewer pdbId={pdbId} source={source} banded={banded} view={view.key} onCollapse={onCollapse} />}
     </>
   );
 }

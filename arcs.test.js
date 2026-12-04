@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert";
-import { pair_arcs, nested_set, ARC_WIDTH, ARC_HEIGHT } from "./detail.js";
+import { pair_arcs, nested_set, ARC_WIDTH, ARC_HEIGHT, napasco_band, NAPASCO_BANDS } from "./detail.js";
 
 const polymer = (id, kind, labels, length) =>
     ({ id, kind, chains: labels.map((label) => ({ label, auth: label })), length });
@@ -261,4 +261,32 @@ test("an arc under the line bends down, and the picture holds it", () => {
     let flat = pair_arcs(entities, new Map([["1", residues_for(20)]]), [pair("A", 1, "A", 10)]);
     assert.equal(flat.height, ARC_HEIGHT, "nothing below: the picture as before");
     assert.equal(flat.bottom, flat.base);
+});
+
+test("a NAPASCO score falls in NApair's 3D band: lower edge in, upper edge out (12.13)", () => {
+    assert.deepEqual([0, 4.99, 5, 24.99, 25, 49.99, 50, 74.99, 75, 100].map(napasco_band),
+                     ["band0", "band0", "band1", "band1", "band2", "band2", "band3", "band3", "band4", "band4"]);
+    assert.deepEqual([null, undefined, NaN].map(napasco_band), ["unscored", "unscored", "unscored"]);
+    assert.deepEqual([-1, 120].map(napasco_band), ["band0", "band4"], "out of range keeps to the ends");
+});
+
+test("NApair's arcs carry each pair's band, in a path per band and beside each pair; FR3D's carry none", () => {
+    let chain = [polymer("1", "RNA", ["A"], 12)];
+    let res = new Map([["1", residues_for(12)]]);
+    let rated = (p, napasco, rating) => ({ ...p, napasco, rating });
+    let napair = [rated(pair("A", 1, "A", 12), 81.2, "preferred"), rated(pair("A", 2, "A", 11), 5, "of_concern"),
+                  rated(pair("A", 3, "A", 10, "tWH", "nc"), null, "not_applicable")];
+    let a = pair_arcs(chain, res, napair);
+
+    assert.deepEqual(a.each.map((e) => e.band), ["band4", "band1", "unscored"]);
+    assert.deepEqual(a.layout.bands, ["band4", "band1", "unscored"]);
+    assert.deepEqual(Object.keys(a.bands), NAPASCO_BANDS);
+    assert.deepEqual(NAPASCO_BANDS.map((b) => arcs(a.bands[b]).length), [0, 1, 0, 0, 1, 1]);
+    assert.deepEqual(arcs(Object.values(a.bands).join("")).sort(), arcs(Object.values(a.paths).join("")).sort(),
+                     "the band paths draw the same arcs as the kind paths");
+
+    let fr3d = pair_arcs(chain, res, napair.map(({ napasco, rating, ...p }) => p));
+    assert.equal(fr3d.bands, null);
+    assert.equal(fr3d.layout.bands, null);
+    assert.ok(fr3d.each.every((e) => !("band" in e)));
 });

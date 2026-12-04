@@ -8,7 +8,7 @@ import { useMapZoom } from "../hooks/useMapZoom.js";
 import { useClientWidth } from "../hooks/useSize.js";
 import { fileUrl, prepare, viewBox, centreOn, zoomStep } from "../seqMap.js";
 
-function SeqMapFull({ first, onCollapse }) {
+function SeqMapFull({ first, banded, onCollapse }) {
   const box = useRef(null);
   const scroll = useRef(null);
   const full = useFullMap(first);
@@ -57,7 +57,7 @@ function SeqMapFull({ first, onCollapse }) {
           <div className="smd_stage">
             <SeqMapOverview key={drawnAt} map={map} p={p} frame={frame} onCentre={(i) => scrollTo(centreOn(i, w, scroll.current.clientWidth))} />
             <div className="seqmap smd_map">
-              <SeqMapView key={drawnAt} map={map} w={w} scrollRef={scroll} onZoom={onZoom}
+              <SeqMapView key={drawnAt} map={map} banded={banded} w={w} scrollRef={scroll} onZoom={onZoom}
                           note={full.failed ? "Those strands could not be drawn; try again." : null}
                           onScroll={onScroll} />
             </div>

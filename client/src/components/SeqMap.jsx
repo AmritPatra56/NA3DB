@@ -6,7 +6,8 @@ import { useNear } from "../hooks/useNear.js";
 import { strandNote, strandsAfter } from "../seqMap.js";
 import { withSource } from "../pairSource.js";
 
-function SeqMap({ pdbId, source, expanded, onCollapse }) {
+function SeqMap({ pdbId, source, colourBy, expanded, onCollapse }) {
+  const banded = colourBy === "napasco";
   const box = useRef(null);
   const near = useNear(box);
   const [strands, setStrands] = useState([]);
@@ -22,7 +23,7 @@ function SeqMap({ pdbId, source, expanded, onCollapse }) {
   return (
     <>
       <div ref={box} className="seqmap" data-entry={pdbId}>
-        <SeqMapStage key={map.shown.join(",")} map={map}>
+        <SeqMapStage key={map.shown.join(",")} map={map} banded={banded}>
           <div className="seqmap_chips" role="group" aria-label="Strands on the ruler">
             {map.strands.map((s) => {
               const on = map.shown.includes(s.key);
@@ -35,7 +36,7 @@ function SeqMap({ pdbId, source, expanded, onCollapse }) {
           </div>
         </SeqMapStage>
       </div>
-      {expanded && <SeqMapFull first={map} onCollapse={onCollapse} />}
+      {expanded && <SeqMapFull first={map} banded={banded} onCollapse={onCollapse} />}
     </>
   );
 }

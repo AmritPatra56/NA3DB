@@ -1,8 +1,9 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import LwGlyph from "./LwGlyph.jsx";
 import { drawing, endsOf, letters, nearestPair, pictureOf, ruler, strokeOf } from "../arcView.js";
+import { bandColour } from "../napasco.js";
 
-function ArcStage({ d, view, svgRef, onPointed }) {
+function ArcStage({ d, bands, view, svgRef, onPointed }) {
   const { f, L, z, on, fam, lit } = view;
   const drag = useRef(null);
   const [dragging, setDragging] = useState(false);
@@ -66,7 +67,7 @@ function ArcStage({ d, view, svgRef, onPointed }) {
           <line key={j} y1={f.base} y2={f.base} className={`arc_strand${s.symmetry ? " arc_copy" : ""}`} x1={strands[j][0]} x2={strands[j][1]} />
         ))}
         <g className="arc_lines" strokeWidth={strokeOf(d)}>
-          {order.map((i) => <path key={i} className={`arc_${d.pairs[i][2]}${lift(i)}`} data-i={i} d={arcs[i].path} />)}
+          {order.map((i) => <path key={i} className={`arc_${d.pairs[i][2]}${lift(i)}`} style={bands ? { stroke: bandColour(bands[i]) } : undefined} data-i={i} d={arcs[i].path} />)}
         </g>
         <g className="av_glyphs">
           {arcs.map((a, i) => a.symbol && (

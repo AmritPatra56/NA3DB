@@ -4,7 +4,7 @@ import SeqMapInfo from "./SeqMapInfo.jsx";
 import SeqMapKey from "./SeqMapKey.jsx";
 import { W, LABEL_W, prepare, drawingOf, columnAt, centreOn } from "../seqMap.js";
 
-function SeqMapView({ map, w = W, scrollRef, onZoom, onScroll, note }) {
+function SeqMapView({ map, banded, w = W, scrollRef, onZoom, onScroll, note }) {
   const [point, setPoint] = useState(null);
   const [pinned, setPinned] = useState(null);
   const [drawnAt, setDrawnAt] = useState(w);
@@ -30,7 +30,7 @@ function SeqMapView({ map, w = W, scrollRef, onZoom, onScroll, note }) {
     return () => el.removeEventListener("wheel", wheel);
   }, [scroll, onZoom]);
   const p = useMemo(() => prepare(map), [map]);
-  const d = useMemo(() => drawingOf(map, p, w), [map, p, w]);
+  const d = useMemo(() => drawingOf(map, p, w, banded), [map, p, w, banded]);
   const shown = pinned ?? point;
   const colAt = (ev) => columnAt(svg.current.getBoundingClientRect(), ev.clientX, w, p.n);
 
@@ -49,7 +49,7 @@ function SeqMapView({ map, w = W, scrollRef, onZoom, onScroll, note }) {
                        onClick={(ev) => { const i = colAt(ev); setPinned(pinned === i ? null : i); setPoint(i); }} />
       </div>
       <SeqMapInfo map={map} p={p} shown={shown} note={note} onJump={jump} />
-      <SeqMapKey map={map} />
+      <SeqMapKey map={map} banded={banded} />
     </>
   );
 }
