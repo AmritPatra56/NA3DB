@@ -6,7 +6,7 @@ import { entry_contents, entry_citation, find_entry, search_entries, build_where
 import { COLUMNS, FILTERS, ENTITY_NAME_LIMIT, SORTS, columns_answering } from "./filters.js";
 import { detail_rows, molecule_groups, ntc_section, napasco_section, species_case, source_section, FOLD_RNA, POSITIONS_SHOWN,
          MODIFIED_ROWS_SHOWN,
-         SOURCE_LISTED, base_pair_section, PAIR_LINKS_SHOWN, sequence_lines, SEQUENCE_LINE, fasta_of, base_pair_export, base_pairs_csv,
+         SOURCE_LISTED, base_pair_section, PAIR_LINKS_SHOWN, sequence_lines, SEQUENCE_LINE, fasta_of, base_pair_export, base_pairs_csv, curated_name,
          entry_fasta, fasta_choices } from "./detail.js";
 
 after(() => close());
@@ -1081,9 +1081,9 @@ test("each pair says where it sits, and which copy of the chain each end is", as
 
     assert.deepEqual(where, [{ label_1: "A", pos_1: 1, copy_1: "1", label_2: "A", pos_2: 9, copy_2: "1" },
                              { label_1: "A", pos_1: 2, copy_1: "1", label_2: "A", pos_2: 8, copy_2: "2" }]);
-    assert.deepEqual(Object.keys(base_pair_export("ZZ03", pairs).pairs[0]),
+    assert.deepEqual(Object.keys(base_pair_export("ZZ03", pairs, "fr3d").pairs[0]),
                      ["chain_1", "res_1", "chain_2", "res_2", "family", "kind"]);
-    assert.equal(base_pairs_csv(pairs).split("\n")[0], "chain_1,res_1,chain_2,res_2,family,kind");
+    assert.equal(base_pairs_csv(pairs, "fr3d").split("\n")[0], "chain_1,res_1,chain_2,res_2,family,kind");
 });
 
 test("an entry with no pairs has no section", async () => {
@@ -1104,7 +1104,9 @@ test("the bar counts four groups and the chips only the families of the Others",
     assert.ok(s.families.every((f) => !("mismatch" in f)));
     assert.equal(s.families[1].name, "trans sugar / sugar");
     assert.equal(s.families.reduce((n, f) => n + f.n, 0), s.bar[3].n);
-    assert.equal(s.noncanonical.length, 3);
+    assert.equal(s.rows.length, 7, "every pair is listed, the canonical ones too (12.12)");
+    assert.equal(base_pair_section([{ ...pair("B", "B", "wc"), model: 3 }]).model, 3, "the model its pairs come from");
+    assert.deepEqual(s.rows.map((r) => r.kind), ["wc", "wc", "wc", "gu", "nc", "nc", "nc"]);
 });
 
 test("A–U says A–T for DNA and A–U/T when an entry has both", () => {
@@ -1128,8 +1130,8 @@ test("a duplex lists its pairing once, whichever strand is written first", () =>
     let s = base_pair_section([pair("A", "B", "wc"), pair("B", "A", "wc"), pair("A", "A", "nc")]);
     assert.equal(s.sentence, null);
     assert.deepEqual(s.links.map((l) => [l.text, l.n]), [["A with B: 2 pairs", 2], ["A with itself: 1 pair", 1]]);
-    assert.equal(s.noncanonical[0].chain, "A");
-    assert.equal(base_pair_section([pair("A", "B", "nc")]).noncanonical[0].chain, "A / B");
+    assert.equal(s.rows[0].chain, "A / B");
+    assert.equal(s.rows[2].chain, "A");
 });
 
 test("many self-paired chains are counted, not named", () => {
@@ -1271,7 +1273,7 @@ test("the base-pair export counts every kind and keeps the page's rows", async (
         { chain_1: "A", res_1: "G1", chain_2: "B", res_2: "C24", family: "cWW", kind: "wc", model: 1 },
         { chain_1: "A", res_1: "G2", chain_2: "B", res_2: "U23", family: "cWW", kind: "gu", model: 1 },
         { chain_1: "A", res_1: "A3", chain_2: "B", res_2: "G22", family: "tHS", kind: "nc", model: 1 }];
-    let out = base_pair_export("1abc", rows);
+    let out = base_pair_export("1abc", rows, "fr3d");
 
     assert.equal(out.entry, "1ABC");
     assert.equal(out.model, 1);
@@ -1280,14 +1282,34 @@ test("the base-pair export counts every kind and keeps the page's rows", async (
     assert.deepEqual(out.pairs[2], { chain_1: "A", res_1: "A3", chain_2: "B", res_2: "G22",
                                      family: "tHS", kind: "nc" });
 
-    let lines = base_pairs_csv(rows).trimEnd().split("\n");
+    let lines = base_pairs_csv(rows, "fr3d").trimEnd().split("\n");
     assert.equal(lines[0], "chain_1,res_1,chain_2,res_2,family,kind");
     assert.deepEqual(lines.slice(1).map((l) => l.split(",")),
                      out.pairs.map((p) => Object.values(p)));
 
     assert.deepEqual(base_pair_export("1ABC", []), { entry: "1ABC", model: null, total: 0,
                                                     counts: { wc: 0, gu: 0, nc: 0 }, pairs: [] });
-    assert.equal(base_pairs_csv([]), "chain_1,res_1,chain_2,res_2,family,kind\n");
+    assert.equal(base_pairs_csv([], "fr3d"), "chain_1,res_1,chain_2,res_2,family,kind\n");
+});
+
+test("NApair's export adds the class and the NAPASCO score of each pair; empty cells stay empty (12.12)", () => {
+    let rows = [{ chain_1: "A", res_1: "G1", chain_2: "B", res_2: "C24", family: "cWW", kind: "wc", model: 1,
+                  class: "cWW_G-C", sub_class: "cWW_G-C_1", napasco: 2.08, rating: "of_concern", rmsd: 0.795,
+                  nearest: "6l9z_J_DG_190_1_555_I_DC_149_1_555" },
+                { chain_1: "A", res_1: "A3", chain_2: "B", res_2: "G22", family: "tHS", kind: "nc", model: 1,
+                  class: "tHS_A-G", sub_class: null, napasco: null, rating: "not_applicable", rmsd: null, nearest: null }];
+    assert.deepEqual(base_pair_export("1abc", rows).pairs[1],
+                     { chain_1: "A", res_1: "A3", chain_2: "B", res_2: "G22", family: "tHS", kind: "nc", class: "tHS_A-G",
+                       sub_class: null, napasco: null, rating: "not_applicable", rmsd: null, nearest: null });
+    assert.equal(base_pairs_csv(rows), "chain_1,res_1,chain_2,res_2,family,kind,class,sub_class,napasco,rating,rmsd,nearest\n"
+        + "A,G1,B,C24,cWW,wc,cWW_G-C,cWW_G-C_1,2.08,of_concern,0.795,6l9z_J_DG_190_1_555_I_DC_149_1_555\n"
+        + "A,A3,B,G22,tHS,nc,tHS_A-G,,,not_applicable,,\n");
+});
+
+test("the nearest curated pair reads as entry, then each base's chain and residue", () => {
+    assert.equal(curated_name("6l9z_J_DG_190_1_555_I_DC_149_1_555"), "6L9Z J DG190 – I DC149");
+    assert.equal(curated_name("odd_name"), "odd_name", "a name we cannot split is shown as given");
+    assert.equal(curated_name(null), null);
 });
 
 test("the base-pair rows say which model they come from: the first one present", async () => {

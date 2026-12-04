@@ -1,5 +1,5 @@
 import ArcPicture from "./ArcPicture.jsx";
-import OtherPairs from "./OtherPairs.jsx";
+import PairTable from "./PairTable.jsx";
 import Napasco from "./Napasco.jsx";
 import { number, counted } from "../format.js";
 
@@ -12,7 +12,7 @@ function BasePairs({ pdbId, source, bp, napasco, view, expanded, onExpand, onCol
         Jump to: <a href="#bp-counts">Counts</a>
         {napasco && <> · <a href="#bp-napasco">NAPASCO</a></>}
         {bp.families.length > 0 && <> · <a href="#bp-families">Families</a></>}
-        {bp.noncanonical.length > 0 && <> · <a href="#bp-all">Other pairs</a></>}
+        {bp.rows.length > 0 && <> · <a href="#bp-all">All pairs</a></>}
       </div>
       <div className="source_legend pair_head">
         <span>{counted(bp.total, "pair", "pairs")}, Leontis–Westhof classes from DNATCO</span>
@@ -27,7 +27,7 @@ function BasePairs({ pdbId, source, bp, napasco, view, expanded, onExpand, onCol
       <div className="pair_legend">
         {bp.bar.map((b) => <span key={b.kind}><i className={`pair_${b.kind}`}></i>{b.label} {number(b.n)}</span>)}
       </div>
-      {napasco && <Napasco napasco={napasco} />}
+      {napasco && <Napasco napasco={napasco} shownModel={bp.model} />}
       {bp.families.length > 0 && (
         <>
           <div id="bp-families" className="pair_caption">Others, by Leontis–Westhof family</div>
@@ -47,7 +47,7 @@ function BasePairs({ pdbId, source, bp, napasco, view, expanded, onExpand, onCol
           )}
         </>
       )}
-      {bp.noncanonical.length > 0 && <OtherPairs pairs={bp.noncanonical} rowOn={rowOn} find={find} onShowPair={onShowPair} />}
+      {bp.rows.length > 0 && <PairTable pairs={bp.rows} source={source} rowOn={rowOn} find={find} onShowPair={onShowPair} />}
     </>
   );
 }

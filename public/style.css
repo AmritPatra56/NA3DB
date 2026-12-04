@@ -2421,6 +2421,7 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 }
 .napasco_ratings { margin-top: 4px; color: var(--text-muted); }
 .napasco_table td, .napasco_table th { text-align: right; }
+.napasco_table tr.model_shown td { background: var(--accent-wash); font-weight: 600; }
 .napasco_table td:first-child, .napasco_table th:first-child { text-align: left; }
 .pair_chains, .pair_links { margin: 12px 0 0; font-size: 13px; }
 .pair_list { font-size: 13px; }
@@ -4275,6 +4276,9 @@ html:has(.seqmap_dialog[open]) { overflow: hidden; }
 .pair_show { color: var(--accent); text-decoration: none; }
 .pair_show:hover { text-decoration: underline; }
 .pair_table tr.pair_on td { background: var(--accent-wash); }
+.pair_table td { white-space: nowrap; }
+.pair_table td.pair_num { text-align: right; font-variant-numeric: tabular-nums; }
+.concern_tag { padding: 0 6px; border: 1px solid var(--danger); border-radius: 4px; color: var(--danger); font-size: 12px; white-space: nowrap; }
 
 @media (min-width: 1360px) {
     /* The two columns fill the screen. Views take --share of the room (viewsShare.js),

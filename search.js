@@ -842,7 +842,7 @@ function pairs_from(source, entries, chains = null) {
                         l.asym_id_1, l.seq_id_1, l.comp_id_1, l.pdb_ins_code_1, l.struct_oper_id_1,
                         l.auth_asym_id_1, l.auth_seq_id_1,
                         l.asym_id_2, l.seq_id_2, l.comp_id_2, l.pdb_ins_code_2, l.struct_oper_id_2,
-                        l.auth_asym_id_2, l.auth_seq_id_2, a.lw_family
+                        l.auth_asym_id_2, l.auth_seq_id_2, a.lw_family, NULL::integer AS annotation_id
                    FROM fr3d_base_pair_list l ${only}
                    JOIN fr3d_base_pair_annotation a USING (entry_id, base_pair_id)
                   WHERE l.entry_id ${entries})`;
@@ -853,7 +853,7 @@ function pairs_from(source, entries, chains = null) {
                     l.pdb_ins_code_1, l.struct_oper_id_1, l.auth_asym_id_1, l.auth_seq_id_1,
                     l.label_asym_id_2 AS asym_id_2, l.label_seq_id_2 AS seq_id_2, l.label_comp_id_2 AS comp_id_2,
                     l.pdb_ins_code_2, l.struct_oper_id_2, l.auth_asym_id_2, l.auth_seq_id_2,
-                    a.lw_family_name AS lw_family
+                    a.lw_family_name AS lw_family, a.id AS annotation_id
                FROM ndb_base_pair_list l ${only}
                JOIN ndb_base_pair_annotation a ON (a.entry_id, a.base_pair_id) = (l.entry_id, l.id)
               WHERE l.entry_id ${entries}
@@ -869,7 +869,9 @@ export async function entry_base_pairs(id, source = "napair", q = query) {
                     min(coalesce(l.pdb_model_number, 1)) OVER () AS first_model
                FROM ${pairs_from(source, "= (SELECT e.id FROM entry e WHERE UPPER(e.id) = UPPER($1))")} l),
          b AS (
-             SELECT p.*,
+             -- NApair's class and score for the pair's first annotation (12.12); empty for FR3D.
+             SELECT p.*, an.class, an.sub_class, v.napasco_metric AS napasco, v.napasco_annotation AS rating,
+                    v.napair_rmsd AS rmsd, v.nearest_curated_bp AS nearest,
                     translate(regexp_replace(COALESCE(c1.parent_comp_id, p.comp_id_1), '^D(?=[ACGTU]$)', ''), 'T', 'U') AS base_1,
                     translate(regexp_replace(COALESCE(c2.parent_comp_id, p.comp_id_2), '^D(?=[ACGTU]$)', ''), 'T', 'U') AS base_2,
                     regexp_replace(COALESCE(c1.parent_comp_id, p.comp_id_1), '^D(?=[ACGTU]$)', '') AS letter_1,
@@ -877,6 +879,8 @@ export async function entry_base_pairs(id, source = "napair", q = query) {
                FROM p
                LEFT JOIN chem_comp c1 ON c1.id = p.comp_id_1
                LEFT JOIN chem_comp c2 ON c2.id = p.comp_id_2
+               LEFT JOIN ndb_base_pair_annotation an ON (an.entry_id, an.id) = (p.entry_id, p.annotation_id)
+               LEFT JOIN ndb_base_pair_validation v ON (v.entry_id, v.id) = (p.entry_id, p.annotation_id)
               WHERE coalesce(p.pdb_model_number, 1) = p.first_model)
          SELECT auth_asym_id_1 AS chain_1, auth_asym_id_2 AS chain_2, lw_family AS family,
                 first_model AS model,
@@ -897,7 +901,8 @@ export async function entry_base_pairs(id, source = "napair", q = query) {
                      ELSE 'nc' END AS kind,
                 -- The two bases in order, T kept apart from U ('AT', 'AU',
                 -- 'CG', 'GU'), so the section can say A–T for DNA.
-                least(letter_1, letter_2) || greatest(letter_1, letter_2) AS bases
+                least(letter_1, letter_2) || greatest(letter_1, letter_2) AS bases,
+                class, sub_class, napasco, rating, rmsd, nearest
            FROM b
           ORDER BY length(auth_asym_id_1), auth_asym_id_1, seq_id_1, seq_id_2`,
         [as_text(id).trim()]

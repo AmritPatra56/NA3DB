@@ -917,7 +917,7 @@ test("an entry with no base pairs gives an empty list, in JSON and CSV", async (
     let csv = await fetch(base + "/api/entries/4TNA/base_pairs?format=csv");
     assert.equal(csv.headers.get("content-type"), "text/csv; charset=utf-8");
     assert.match(csv.headers.get("content-disposition"), /4TNA_base_pairs\.csv/);
-    assert.equal(await csv.text(), "chain_1,res_1,chain_2,res_2,family,kind\n");
+    assert.equal(await csv.text(), "chain_1,res_1,chain_2,res_2,family,kind,class,sub_class,napasco,rating,rmsd,nearest\n");
 });
 
 test("every pair route takes ?source=napair or fr3d, NApair when none is asked, and refuses anything else", async () => {

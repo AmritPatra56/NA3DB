@@ -63,6 +63,22 @@ test("the arcs and the sequence map follow the source", async () => {
     assert.notEqual(await text(""), await text("&source=fr3d"), "the notation file differs with the pairs");
 });
 
+test("NApair's CSV adds each pair's class and NAPASCO score, from its first annotation (12.12)", async () => {
+    let csv = await (await fetch(base + "/api/entries/ZZP1/base_pairs?format=csv")).text();
+    assert.equal(csv, "chain_1,res_1,chain_2,res_2,family,kind,class,sub_class,napasco,rating,rmsd,nearest\n"
+        + "R,G101,R,C108,cWW,wc,cWW_G-C,cWW_G-C_1,81.2,preferred,0.214,1dc0_B_DG_18_1_555_A_DC_7_1_555\n"
+        + "R,G102,R,U107,cWW,gu,cWW_G-U,cWW_G-U_1,22.45,of_concern,0.913,1cw0_M_DG_309_1_555_O_DT_354_1_555\n"
+        + "R,A104,R,PSU105,tWW,nc,tWW_A-U,tWW_A-U_1,15.3,of_concern,1.12,1s72_0_A_2301_1_555_0_U_2306_1_555\n"
+        + "R,G106,R,C103,cWW,wc,cWW_G-C,cWW_G-C_1,,not_applicable,,\n");
+    let rows = (await get("/api/entries/ZZP1/pairs")).base_pairs.rows;
+    assert.equal(rows.length, 4, "every pair, the canonical ones too");
+    assert.deepEqual(rows.map((r) => [r.pair, r.rating, r.nearest]),
+                     [["G101 – C108", "preferred", "1DC0 B DG18 – A DC7"], ["G102 – U107", "of_concern", "1CW0 M DG309 – O DT354"],
+                      ["A104 – PSU105", "of_concern", "1S72 0 A2301 – 0 U2306"], ["G106 – C103", "not_applicable", null]]);
+    let fr3d = (await get("/api/entries/ZZP1/pairs?source=fr3d")).base_pairs.rows;
+    assert.ok(fr3d.every((r) => r.class === null && r.rating === null && r.napasco === null), "FR3D has no NApair values");
+});
+
 test("the CSV holds the asked source's pairs", async () => {
     let csv = await (await fetch(base + "/api/entries/ZZP1/base_pairs?format=csv&source=fr3d")).text();
     assert.equal(csv, "chain_1,res_1,chain_2,res_2,family,kind\nR,G101,R,C108,cWW,wc\nR,G102,R,U107,cWW,gu\nR,A104,R,PSU105,tSS,nc\n");
@@ -85,6 +101,7 @@ test("NAPASCO comes with NApair's pairs only: totals as NApair counts them, ever
     assert.deepEqual(two.models.map((m) => [m.model, m.score, m.pairs, m.preferred, m.of_concern]),
                      [[1, 80.75, 2, 2, 0], [2, 25.1, 1, 0, 1]]);
     assert.equal((await get("/api/entries/ZZP3/pairs")).napasco, null, "no NApair pairs, no score");
+    assert.equal((await get("/api/entries/ZZP2/pairs")).base_pairs.model, 1, "the section says which model it shows");
     assert.equal((await get("/api/entries/ZZP1/pairs?source=fr3d")).napasco, null, "FR3D pairs are not scored");
 });
 

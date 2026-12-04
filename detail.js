@@ -286,6 +286,15 @@ function self_paired(links) {
     return `${named} each pair only with themselves${each}.`;
 }
 
+// NApair names the nearest curated pair 6o8h_B_DA_6_1_555_C_DT_11_1_555: entry, then chain, residue,
+// number, model and operator for each base. Shown as "6O8H B DA6 – C DT11"; anything else as given.
+export function curated_name(id) {
+    if (!id) return null;
+    let p = id.split("_");
+    if (p.length !== 11) return id;
+    return `${p[0].toUpperCase()} ${p[1]} ${p[2]}${p[3]} – ${p[6]} ${p[7]}${p[8]}`;
+}
+
 export function base_pair_section(pairs) {
     if (!pairs.length) return null;
 
@@ -307,6 +316,8 @@ export function base_pair_section(pairs) {
     let link_list = [...links.values()].sort((x, y) => y.n - x.n || by_chain(x.a, y.a) || by_chain(x.b, y.b));
     return {
         total: pairs.length,
+        // The model the section's pairs come from: the first with pairs, not always model 1.
+        model: pairs[0].model ?? null,
         bar: PAIR_GROUPS.map(([kind, label]) => ({ kind, n: counts[kind], percent: 100 * counts[kind] / pairs.length,
                                                    label: kind === "au" ? au_label(a_with) : label })),
         families: [...families].map(([family, n]) => ({ family, n, name: family_name(family) }))
@@ -315,9 +326,12 @@ export function base_pair_section(pairs) {
         links: link_list.map((l) => ({ ...l, text: `${l.a === l.b ? `${l.a} with itself` : `${l.a} with ${l.b}`}: `
                                           + `${l.n.toLocaleString("en-GB")} ${l.n === 1 ? "pair" : "pairs"}` })),
         links_shown: PAIR_LINKS_SHOWN,
-        noncanonical: pairs.filter((p) => p.kind === "nc").map((p) => ({
+        // Every pair, so a canonical pair NAPASCO rates of concern is listed too (12.12).
+        rows: pairs.map((p) => ({
             chain: p.chain_1 === p.chain_2 ? p.chain_1 : `${p.chain_1} / ${p.chain_2}`,
-            pair: `${p.res_1} – ${p.res_2}`, family: p.family, name: family_name(p.family),
+            pair: `${p.res_1} – ${p.res_2}`, family: p.family, name: family_name(p.family), kind: p.kind,
+            class: p.class ?? null, sub_class: p.sub_class ?? null, napasco: p.napasco ?? null,
+            rating: p.rating ?? null, rmsd: p.rmsd ?? null, nearest: curated_name(p.nearest),
             ends: [[p.label_1, p.copy_1, p.pos_1], [p.label_2, p.copy_2, p.pos_2]]
                 .map(([label, copy, pos]) => `${strand_token(label, String(copy ?? IDENTITY))} ${pos}`)
         }))
@@ -702,8 +716,12 @@ export function fasta_choices(entities) {
 }
 
 const PAIR_FIELDS = ["chain_1", "res_1", "chain_2", "res_2", "family", "kind"];
+// NApair adds its class and NAPASCO score for each pair (12.12); FR3D has neither.
+const NAPAIR_FIELDS = [...PAIR_FIELDS, "class", "sub_class", "napasco", "rating", "rmsd", "nearest"];
+const pair_fields = (source) => (source === "fr3d" ? PAIR_FIELDS : NAPAIR_FIELDS);
 
-export function base_pair_export(entry_id, pairs) {
+export function base_pair_export(entry_id, pairs, source = "napair") {
+    let fields = pair_fields(source);
     let counts = { wc: 0, gu: 0, nc: 0 };
     for (const p of pairs) counts[p.kind]++;
     return {
@@ -711,14 +729,15 @@ export function base_pair_export(entry_id, pairs) {
         model: pairs[0]?.model ?? null,
         total: pairs.length,
         counts,
-        pairs: pairs.map((p) => Object.fromEntries(PAIR_FIELDS.map((k) => [k, p[k]])))
+        pairs: pairs.map((p) => Object.fromEntries(fields.map((k) => [k, p[k] ?? null])))
     };
 }
 
 const csv_cell = (v) => (/[",\r\n]/.test(String(v ?? "")) ? `"${String(v).replaceAll('"', '""')}"` : String(v ?? ""));
 
-export function base_pairs_csv(pairs) {
-    return [PAIR_FIELDS, ...pairs.map((p) => PAIR_FIELDS.map((k) => p[k]))]
+export function base_pairs_csv(pairs, source = "napair") {
+    let fields = pair_fields(source);
+    return [fields, ...pairs.map((p) => fields.map((k) => p[k]))]
         .map((row) => row.map(csv_cell).join(",")).join("\n") + "\n";
 }
 

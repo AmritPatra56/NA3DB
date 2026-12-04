@@ -81,7 +81,7 @@ function Structure({ entry, molecules, pairs, source, onSource, expanded, help }
       ),
       body: nucleicChains > 0 && <Views pdbId={entry.pdb_id} source={source} viewer={entry.viewer} choice={choice} pin={link.pin}
                                          full={full} onFull={() => pushMark({ views: "full" })} onLeave={back}
-                                         tableRows={rowsByPair(pairs.base_pairs?.noncanonical ?? [])} onFindRow={link.onFindRow} /> },
+                                         tableRows={rowsByPair(pairs.base_pairs?.rows ?? [])} onFindRow={link.onFindRow} /> },
     { id: "overview", title: "Overview", group: "overview",
       body: <StructureFacts rows={shown.filter((row) => !CONFORMATION.has(row.key))} pdbId={entry.pdb_id} cited={Boolean(entry.citation)} /> },
     { id: "molecules", title: "Molecules", group: "composition", empty: rowCount(groups.molecules) === 0,
