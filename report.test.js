@@ -384,7 +384,7 @@ async function pair_fixture(q) {
 
 const dot_brackets = (id) => rolled_back(async (q) => {
     await pair_fixture(q);
-    return export_dot_brackets({ entry_id: id }, q);
+    return export_dot_brackets({ entry_id: id, source: "fr3d" }, q);
 });
 
 test("base_pairs.dbn keeps canonical cWW pairs of the file's own chains, first model", async () => {

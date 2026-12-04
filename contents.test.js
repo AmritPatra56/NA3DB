@@ -1017,7 +1017,7 @@ test("a long list of positions shows the first few and keeps the rest", () => {
     assert.equal(row.rest.length, 12 - POSITIONS_SHOWN);
 });
 
-async function with_pairs(rows, work = (q) => entry_base_pairs("ZZ03", q)) {
+async function with_pairs(rows, work = (q) => entry_base_pairs("ZZ03", "fr3d", q)) {
     let result;
     try {
         await transaction(async (q) => {
@@ -1074,7 +1074,7 @@ test("each pair says where it sits, and which copy of the chain each end is", as
                         struct_oper_id_1 = '1', struct_oper_id_2 = '1' WHERE entry_id = 'ZZ03'`);
         await q(`UPDATE fr3d_base_pair_list SET struct_oper_id_2 = '2'
                   WHERE entry_id = 'ZZ03' AND seq_id_1 = 2`);
-        return entry_base_pairs("ZZ03", q);
+        return entry_base_pairs("ZZ03", "fr3d", q);
     });
     let where = pairs.map(({ label_1, pos_1, copy_1, label_2, pos_2, copy_2 }) =>
         ({ label_1, pos_1, copy_1, label_2, pos_2, copy_2 }));

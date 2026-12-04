@@ -3,14 +3,17 @@ import Structure from "./Structure.jsx";
 import ErrorPage from "./ErrorPage.jsx";
 import { useApi } from "../hooks/useApi.js";
 import { errorHeading, failureOf } from "../api.js";
-import { here } from "../address.js";
+import { here, replaceAddress } from "../address.js";
+import { withSource, searchWith } from "../pairSource.js";
 
-function StructurePage({ id, assembly, expanded, onFailed }) {
+function StructurePage({ id, assembly, source, expanded, onFailed }) {
   const path = "/api/entries/" + encodeURIComponent(id);
   const entry = useApi(path);
   const molecules = useApi(path + "/molecules");
-  const pairs = useApi(`${path}/pairs?assembly=${encodeURIComponent(assembly)}`);
+  const pairs = useApi(withSource(`${path}/pairs?assembly=${encodeURIComponent(assembly)}`, source));
   const help = useApi("/api/help");
+  // A replace, not a new history step: the switch is a setting of the page, and open panels stay open.
+  const onSource = (s) => replaceAddress(here().path + searchWith(here().search, { pairs: s }) + here().hash);
   const pairsData = pairs.data ?? pairs.stale;
   const error = entry.error ?? molecules.error ?? pairs.error;
   const failed = Boolean(error);
@@ -27,7 +30,7 @@ function StructurePage({ id, assembly, expanded, onFailed }) {
     const { heading, message } = failureOf(error, here().path + here().search);
     return <ErrorPage heading={heading} message={message} />;
   }
-  if (entry.data && molecules.data && pairsData) return <Structure entry={entry.data} molecules={molecules.data} pairs={pairsData} expanded={expanded} help={help.data} />;
+  if (entry.data && molecules.data && pairsData) return <Structure entry={entry.data} molecules={molecules.data} pairs={pairsData} source={source} onSource={onSource} expanded={expanded} help={help.data} />;
 
   return (
     <div className="results_area">

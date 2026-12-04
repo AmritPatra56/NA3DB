@@ -1,16 +1,17 @@
 import { useState } from "react";
 import { useApi } from "./useApi.js";
+import { withSource } from "../pairSource.js";
 import { columnKey, columnOf, pairColumns, strandsOf } from "../lbn.js";
 
 // Linked, the table's pin and its notes do not apply.
 const LINKED = { point: null, pinned: null, other: null, back: null, n: null, missing: false };
 
 // With a link, the nucleotide in focus belongs to Views and is shared with the 2D.
-export function useOneD(pdbId, pin, link) {
+export function useOneD(pdbId, source, pin, link) {
   const [strands, setStrands] = useState({ list: [], n: null });
   const [sel, setSel] = useState({ point: null, pinned: null, other: null, back: null, n: null, missing: false });
   const ask = strands.list.length ? `?strands=${encodeURIComponent(strands.list.join(","))}` : "";
-  const res = useApi(`/api/entries/${encodeURIComponent(pdbId)}/sequence_map${ask}`);
+  const res = useApi(withSource(`/api/entries/${encodeURIComponent(pdbId)}/sequence_map${ask}`, source));
   const map = res.data;
 
   // Adjusted during render when pin changes, so no effect and no extra paint.

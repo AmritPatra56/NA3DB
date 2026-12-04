@@ -11,6 +11,7 @@ export const DISPLAY_PARAMS = ["page", "sort", "view", "per_page", "match", "fie
 export const UNWRITTEN = { cite: "How to cite", help: "Help", contact: "Contact" };
 export const UNWRITTEN_MESSAGE = "This page is being written.";
 export const NONE_RECORDED = "None recorded for this entry.";
+export const NO_BASE_PAIRS = "No base pairs were found in this entry.";
 export const NO_SAME_SEQUENCE = "No other entry has a chain with exactly this sequence.";
 
 export const PHONE = "(max-width: 640px)";

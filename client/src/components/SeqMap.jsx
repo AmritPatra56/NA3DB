@@ -4,13 +4,14 @@ import SeqMapFull from "./SeqMapFull.jsx";
 import { useApi } from "../hooks/useApi.js";
 import { useNear } from "../hooks/useNear.js";
 import { strandNote, strandsAfter } from "../seqMap.js";
+import { withSource } from "../pairSource.js";
 
-function SeqMap({ pdbId, expanded, onCollapse }) {
+function SeqMap({ pdbId, source, expanded, onCollapse }) {
   const box = useRef(null);
   const near = useNear(box);
   const [strands, setStrands] = useState([]);
   const ask = strands.length ? `?strands=${encodeURIComponent(strands.join(","))}` : "";
-  const res = useApi(near ? `/api/entries/${encodeURIComponent(pdbId)}/sequence_map${ask}` : null);
+  const res = useApi(near ? withSource(`/api/entries/${encodeURIComponent(pdbId)}/sequence_map${ask}`, source) : null);
   const map = res.data ?? res.stale;
 
   if (res.error) {

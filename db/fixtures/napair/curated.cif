@@ -1,0 +1,46 @@
+# Test fixture: 5 pairs copied unchanged from ndb-bp-ext-curated.cif (Kuba, Dec 3), the nearest
+# curated pairs of the ZZP1/ZZP2 scores and of the ZZNP loader test. Loaded by db/load_test_fixtures.py.
+data_ndb-bp-ext-curated
+loop_
+_ndb_base_pair_list_curated.id
+_ndb_base_pair_list_curated.PDB_accession_code
+_ndb_base_pair_list_curated.PDB_model_num
+_ndb_base_pair_list_curated.label_asym_id_1
+_ndb_base_pair_list_curated.label_entity_id_1
+_ndb_base_pair_list_curated.label_seq_id_1
+_ndb_base_pair_list_curated.label_comp_id_1
+_ndb_base_pair_list_curated.label_alt_id_1
+_ndb_base_pair_list_curated.PDB_ins_code_1
+_ndb_base_pair_list_curated.struct_oper_id_1
+_ndb_base_pair_list_curated.label_asym_id_2
+_ndb_base_pair_list_curated.label_entity_id_2
+_ndb_base_pair_list_curated.label_seq_id_2
+_ndb_base_pair_list_curated.label_comp_id_2
+_ndb_base_pair_list_curated.label_alt_id_2
+_ndb_base_pair_list_curated.PDB_ins_code_2
+_ndb_base_pair_list_curated.struct_oper_id_2
+_ndb_base_pair_list_curated.auth_asym_id_1
+_ndb_base_pair_list_curated.auth_seq_id_1
+_ndb_base_pair_list_curated.auth_asym_id_2
+_ndb_base_pair_list_curated.auth_seq_id_2
+1dc0_B_DG_18_1_555_A_DC_7_1_555 1dc0 1 B  1  18   DG . ? 1_555 A  1  7    DC . ? 1_555 B  18   A  7
+9mtp_1A_G_2886_1_555_1A_C_2814_1_555 9mtp 1 A  1  2886 G  . ? 1_555 A  1  2814 C  . ? 1_555 1A 2886 1A 2814
+1cw0_M_DG_309_1_555_O_DT_354_1_555 1cw0 1 A  1  309  DG . ? 1_555 C  3  354  DT . ? 1_555 M  309  O  354
+1s72_0_G_2592_1_555_0_U_2586_1_555 1s72 1 A  1  2592 G  . ? 1_555 A  1  2586 U  . ? 1_555 0  2592 0  2586
+1s72_0_A_2301_1_555_0_U_2306_1_555 1s72 1 A  1  2301 A  . ? 1_555 A  1  2306 U  . ? 1_555 0  2301 0  2306
+
+loop_
+_ndb_base_pair_annotation_curated.id
+_ndb_base_pair_annotation_curated.base_pair_id
+_ndb_base_pair_annotation_curated.orientation
+_ndb_base_pair_annotation_curated.base_1_edge
+_ndb_base_pair_annotation_curated.base_2_edge
+_ndb_base_pair_annotation_curated.l-w_family_num
+_ndb_base_pair_annotation_curated.l-w_family_name
+_ndb_base_pair_annotation_curated.class
+_ndb_base_pair_annotation_curated.sub_class
+2076 1dc0_B_DG_18_1_555_A_DC_7_1_555 cis   Watson-Crick Watson-Crick 1  cWW cWW_G-C cWW_G-C_1
+2540 9mtp_1A_G_2886_1_555_1A_C_2814_1_555 cis   Watson-Crick Watson-Crick 1  cWW cWW_G-C cWW_G-C_1
+2557 1cw0_M_DG_309_1_555_O_DT_354_1_555 cis   Watson-Crick Watson-Crick 1  cWW cWW_G-U cWW_G-U_1
+3025 1s72_0_G_2592_1_555_0_U_2586_1_555 cis   Watson-Crick Watson-Crick 1  cWW cWW_G-U cWW_G-U_2
+4544 1s72_0_A_2301_1_555_0_U_2306_1_555 trans Watson-Crick Watson-Crick 2  tWW tWW_A-U tWW_A-U_1

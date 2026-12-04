@@ -5,7 +5,7 @@ import { search_entries, export_entries, export_molecules, export_ligands, expor
          count_entries, entry_citation, entry_contents, entry_base_pairs, entry_sequence_tracks,
          entry_residues, ligand_suggestions, nonstandard_suggestions, organism_suggestions, pill_counts, database_stats, browse_counts,
          same_sequence, same_sequence_count, compare_same_sequence, entry_ntc_classes, entry_assemblies,
-         entry_layouts_2d } from "./search.js";
+         entry_layouts_2d, PAIR_SOURCES, pair_source } from "./search.js";
 import { query, DatabaseUnavailable } from "./db.js";
 import { gate } from "./gate.js";
 import { client_error_line, log_budget } from "./client_error.js";
@@ -333,7 +333,18 @@ app.get("/api/entries/:id/molecules", async (req, res) => {
     res.json(molecule_groups(contents, residues));
 });
 
+// ?source=fr3d gives FR3D's pairs; none, or napair, gives NApair's (12.9). Anything else is refused,
+// so a typo never shows one tool's pairs as the other's. Sends the 400 and returns null.
+function source_asked(req, res) {
+    let asked = String(req.query.source ?? "");
+    if (asked === "" || PAIR_SOURCES.includes(asked)) return pair_source(asked);
+    res.status(400).json({ error: `source must be ${PAIR_SOURCES.join(" or ")}` });
+    return null;
+}
+
 app.get("/api/entries/:id/pairs", async (req, res) => {
+    let source = source_asked(req, res);
+    if (!source) return;
     let entry = await entry_ref(req.params.id);
 
     if (!entry) {
@@ -342,10 +353,10 @@ app.get("/api/entries/:id/pairs", async (req, res) => {
     }
 
     let [contents, residues, pairs, ntc_classes, assemblies] = await Promise.all([
-        entry_contents(entry.pdb_id), entry_residues(entry.pdb_id), entry_base_pairs(entry.pdb_id),
+        entry_contents(entry.pdb_id), entry_residues(entry.pdb_id), entry_base_pairs(entry.pdb_id, source),
         entry_ntc_classes(entry.pdb_id), entry_assemblies(entry.pdb_id)]);
     let view = arc_views(contents.entities, residues, pairs, assemblies, String(req.query.assembly ?? ""));
-    res.json(pairs_reply(pairs, view, ntc_classes));
+    res.json({ source, ...pairs_reply(pairs, view, ntc_classes) });
 });
 
 export function pairs_reply(pairs, { au, arcs, ...view }, ntc_classes) {
@@ -355,6 +366,8 @@ export function pairs_reply(pairs, { au, arcs, ...view }, ntc_classes) {
 }
 
 app.get("/api/entries/:id/base_pairs", async (req, res) => {
+    let source = source_asked(req, res);
+    if (!source) return;
     let entry = await entry_ref(req.params.id);
 
     if (!entry) {
@@ -362,35 +375,39 @@ app.get("/api/entries/:id/base_pairs", async (req, res) => {
         return;
     }
 
-    let pairs = await entry_base_pairs(entry.pdb_id);
+    let pairs = await entry_base_pairs(entry.pdb_id, source);
 
     if (req.query.format === "csv") {
-        res.attachment(`${entry.pdb_id}_base_pairs.csv`)
+        res.attachment(`${entry.pdb_id}_base_pairs${source === "fr3d" ? "_fr3d" : ""}.csv`)
            .set("Content-Type", "text/csv; charset=utf-8")
            .send(base_pairs_csv(pairs));
         return;
     }
-    res.json(base_pair_export(entry.pdb_id, pairs));
+    res.json({ source, ...base_pair_export(entry.pdb_id, pairs) });
 });
 
-async function arcs_of(id, asked) {
+async function arcs_of(id, asked, source = "napair") {
     let [contents, residues, pairs, assemblies] = await Promise.all([entry_contents(id), entry_residues(id),
-                                                                     entry_base_pairs(id), entry_assemblies(id)]);
+                                                                     entry_base_pairs(id, source), entry_assemblies(id)]);
     let view = arc_views(contents.entities, residues, pairs, assemblies, asked);
-    ARC_NUMBERS.set(id, { at: Date.now(), value: arc_summary(view.au) });
+    ARC_NUMBERS.set(`${id} ${source}`, { at: Date.now(), value: arc_summary(view.au) });
     return view;
 }
 
+// Keyed by entry and source, so one tool's numbers are never shown for the other.
+// The search cards use NApair's.
 const ARC_NUMBERS = new Map();
 const HOUR = 3600 * 1000;
 
-async function arc_numbers(id) {
-    let kept = ARC_NUMBERS.get(id);
-    if (!kept || Date.now() - kept.at > HOUR) await arcs_of(id);
-    return ARC_NUMBERS.get(id).value;
+async function arc_numbers(id, source = "napair") {
+    let kept = ARC_NUMBERS.get(`${id} ${source}`);
+    if (!kept || Date.now() - kept.at > HOUR) await arcs_of(id, "", source);
+    return ARC_NUMBERS.get(`${id} ${source}`).value;
 }
 
 app.get("/api/entries/:id/arcs", async (req, res) => {
+    let source = source_asked(req, res);
+    if (!source) return;
     let entry = await entry_ref(req.params.id);
 
     if (!entry) {
@@ -398,12 +415,14 @@ app.get("/api/entries/:id/arcs", async (req, res) => {
         return;
     }
 
-    let view = await arcs_of(entry.pdb_id, String(req.query.assembly ?? ""));
-    res.json({ pdb_id: entry.pdb_id, title: entry.title, view: view.key,
+    let view = await arcs_of(entry.pdb_id, String(req.query.assembly ?? ""), source);
+    res.json({ pdb_id: entry.pdb_id, title: entry.title, source, view: view.key,
                ...(view.arcs?.layout ?? { strands: [], pairs: [] }) });
 });
 
 app.get("/api/entries/:id/sequence_map", async (req, res) => {
+    let source = source_asked(req, res);
+    if (!source) return;
     let entry = await entry_ref(req.params.id);
 
     if (!entry) {
@@ -413,7 +432,7 @@ app.get("/api/entries/:id/sequence_map", async (req, res) => {
 
     let [contents, tracks, pairs] = await Promise.all([entry_contents(entry.pdb_id),
                                                        entry_sequence_tracks(entry.pdb_id),
-                                                       entry_base_pairs(entry.pdb_id)]);
+                                                       entry_base_pairs(entry.pdb_id, source)]);
     let wanted = String(req.query.strands ?? "").split(",").map((s) => s.trim()).filter(Boolean);
     let map = sequence_map(contents.entities, tracks, pairs, wanted);
 
@@ -427,7 +446,7 @@ app.get("/api/entries/:id/sequence_map", async (req, res) => {
            .send(sequence_map_text(entry.pdb_id, map));
         return;
     }
-    res.json({ pdb_id: entry.pdb_id, ...map });
+    res.json({ pdb_id: entry.pdb_id, source, ...map });
 });
 
 app.get("/api/entries/:id/layout_2d", async (req, res) => {
@@ -442,16 +461,20 @@ app.get("/api/entries/:id/layout_2d", async (req, res) => {
 });
 
 app.get("/api/entries/:id/same_sequence", async (req, res) => {
+    let source = source_asked(req, res);
+    if (!source) return;
     let entry = await entry_ref(req.params.id);
 
     if (!entry) {
         res.status(404).json({ error: `No entry with id ${req.params.id}` });
         return;
     }
-    res.json({ pdb_id: entry.pdb_id, groups: await same_sequence(entry.pdb_id) });
+    res.json({ pdb_id: entry.pdb_id, source, groups: await same_sequence(entry.pdb_id, source) });
 });
 
 app.get("/api/same_sequence/compare", async (req, res) => {
+    let source = source_asked(req, res);
+    if (!source) return;
     let [a, b] = [String(req.query.a ?? ""), String(req.query.b ?? "")];
 
     if (!/^[^:]+:[^:]+$/.test(a) || !/^[^:]+:[^:]+$/.test(b)) {
@@ -462,7 +485,7 @@ app.get("/api/same_sequence/compare", async (req, res) => {
         res.status(400).json({ error: "Pick two different chains" });
         return;
     }
-    let result = await compare_same_sequence(a, b);
+    let result = await compare_same_sequence(a, b, source);
     if (result === null) {
         res.status(404).json({ error: `${a} or ${b} is not a nucleic-acid chain with a plain A, C, G, T, U sequence` });
         return;
@@ -519,6 +542,7 @@ app.get("/api/export/ligands", async (req, res) => {
 });
 
 app.get("/api/export/dbn", async (req, res) => {
+    if (!source_asked(req, res)) return;
     let problem = query_problem(req.query);
 
     if (problem) {
