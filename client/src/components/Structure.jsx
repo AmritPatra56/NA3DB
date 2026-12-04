@@ -96,7 +96,7 @@ function Structure({ entry, molecules, pairs, source, onSource, expanded, help }
       body: <Molecules sectionId="ligands" pdbId={entry.pdb_id} groups={groups.ligands} /> },
     { id: "base-pairs", title: "Base pairs", group: "structure", empty: !pairs.base_pairs, none: NO_BASE_PAIRS,
       tools: pairs.base_pairs && <a className="download download_small" href={withSource(`/api/entries/${entry.pdb_id}/base_pairs?format=csv`, source)} download title="Download every pair as CSV">CSV</a>,
-      body: pairs.base_pairs && <BasePairs pdbId={entry.pdb_id} source={source} bp={pairs.base_pairs} view={pairs.arc_view}
+      body: pairs.base_pairs && <BasePairs pdbId={entry.pdb_id} source={source} bp={pairs.base_pairs} napasco={pairs.napasco} view={pairs.arc_view}
                                       expanded={expanded?.arc === pairs.arc_view.key}
                                       onExpand={() => pushMark({ arc: pairs.arc_view.key })} onCollapse={back}
                                       rowOn={link.rowOn} find={link.find} onShowPair={showPair} /> },

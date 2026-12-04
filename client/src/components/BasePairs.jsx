@@ -1,14 +1,16 @@
 import ArcPicture from "./ArcPicture.jsx";
 import OtherPairs from "./OtherPairs.jsx";
+import Napasco from "./Napasco.jsx";
 import { number, counted } from "../format.js";
 
-function BasePairs({ pdbId, source, bp, view, expanded, onExpand, onCollapse, rowOn, find, onShowPair }) {
+function BasePairs({ pdbId, source, bp, napasco, view, expanded, onExpand, onCollapse, rowOn, find, onShowPair }) {
   const extra = bp.links.slice(bp.links_shown);
   return (
     <>
       {view.arcs && <ArcPicture pdbId={pdbId} source={source} view={view} expanded={expanded} onExpand={onExpand} onCollapse={onCollapse} />}
       <div className="jump_to">
         Jump to: <a href="#bp-counts">Counts</a>
+        {napasco && <> · <a href="#bp-napasco">NAPASCO</a></>}
         {bp.families.length > 0 && <> · <a href="#bp-families">Families</a></>}
         {bp.noncanonical.length > 0 && <> · <a href="#bp-all">Other pairs</a></>}
       </div>
@@ -25,6 +27,7 @@ function BasePairs({ pdbId, source, bp, view, expanded, onExpand, onCollapse, ro
       <div className="pair_legend">
         {bp.bar.map((b) => <span key={b.kind}><i className={`pair_${b.kind}`}></i>{b.label} {number(b.n)}</span>)}
       </div>
+      {napasco && <Napasco napasco={napasco} />}
       {bp.families.length > 0 && (
         <>
           <div id="bp-families" className="pair_caption">Others, by Leontis–Westhof family</div>
