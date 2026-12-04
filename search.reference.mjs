@@ -2,7 +2,7 @@
 
 import entries from "./entries.json" with { type: "json" };
 
-const TEXT = ["entry_id", "author_name", "confal_min", "confal_max", "assigned_ntc",
+const TEXT = ["entry_id", "author_name", "confal_min", "confal_max", "napasco_min", "napasco_max", "assigned_ntc",
               "entity_name", "source_organism", "nonstandard_residue"];
 const PILL = ["experimental_method", "polymer_type", "monomer_flag"];
 
@@ -57,6 +57,12 @@ function matches(entry, f) {
         if (entry.confal_score === null) return false;
         if (f.confal_min !== "" && entry.confal_score < Number(f.confal_min)) return false;
         if (f.confal_max !== "" && entry.confal_score > Number(f.confal_max)) return false;
+    }
+    if (f.napasco_min !== "" || f.napasco_max !== "") {
+        let score = entry.napasco_score ?? null;
+        if (score === null) return false;
+        if (f.napasco_min !== "" && score < Number(f.napasco_min)) return false;
+        if (f.napasco_max !== "" && score > Number(f.napasco_max)) return false;
     }
     return true;
 }

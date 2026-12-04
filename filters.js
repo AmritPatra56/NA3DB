@@ -329,6 +329,23 @@ export const FILTERS = [
                             WHERE o.entry_id = e.id AND o.confal_score <= ?)`
     },
 
+    // NApair's score; entries with no NApair pairs have none and never match (12.11).
+    {
+        key: "napasco_min", label: "NAPASCO score", group: "3D Features", kind: "range",
+        answered_by: "napasco_score",
+        placeholder: "min", pair_with: "napasco_max",
+        where: `AND EXISTS (SELECT 1 FROM ndb_base_pair_overall o
+                            WHERE o.entry_id = e.id AND o.napasco_global >= ?)`
+    },
+
+    {
+        key: "napasco_max", label: "NAPASCO score", group: "3D Features", kind: "range",
+        answered_by: "napasco_score",
+        placeholder: "max",
+        where: `AND EXISTS (SELECT 1 FROM ndb_base_pair_overall o
+                            WHERE o.entry_id = e.id AND o.napasco_global <= ?)`
+    },
+
     {
         key: "assigned_ntc", label: "Assigned NtC", group: "3D Features", kind: "text",
         answered_by: "assigned_ntc",
@@ -561,6 +578,16 @@ export const SORTS = [
         join: "LEFT JOIN ndb_struct_ntc_overall ntc ON ntc.entry_id = e.id",
         sql: "ntc.confal_score ASC NULLS LAST"
     },
+    {
+        key: "napasco_desc", label: "NAPASCO score, highest first",
+        join: "LEFT JOIN ndb_base_pair_overall bpo ON bpo.entry_id = e.id",
+        sql: "bpo.napasco_global DESC NULLS LAST"
+    },
+    {
+        key: "napasco_asc", label: "NAPASCO score, lowest first",
+        join: "LEFT JOIN ndb_base_pair_overall bpo ON bpo.entry_id = e.id",
+        sql: "bpo.napasco_global ASC NULLS LAST"
+    },
 
     {
         key: "id_asc", label: "Entry ID, A to Z",
@@ -736,6 +763,12 @@ export const COLUMNS = [
     {
         key: "confal_score", label: "Overall confal score", group: "3D Features",
         scope: "entry", select: `ntc.confal_score`, show: ["page", "card"]
+    },
+
+    // The structure page shows it in Base pairs, with the counts (12.10), so card only here.
+    {
+        key: "napasco_score", label: "NAPASCO score", group: "3D Features",
+        scope: "entry", select: `bpo.napasco_global`, decimals: 2, show: ["card"]
     },
 
     {
@@ -971,7 +1004,7 @@ export const REPORT_TABLES = [
                                     "year", "doi", "pubmed"] },
             { name: "Contents", keys: ["polymer_type", "chain_count", "nucleotide_count",
                                        "monomer_flag"] },
-            { name: "3D features", keys: ["confal_score", "confal_percentile", "ntc_classes"] }
+            { name: "3D features", keys: ["confal_score", "confal_percentile", "ntc_classes", "napasco_score"] }
         ],
         labels: { author: "First author", confal_score: "Confal score",
                   ntc_classes: "NtC classes", polymer_type: "Polymer types" },

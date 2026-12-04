@@ -205,6 +205,8 @@ const bad_queries = [
     [{ confal_min: "x" },                  /confal_min must be a number/],
     [{ confal_max: "y" },                  /confal_max must be a number/],
     [{ confal_min: "9", confal_max: "2" }, /cannot be higher/],
+    [{ napasco_min: "x" },                 /napasco_min must be a number/],
+    [{ napasco_min: "90", napasco_max: "10" }, /cannot be higher/],
     [{ resolution_min: "2.0A" },             /resolution_min must be a number/],
     [{ resolution_max: "Infinity" },         /resolution_max must be a number/],
     [{ resolution_min: "3", resolution_max: "2" }, /resolution_min cannot be higher than resolution_max/],
@@ -291,6 +293,8 @@ const pill_answers = [
     [{ monomer_flag: "Non-Standard" },                            33],
     [{ confal_min: "0" },                                          0],
     [{ confal_max: "100" },                                        0],
+    [{ napasco_min: "0" },                                         0],
+    [{ napasco_max: "100" },                                       0],
     [{ entry_id: "tna", monomer_flag: "Non-Standard" },            2]
 ];
 
@@ -406,6 +410,7 @@ test("a filter in use names the column that explains the match", () => {
     assert.deepEqual(columns_answering({ assigned_ntc: "AA00" }), ["assigned_ntc"]);
     assert.deepEqual(columns_answering({ confal_min: "60" }), ["confal_score"]);
     assert.deepEqual(columns_answering({ confal_max: "90" }), ["confal_score"]);
+    assert.deepEqual(columns_answering({ napasco_min: "20" }), ["napasco_score"]);
     assert.deepEqual(columns_answering({ monomer_flag: "Standard" }), ["monomer_flag"]);
 
     assert.deepEqual(columns_answering({ confal_min: "60", confal_max: "90" }),
