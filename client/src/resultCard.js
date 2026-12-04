@@ -20,13 +20,14 @@ export const methodLabel = (method) => METHOD_LABELS[method] || method;
 export const resolutionText = (r) => (r == null ? null : Number(r).toFixed(2) + " Å");
 export const yearOf = (date) => (date ? String(date).slice(0, 4) : "");
 
-const CARD_HEAD = new Set(["title", "method", "deposition_date", "resolution", "polymer_type", "confal_score"]);
+const CARD_HEAD = new Set(["title", "method", "deposition_date", "resolution", "polymer_type", "confal_score", "napasco_score"]);
 
 export function cardParts(entry) {
   const a = entry.arcs;
   const field = (key) => entry.card.find((row) => row.key === key)?.value ?? "";
   // Up front on every card so a confal sort can be read at a glance (10.15); the server sends it formatted.
   const confal = field("confal_score");
+  const napasco = field("napasco_score");
   const method = methodLabel(entry.method);
   const resolution = resolutionText(entry.resolution);
   const year = yearOf(entry.deposition_date);
@@ -39,6 +40,7 @@ export function cardParts(entry) {
     ["Modified", a ? number(a.modified) : null],
     ["Strands", a ? number(a.strands) : null],
     ["Confal score", confal || null],
+    ["NAPASCO score", napasco || null],
   ].filter(([, value]) => value);
 
   const authors = field("all_authors").split(/,\s*(?=[^,]+,)/);
@@ -51,7 +53,8 @@ export function cardParts(entry) {
   return {
     when: [[method, resolution].filter(Boolean).join(" "), year].filter(Boolean).join(" · "),
     facts,
-    nums: [...nums.map(([label, n]) => [label, number(n)]), ...(confal ? [["confal", confal]] : [])],
+    nums: [...nums.map(([label, n]) => [label, number(n)]), ...(confal ? [["confal", confal]] : []),
+           ...(napasco ? [["napasco", napasco]] : [])],
     brief,
     residues,
     ligandChip: ligands ? `+${ligands} ligand${ligands === 1 ? "" : "s"}` : "",

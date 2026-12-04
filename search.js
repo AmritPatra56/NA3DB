@@ -636,6 +636,7 @@ export const ENTRY_JOINS = `
     LEFT JOIN pdbx_database_status ds ON ds.entry_id  = e.id
 
     LEFT JOIN ndb_struct_ntc_overall ntc ON ntc.entry_id = e.id
+    LEFT JOIN ndb_base_pair_overall bpo  ON bpo.entry_id = e.id
 `;
 
 export async function find_entry(id) {

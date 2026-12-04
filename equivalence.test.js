@@ -26,7 +26,9 @@ const VALUES = {
     experimental_method: ["SOLUTION NMR", "X-RAY DIFFRACTION", "SOLUTION NMR,ELECTRON MICROSCOPY"],
     monomer_flag:        ["Standard", "Non-Standard", "Standard,Non-Standard"],
     confal_min:          ["0"],
-    confal_max:          ["100"]
+    confal_max:          ["100"],
+    napasco_min:         ["0"],
+    napasco_max:         ["100"]
 };
 
 test("no filters at all returns every entry", async () => {

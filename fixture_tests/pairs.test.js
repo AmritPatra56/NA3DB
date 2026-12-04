@@ -87,3 +87,14 @@ test("NAPASCO comes with NApair's pairs only: totals as NApair counts them, ever
     assert.equal((await get("/api/entries/ZZP3/pairs")).napasco, null, "no NApair pairs, no score");
     assert.equal((await get("/api/entries/ZZP1/pairs?source=fr3d")).napasco, null, "FR3D pairs are not scored");
 });
+
+test("the NAPASCO filter and sorts use NApair's score, and entries without one come last both ways", async () => {
+    let ids = async (q) => (await get(`/api/entries?per_page=200&${q}`)).results.map((r) => r.pdb_id)
+        .filter((id) => id.startsWith("ZZP"));
+    assert.deepEqual(await ids("napasco_min=50"), ["ZZP2"]);
+    assert.deepEqual(await ids("napasco_min=40&napasco_max=50"), ["ZZP1"]);
+    assert.deepEqual(await ids("sort=napasco_desc"), ["ZZP2", "ZZP1", "ZZP3"]);
+    assert.deepEqual(await ids("sort=napasco_asc"), ["ZZP1", "ZZP2", "ZZP3"]);
+    let card = (await get("/api/entries?entry_id=ZZP1")).results.find((r) => r.pdb_id === "ZZP1")?.card;
+    assert.equal(card?.find((c) => c.key === "napasco_score")?.value, "46.76");
+});
