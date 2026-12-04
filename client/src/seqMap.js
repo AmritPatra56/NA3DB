@@ -1,3 +1,4 @@
+import { withSource } from "./pairSource.js";
 import { NTC_CLASS_COLOURS, NTC_CLASS_NAMES, ntc_classes, ntc_fill } from "../../public/cana.js";
 
 export const W = 14;                 // one column, as the section draws it
@@ -14,7 +15,7 @@ export const familyWords = (f) => `${f[0] === "c" ? "cis" : "trans"} ${EDGE[f[1]
 export const rowY = (k) => Y_ROWS + k * ROW + ROW / 2;
 
 export const fileUrl = (map) =>
-  `/api/entries/${encodeURIComponent(map.pdb_id)}/sequence_map?strands=${encodeURIComponent(map.shown.join(","))}&format=text`;
+  withSource(`/api/entries/${encodeURIComponent(map.pdb_id)}/sequence_map?strands=${encodeURIComponent(map.shown.join(","))}&format=text`, map.source);
 
 export const strandNote = (map, s) => `${s.length} nt` + (s.partners.length
   ? ` · pairs with ${s.partners.map((k) => map.strands.find((t) => t.key === k)?.name ?? k).join(", ")}` : " · no pairs");

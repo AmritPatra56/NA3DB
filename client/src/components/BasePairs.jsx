@@ -2,11 +2,11 @@ import ArcPicture from "./ArcPicture.jsx";
 import OtherPairs from "./OtherPairs.jsx";
 import { number, counted } from "../format.js";
 
-function BasePairs({ pdbId, bp, view, expanded, onExpand, onCollapse, rowOn, find, onShowPair }) {
+function BasePairs({ pdbId, source, bp, view, expanded, onExpand, onCollapse, rowOn, find, onShowPair }) {
   const extra = bp.links.slice(bp.links_shown);
   return (
     <>
-      {view.arcs && <ArcPicture pdbId={pdbId} view={view} expanded={expanded} onExpand={onExpand} onCollapse={onCollapse} />}
+      {view.arcs && <ArcPicture pdbId={pdbId} source={source} view={view} expanded={expanded} onExpand={onExpand} onCollapse={onCollapse} />}
       <div className="jump_to">
         Jump to: <a href="#bp-counts">Counts</a>
         {bp.families.length > 0 && <> · <a href="#bp-families">Families</a></>}

@@ -9,7 +9,9 @@ import NtcFamilies from "./NtcFamilies.jsx";
 import MapGuide from "./MapGuide.jsx";
 import SeqMap from "./SeqMap.jsx";
 import SameSeq from "./SameSeq.jsx";
-import { NO_SAME_SEQUENCE } from "../constants.js";
+import { NO_SAME_SEQUENCE, NO_BASE_PAIRS } from "../constants.js";
+import PairSwitch from "./PairSwitch.jsx";
+import { withSource } from "../pairSource.js";
 import Citation from "./Citation.jsx";
 import Links from "./Links.jsx";
 import EntryFasta from "./EntryFasta.jsx";
@@ -30,7 +32,7 @@ import { useViewsShare } from "../hooks/useViewsShare.js";
 import { pushMark, back, backTo } from "../address.js";
 import { shareStyle, SHARE } from "../viewsShare.js";
 
-function Structure({ entry, molecules, pairs, expanded, help }) {
+function Structure({ entry, molecules, pairs, source, onSource, expanded, help }) {
   const [navFolded, toggleNav] = useRemembered("section_nav", "folded", "open");
   const body = useRef(null);
   const views = useViewsShare(body);
@@ -77,7 +79,7 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
           )}
         </>
       ),
-      body: nucleicChains > 0 && <Views pdbId={entry.pdb_id} viewer={entry.viewer} choice={choice} pin={link.pin}
+      body: nucleicChains > 0 && <Views pdbId={entry.pdb_id} source={source} viewer={entry.viewer} choice={choice} pin={link.pin}
                                          full={full} onFull={() => pushMark({ views: "full" })} onLeave={back}
                                          tableRows={rowsByPair(pairs.base_pairs?.noncanonical ?? [])} onFindRow={link.onFindRow} /> },
     { id: "overview", title: "Overview", group: "overview",
@@ -92,9 +94,9 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
       body: <Molecules sectionId="modified-nucleotides" pdbId={entry.pdb_id} groups={groups["modified-nucleotides"]} /> },
     { id: "ligands", title: "Ligands", group: "composition", empty: rowCount(groups.ligands) === 0,
       body: <Molecules sectionId="ligands" pdbId={entry.pdb_id} groups={groups.ligands} /> },
-    { id: "base-pairs", title: "Base pairs", group: "structure", empty: !pairs.base_pairs,
-      tools: pairs.base_pairs && <a className="download download_small" href={`/api/entries/${entry.pdb_id}/base_pairs?format=csv`} download title="Download every pair as CSV">CSV</a>,
-      body: pairs.base_pairs && <BasePairs pdbId={entry.pdb_id} bp={pairs.base_pairs} view={pairs.arc_view}
+    { id: "base-pairs", title: "Base pairs", group: "structure", empty: !pairs.base_pairs, none: NO_BASE_PAIRS,
+      tools: pairs.base_pairs && <a className="download download_small" href={withSource(`/api/entries/${entry.pdb_id}/base_pairs?format=csv`, source)} download title="Download every pair as CSV">CSV</a>,
+      body: pairs.base_pairs && <BasePairs pdbId={entry.pdb_id} source={source} bp={pairs.base_pairs} view={pairs.arc_view}
                                       expanded={expanded?.arc === pairs.arc_view.key}
                                       onExpand={() => pushMark({ arc: pairs.arc_view.key })} onCollapse={back}
                                       rowOn={link.rowOn} find={link.find} onShowPair={showPair} /> },
@@ -106,23 +108,24 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
         <button type="button" className="download download_small band_full" aria-haspopup="dialog"
                 title="The whole window, with a list of every strand" onClick={openMap}>Full screen</button>
       ),
-      body: nucleicChains > 0 && <><MapGuide /><SeqMap pdbId={entry.pdb_id} expanded={expanded?.seqmap === true}
+      body: nucleicChains > 0 && <><MapGuide /><SeqMap pdbId={entry.pdb_id} source={source} expanded={expanded?.seqmap === true}
                                                         onCollapse={back} /></> },
     { id: "same-sequence", title: "Same sequence", group: "structure", empty: !entry.same_entries, none: NO_SAME_SEQUENCE,
-      body: entry.same_entries > 0 && <SameSeq pdbId={entry.pdb_id} expanded={expanded?.sameseq}
+      body: entry.same_entries > 0 && <SameSeq pdbId={entry.pdb_id} source={source} expanded={expanded?.sameseq}
                                                onExpand={(ref) => pushMark({ sameseq: ref })} onCollapse={back} /> },
     // Kept as "citations" so old #citations links still work.
     { id: "citations", title: "Citation", group: "references", empty: !entry.citation,
       body: entry.citation && <Citation pdbId={entry.pdb_id} c={entry.citation} text={entry.cite_text}
                                         unpublished={entry.cite_unpublished} authors={entry.cite_authors} /> },
     { id: "links", title: "Links and downloads", group: "references",
-      body: <Links pdbId={entry.pdb_id} fasta={molecules.fasta.all} pairs={Boolean(pairs.base_pairs)} /> },
+      body: <Links pdbId={entry.pdb_id} source={source} fasta={molecules.fasta.all} pairs={Boolean(pairs.base_pairs)} /> },
   ];
 
   return (
     <div className="results_area">
       <div className="results_area_header">
         <h1>{entry.pdb_id}</h1>
+        <PairSwitch source={source} onSource={onSource} />
       </div>
       <div className="results_area_body">
         <div className={`structure_page${navFolded ? " nav_folded" : ""}${full ? " views_full_page" : ""}${views.edge.dragging ? " views_dragging" : ""}`}>

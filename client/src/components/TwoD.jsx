@@ -7,8 +7,8 @@ import { focusIn } from "../twoD.js";
 import TwoDPairs from "./TwoDPairs.jsx";
 import TwoDDrawing from "./TwoDDrawing.jsx";
 
-function TwoD({ pdbId, active, link }) {
-  const two = useTwoD(pdbId, active);
+function TwoD({ pdbId, source, active, link }) {
+  const two = useTwoD(pdbId, source, active);
   const svg = useRef(null);
   const d = two.drawing;
   const zoom = usePanZoom(svg, d && `${pdbId}:${two.chain}`, two.full, d?.step);

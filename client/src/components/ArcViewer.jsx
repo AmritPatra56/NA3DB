@@ -4,12 +4,13 @@ import ArcInfo from "./ArcInfo.jsx";
 import ArcSummary from "./ArcSummary.jsx";
 import ArcSide from "./ArcSide.jsx";
 import { useApi } from "../hooks/useApi.js";
+import { withSource } from "../pairSource.js";
 import { useSize } from "../hooks/useSize.js";
 import { useArcView } from "../hooks/useArcView.js";
 import { scrollBehavior } from "../motion.js";
 
-function ArcViewer({ pdbId, view, onCollapse }) {
-  const arcs = useApi(`/api/entries/${encodeURIComponent(pdbId)}/arcs?assembly=${encodeURIComponent(view)}`);
+function ArcViewer({ pdbId, source, view, onCollapse }) {
+  const arcs = useApi(withSource(`/api/entries/${encodeURIComponent(pdbId)}/arcs?assembly=${encodeURIComponent(view)}`, source));
   const d = arcs.data;
   const box = useRef(null);
   const svgRef = useRef(null);

@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import { useApi } from "./useApi.js";
+import { withSource } from "../pairSource.js";
 import { drawing, fullBox, pairGroups, readHidden, toggleHidden } from "../twoD.js";
 import { recall, remember } from "../remember.js";
 import { TWO_D_HIDDEN } from "../constants.js";
 
 // Loads nothing until the 2D tile is first opened.
-export function useTwoD(pdbId, active) {
+export function useTwoD(pdbId, source, active) {
   const [opened, setOpened] = useState(active);
   const [picked, setPicked] = useState(null);
   const [hidden, setHidden] = useState(() => readHidden(recall(TWO_D_HIDDEN)));
@@ -17,7 +18,7 @@ export function useTwoD(pdbId, active) {
   const keys = chains ? Object.keys(chains) : [];
   const chain = keys.includes(picked) ? picked : keys[0] ?? null;
 
-  const mapRes = useApi(chain ? `/api/entries/${id}/sequence_map?strands=${encodeURIComponent(chain)}` : null);
+  const mapRes = useApi(chain ? withSource(`/api/entries/${id}/sequence_map?strands=${encodeURIComponent(chain)}`, source) : null);
   const map = mapRes.data;
   const layout = chain ? chains[chain] : null;
 

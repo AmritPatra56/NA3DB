@@ -1,0 +1,22 @@
+# Test fixture (made up), NApair rows for ZZP3: NApair found no pairs and listed no model,
+# like 470D. Only provenance and an overall row of zeros. Loaded by db/load_test_fixtures.py.
+
+loop_
+_ndb_base_pair_provenance.entry_id
+_ndb_base_pair_provenance.software_id
+_ndb_base_pair_provenance.software_name
+_ndb_base_pair_provenance.software_version
+_ndb_base_pair_provenance.software_url
+_ndb_base_pair_provenance.bp_params_version
+_ndb_base_pair_provenance.details
+ZZP3 1 NAPAIR 1.0 ? 1.0 'Base pair assignment using geometric parameters'
+
+loop_
+_ndb_base_pair_overall.entry_id
+_ndb_base_pair_overall.NAPASCO_global
+_ndb_base_pair_overall.number_of_basepairs
+_ndb_base_pair_overall.number_of_preferred
+_ndb_base_pair_overall.number_of_of_concern
+_ndb_base_pair_overall.number_of_not_applicable
+_ndb_base_pair_overall.number_of_unpaired
+ZZP3 ? 0 ? ? ? 0
