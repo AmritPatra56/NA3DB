@@ -1,6 +1,8 @@
 # NA3DB copy of R2DT 2.3 (pr-219) utils/cif_basepairs.py, Apache License 2.0,
-# https://github.com/r2dt-bio/R2DT. Only _crossing_levels is changed (FR3D's
-# shortest-first nesting). Mounted over the original by make_layouts_2d.py.
+# https://github.com/r2dt-bio/R2DT. Two NA3DB changes: _crossing_levels (shortest
+# first nesting), and the pairs are NApair's, read from the file NA3DB_PAIRS names
+# (make_layouts_2d.py writes it from the database), not the CIF's own pair loops.
+# Mounted over the original by make_layouts_2d.py.
 """Read base pairs straight from an mmCIF's own DNATCO/NDB annotation
 (``_ndb_base_pair_list`` + ``_ndb_base_pair_annotation``) and write them in the
 FR3D ``_basepair.txt`` format the rest of the pipeline already consumes -- so no
@@ -14,6 +16,7 @@ level for each cWW pair from the same nesting logic the script's notation uses,
 and emits the tab-delimited file keyed by FR3D-style unit ids.
 """
 
+import os
 import sys
 from pathlib import Path
 from typing import Dict, FrozenSet, List, Optional, Tuple
@@ -138,6 +141,29 @@ def _crossing_levels(
     return dict(zip(keys, crossing))
 
 
+def _flip(lw: Optional[str]) -> Optional[str]:
+    """The same family seen from the other base: cWH becomes cHW."""
+    return lw[0] + lw[2] + lw[1] if lw and len(lw) == 3 else lw
+
+
+def napair_pairs(chain: str) -> List[Tuple[Residue, Residue, str]]:
+    """NA3DB change: the chain's pairs as NApair annotates them, from the
+    NA3DB_PAIRS file (one ``auth_seq_id_1<TAB>auth_seq_id_2<TAB>family`` line per
+    pair, in the asymmetric unit). Same shape and order as lbn.read_pairs. With no
+    file this stops: the CIF's own loops are not NApair's pairs."""
+    path = os.environ.get("NA3DB_PAIRS")
+    if not path:
+        raise RuntimeError("NA3DB_PAIRS is not set: run R2DT through db/make_layouts_2d.py")
+    seen: Dict[FrozenSet, Tuple[Residue, Residue, str]] = {}
+    for line in Path(path).read_text().splitlines():
+        a, b, lw = line.split("\t")
+        res_a, res_b = (chain, common.IDENTITY, int(a)), (chain, common.IDENTITY, int(b))
+        if res_a > res_b:
+            res_a, res_b, lw = res_b, res_a, _flip(lw)
+        seen[frozenset((res_a, res_b))] = (res_a, res_b, lw)
+    return sorted(seen.values())
+
+
 def write_basepair_txt(
     cif_path,
     output_txt_path,
@@ -161,15 +187,8 @@ def write_basepair_txt(
     letter_of = dict(residues)
     prefix = _data_block_id(cif) or cif.stem
 
-    # Keep only intra-chain pairs in the asymmetric unit (identity operator).
-    pairs = [
-        (res_a, res_b, _normalize_lw(lw))
-        for res_a, res_b, lw in lbn.read_pairs(cif, {chain})
-        if res_a[0] == chain
-        and res_b[0] == chain
-        and res_a[1] == common.IDENTITY
-        and res_b[1] == common.IDENTITY
-    ]
+    # NApair's intra-chain pairs in the asymmetric unit, already filtered by make_layouts_2d.py.
+    pairs = [(res_a, res_b, _normalize_lw(lw)) for res_a, res_b, lw in napair_pairs(chain)]
 
     cww_pairs = [(a, b, lw) for a, b, lw in pairs if lw == "cWW"]
     levels = _crossing_levels(cww_pairs, residues, chain)

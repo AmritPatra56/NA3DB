@@ -1,6 +1,6 @@
 import unittest
 
-from make_layouts_2d import place
+from make_layouts_2d import place, pairs_tsv
 
 # (label_seq_id, mon_id, auth number, modelled)
 def chain(codes, missing=(), zero=False):
@@ -25,6 +25,11 @@ class Place(unittest.TestCase):
 
     def test_dna_letters_in_a_hybrid(self):
         self.assertEqual(place("GTU", chain(["DG", "DT", "U"])), [1, 2, 3])
+
+class PairsFile(unittest.TestCase):
+    def test_one_line_per_pair(self):
+        self.assertEqual(pairs_tsv([("902", "972", "cWW"), ("903", "905", "tHS")]), "902\t972\tcWW\n903\t905\ttHS\n")
+        self.assertEqual(pairs_tsv([]), "")
 
 
 if __name__ == "__main__":
