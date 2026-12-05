@@ -1,13 +1,15 @@
 """Makes the 2D layouts: R2DT draws each RNA chain, we keep where each residue sits.
 
-R2DT reads the base pairs from the DNATCO file itself (--basepairs cif), so the
-drawing uses the same pairs as our 1D. Which pairs are drawn nested and which as
-pseudoknots follows FR3D's rule, as R2DT does with --basepairs fr3d: our copy of
-R2DT's cif_basepairs.py (db/r2dt/) is mounted over the original. One JSON file per chain goes to --out;
-a chain already there is skipped, so a stopped run can be started again.
+R2DT draws NApair's base pairs (12.14): for each chain we write its pairs from the
+database (first model, first annotation, as the site shows them) to a small file,
+and our copy of R2DT's cif_basepairs.py (db/r2dt/), mounted over the original,
+reads that file instead of the pair loops in the DNATCO file. Which pairs are drawn
+nested and which as pseudoknots: shortest canonical pairs first (see _fr3d_crossing).
+One JSON file per chain goes to --out; a chain already there is skipped, so a
+stopped run can be started again. Load them with load_layouts_2d.py --replace.
 
     python3 db/make_layouts_2d.py --env-file ../interface/.env \
-        --cifs ~/Documents/1500_database/dnatco_extended_1500 --out ~/Documents/1500_database/layouts_2d
+        --cifs ~/Documents/1500_database/dnatco_extended_1500 --out ~/Documents/1500_database/layouts_2d_napair
 """
 import argparse, glob, json, os, shutil, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
@@ -19,18 +21,37 @@ sys.path.insert(0, os.path.dirname(__file__))
 from load_cif import load_env_file, external_uri
 
 IMAGE = "docker.io/rnacentral/r2dt@sha256:7636567d28156624629a7a93fc88d2a8de7f895630ab932fae4c321b0aa92a1a"
-R2DT = "R2DT 2.3, pr-219, FR3D nesting"
+R2DT = "R2DT 2.3, pr-219, NApair pairs"
 PATCH = Path(__file__).resolve().parent / "r2dt" / "cif_basepairs.py"
 
-# RNA and hybrid chains with base pairs inside the chain; R2DT draws nothing for the rest.
+# NApair's pairs inside one chain, in the asymmetric unit, from the entry's first model;
+# each pair with its first annotation's family (as the site shows it, 12.9).
+INSIDE = """
+SELECT entry_id, asym_id, id, auth_seq_id_1, auth_seq_id_2
+  FROM (SELECT l.entry_id, l.label_asym_id_1 AS asym_id, l.id, l.auth_seq_id_1, l.auth_seq_id_2,
+               COALESCE(l.pdb_model_num, 1) AS model,
+               min(COALESCE(l.pdb_model_num, 1)) OVER (PARTITION BY l.entry_id) AS first_model,
+               l.label_asym_id_1 = l.label_asym_id_2
+                 AND COALESCE(l.struct_oper_id_1, '1') = '1' AND COALESCE(l.struct_oper_id_2, '1') = '1' AS inside
+          FROM ndb_base_pair_list l {where}) p
+ WHERE model = first_model AND inside"""
+
+# RNA and hybrid chains with such pairs; R2DT draws nothing for the rest.
 CHAINS = """
+WITH inside AS (SELECT DISTINCT entry_id, asym_id FROM (""" + INSIDE.format(where="") + """) i)
 SELECT s.entry_id, s.asym_id, min(s.pdb_strand_id)
   FROM pdbx_poly_seq_scheme s
+  JOIN inside USING (entry_id, asym_id)
   JOIN entity_poly ep ON ep.entry_id = s.entry_id AND ep.entity_id = s.entity_id
  WHERE ep.type IN ('polyribonucleotide', 'polydeoxyribonucleotide/polyribonucleotide hybrid')
-   AND EXISTS (SELECT 1 FROM fr3d_base_pair_list b
-                WHERE b.entry_id = s.entry_id AND b.asym_id_1 = s.asym_id AND b.asym_id_2 = s.asym_id)
  GROUP BY 1, 2 ORDER BY 1, 2"""
+
+PAIRS = """
+SELECT i.auth_seq_id_1, i.auth_seq_id_2,
+       (SELECT a.lw_family_name FROM ndb_base_pair_annotation a
+         WHERE (a.entry_id, a.base_pair_id) = (i.entry_id, i.id) ORDER BY a.id LIMIT 1)
+  FROM (""" + INSIDE.format(where="WHERE l.entry_id = %(e)s") + """) i
+ WHERE i.asym_id = %(c)s ORDER BY i.id"""
 
 # The same "modelled" rule as the 1D (search.js).
 RESIDUES = """
@@ -91,16 +112,24 @@ def layout(entry: str, chain: str, residues: list, folder: Path):
     }, None
 
 
-def r2dt(cif: Path, auth: str, folder: Path, free: bool):
+def pairs_tsv(rows) -> str:
+    """The NA3DB_PAIRS file our cif_basepairs.py reads: author numbers and family per pair."""
+    return "".join(f"{a}\t{b}\t{lw}\n" for a, b, lw in rows)
+
+
+def r2dt(cif: Path, auth: str, folder: Path, free: bool, pairs: Path):
     cmd = ["podman", "run", "--rm", "-v", f"{cif.parent}:/input:ro", "-v", f"{folder}:/output:rw",
-           "-v", f"{PATCH}:/rna/r2dt/utils/cif_basepairs.py:ro", IMAGE, "r2dt.py", "pdb", f"/input/{cif.name}", "/output", "--basepairs", "cif", "--chain", auth]
+           "-v", f"{PATCH}:/rna/r2dt/utils/cif_basepairs.py:ro",
+           "-v", f"{pairs}:/na3db_pairs.tsv:ro", "-e", "NA3DB_PAIRS=/na3db_pairs.tsv", IMAGE, "r2dt.py", "pdb", f"/input/{cif.name}", "/output", "--basepairs", "cif", "--chain", auth]
     if free: cmd += ["--mode", "templatefree"]
     return subprocess.run(cmd, capture_output=True, text=True, timeout=3600)
 
 
 def one(job, args):
-    entry, chain, auth, residues = job
+    entry, chain, auth, residues, pairs = job
     out = Path(args.out) / f"{entry}_{chain}.json"
+    pairs_file = Path(args.work) / f"{entry}_{chain}.pairs.tsv"
+    pairs_file.write_text(pairs_tsv(pairs))
     cif = Path(args.cifs) / f"{entry.lower()}.cif"
     t0 = time.time()
     why = "no CIF file" if not cif.exists() else None
@@ -108,7 +137,7 @@ def one(job, args):
         if why == "no CIF file": break
         with tempfile.TemporaryDirectory(dir=args.work) as tmp:
             try:
-                run = r2dt(cif, auth, Path(tmp), free)
+                run = r2dt(cif, auth, Path(tmp), free, pairs_file)
                 kept, why = layout(entry, chain, residues, Path(tmp))
                 if run.returncode and not kept:
                     why = "R2DT failed: " + (run.stderr.strip().splitlines() or ["?"])[-1][:120]
@@ -140,7 +169,7 @@ def main():
             want = set(args.only.split(","))
             chains = [c for c in chains if f"{c[0]}_{c[1]}" in want]
         done = {f.stem for f in Path(args.out).glob("*.json")}
-        jobs = [(e, c, a, conn.execute(RESIDUES, (e, c)).fetchall())
+        jobs = [(e, c, a, conn.execute(RESIDUES, (e, c)).fetchall(), conn.execute(PAIRS, {"e": e, "c": c}).fetchall())
                 for e, c, a in chains if f"{e}_{c}" not in done]
     print(f"{len(chains)} chains, {len(chains) - len(jobs)} already made, {len(jobs)} to go", flush=True)
 
