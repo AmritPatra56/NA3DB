@@ -3,6 +3,7 @@ import LbnInfo from "./LbnInfo.jsx";
 import BandKey from "./BandKey.jsx";
 import { KEYS_TIP, LABEL, bandRuns, columnKeys, columnWords, goneRuns, lbnLines, litColumns, pinKey, scrollFor, stepColumn } from "../lbn.js";
 import { bandColour } from "../napasco.js";
+import { isStepPick, stepColumns } from "../steps.js";
 import { SIDE } from "../reading.js";
 import { useMedia } from "../hooks/useMedia.js";
 import { useOneD } from "../hooks/useOneD.js";
@@ -67,8 +68,11 @@ function OneD({ pdbId, colourBy, glow, pin, kept: pageKept, link, tableRows, onF
   const lines = lbnLines(map).map((l) => l.slice(LABEL));
   const banded = colourBy === "napasco" && map.rows.some((r) => r.bands);
   // A count picked in Base pairs: its nucleotides get a band, the brackets of other pairs fade (13.1).
+  // An NtC or shape picked in Conformation: the ends of its steps (13.6).
+  const stepPick = isStepPick(glow?.steps) ? glow.steps : null;
   const keys = glow ? columnKeys(map) : null;
-  const glowCols = keys ? keys.flatMap((k, i) => (k && glow.ends.has(k) ? [i] : [])) : [];
+  const glowCols = stepPick ? [...stepColumns(map, stepPick)]
+    : keys ? keys.flatMap((k, i) => (k && glow.ends.has(k) ? [i] : [])) : [];
   const glowing = glowCols.length > 0;
   // measure() reads the first text node up to the sequence, so the names and sequence stay one plain string.
   const text = banded || glowing

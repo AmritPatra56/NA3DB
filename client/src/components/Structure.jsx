@@ -30,6 +30,7 @@ import { useLitGroup } from "../hooks/useLitGroup.js";
 import { useKept } from "../hooks/useKept.js";
 import { groupMembers, groupLine, litOf } from "../pairGroup.js";
 import { rowsByPair } from "../lbn.js";
+import { isStepPick, stepTitle } from "../steps.js";
 import { useViewsShare } from "../hooks/useViewsShare.js";
 import { pushMark, back, backTo } from "../address.js";
 import { shareStyle, SHARE } from "../viewsShare.js";
@@ -52,9 +53,15 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
   // A count picked in Base pairs lights its pairs or bases up in the 1D and 2D (13.1).
   const group = useLitGroup(full);
   const bp = pairs.base_pairs;
-  const members = useMemo(() => (group.pick && bp ? groupMembers(group.pick, bp.rows, pairs.napasco?.unpaired_at ?? []) : null),
+  // An NtC or CANA picked in Conformation lights its steps instead; each view finds them in its own steps (13.6).
+  const stepPick = isStepPick(group.pick) ? group.pick : null;
+  const members = useMemo(() => (group.pick && bp && !isStepPick(group.pick) ? groupMembers(group.pick, bp.rows, pairs.napasco?.unpaired_at ?? []) : null),
                           [group.pick, bp, pairs.napasco]);
-  const glow = useMemo(() => (members ? litOf(members) : null), [members]);
+  const glow = useMemo(() => {
+    if (stepPick) return { ends: new Set(), pairs: new Set(), steps: stepPick };
+    return members ? litOf(members) : null;
+  }, [members, stepPick]);
+  const stepLine = stepPick ? { title: stepTitle(stepPick, pairs.ntc), items: [] } : null;
   const ensemble = pairs.napasco?.models.length > 1;
   const line = members ? groupLine(group.pick, members, bp.bar, Boolean(bp.sentence), ensemble ? bp.model : null) : null;
   // One kept nucleotide for the 1D, the 2D and the Sequence map (13.2).
@@ -138,7 +145,7 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
                                       group={{ ...group, line }} /> },
     { id: "conformation", title: "Conformation", group: "structure",
       empty: conformation.length === 0,
-      body: <Conformation rows={conformation} ntc={pairs.ntc} /> },
+      body: <Conformation rows={conformation} ntc={pairs.ntc} group={{ ...group, line: stepLine }} /> },
     { id: "sequence-map", title: "Sequence map", group: "structure", empty: nucleicChains === 0,
       body: nucleicChains > 0 && <SeqMap pdbId={entry.pdb_id} colourBy={colourBy("map")} expanded={expanded?.seqmap === true} onCollapse={back}
                                          kept={kept} onShowInViews={showInViews}

@@ -1,14 +1,20 @@
 import { pairKey, pinKey } from "../lbn.js";
 import { bandColour } from "../napasco.js";
 import { focusIn, gapOf, nearest, residueKey, stepResidue, trim } from "../twoD.js";
+import { isStepPick, stepFill, stepMatches, stepText } from "../steps.js";
 
 // The drawing itself. Pointing at a nucleotide, or tapping it, goes up to Views (link).
-// glow: the pairs and bases a count in Base pairs lights up (13.1); the rest fades.
+// glow: the pairs and bases a count in Base pairs lights up (13.1), or the steps of an NtC or shape (13.6); the rest fades.
 function TwoDDrawing({ svgRef, d, pairs, chain, label, zoom, link, kept, banded, glow }) {
   const s = d.step;
   const focus = focusIn(d, chain, link.key);
   const gapOn = focus ? null : gapOf(d, chain, link.key);
-  const lit = (r) => glow?.ends.has(residueKey(chain, r.pos));
+  const stepPick = isStepPick(glow?.steps) ? glow.steps : null;
+  const stepLit = (g) => Boolean(stepPick && g.step && stepMatches(g.step, stepPick));
+  const stepEnds = stepPick ? new Set(d.backbone.filter(stepLit).flatMap((g) => [g.a.pos, g.b.pos])) : null;
+  const lit = (r) => (stepEnds ? stepEnds.has(r.pos) : glow?.ends.has(residueKey(chain, r.pos)));
+  // The picked steps are drawn over the backbone in their NtC colours.
+  const coloured = d.backbone.filter(stepLit);
   const glowing = Boolean(glow && d.residues.some(lit));
   const litPair = (p) => glowing && glow.pairs.has(pairKey(residueKey(chain, p.a.pos), residueKey(chain, p.b.pos)));
   const at = (ev) => {
@@ -82,6 +88,22 @@ function TwoDDrawing({ svgRef, d, pairs, chain, label, zoom, link, kept, banded,
             return t && <line key={`${g.from} ${n}`} {...t} className={on ? "two_d_gap two_d_gap_on" : "two_d_gap"}
                               strokeWidth={on ? s * 0.14 : undefined} strokeDasharray={`${s * 0.15} ${s * 0.15}`} />;
           });
+        })}
+      </g>
+      <g className="two_d_steps">
+        {coloured.map((g) => {
+          const t = trim(g.a, g.b, s * 0.38);
+          if (!t) return null;
+          const mid = { x: (t.x1 + t.x2) / 2, y: (t.y1 + t.y2) / 2 };
+          const [c1, c2] = stepFill(g.step);
+          return (
+            <g key={g.a.pos}>
+              <title>{stepText(g.step, `${g.a.letter}${g.a.num}`, `${g.b.letter}${g.b.num}`)}</title>
+              <line {...t} className="two_d_step_edge" strokeWidth={s * 0.34} />
+              <line x1={t.x1} y1={t.y1} x2={mid.x} y2={mid.y} stroke={c1} strokeWidth={s * 0.26} />
+              <line x1={mid.x} y1={mid.y} x2={t.x2} y2={t.y2} stroke={c2} strokeWidth={s * 0.26} />
+            </g>
+          );
         })}
       </g>
       <g className="two_d_pairs" strokeWidth={s * 0.12}>

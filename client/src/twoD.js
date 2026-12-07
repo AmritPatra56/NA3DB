@@ -60,10 +60,13 @@ export function drawing(layout, map) {
 
   const step = median(residues.slice(1).map((r, n) => Math.hypot(r.x - residues[n].x, r.y - residues[n].y)));
 
+  // Each link between neighbours carries its NtC step (13.6).
+  const steps = new Map((map.steps ?? []).map((st) => [st.i, st]));
   const backbone = residues.slice(1).map((r, n) => {
     const a = residues[n];
     const g = { a, b: r, gap: r.pos - a.pos > 1, from: a.pos + 1, to: r.pos - 1 };
-    return g.gap ? { ...g, ghosts: between(g, col, step) } : g;
+    if (g.gap) return { ...g, ghosts: between(g, col, step) };
+    return { ...g, step: r.i === a.i + 1 ? steps.get(a.i) ?? null : null };
   });
   const stubs = endStubs(residues, col, step);
   const ghosts = [...backbone.filter((g) => g.gap), ...stubs].flatMap((g) => g.ghosts);

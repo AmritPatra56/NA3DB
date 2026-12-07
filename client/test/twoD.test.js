@@ -193,3 +193,9 @@ test("missing nucleotides: grey with a dashed ring when drawn, a lit dashed line
   // No room in a short gap: the dashed line alone.
   expect(drawn.ghosts.filter((x) => x.pos === 3).length).toBeLessThanOrEqual(1);
 });
+
+test("each joined backbone link carries its NtC step; a gap has none", () => {
+  const steps = [{ i: 0, ntc: "AA00", cana: "AAA", confal: 90 }, { i: 3, ntc: null, cana: "NAN", confal: null }];
+  expect(drawing(LAYOUT, { ...MAP, steps }).backbone.map((b) => b.step?.cana ?? null)).toEqual(["AAA", null, "NAN"]);
+  expect(drawing(LAYOUT, MAP).backbone.map((b) => b.step ?? null)).toEqual([null, null, null]);
+});
