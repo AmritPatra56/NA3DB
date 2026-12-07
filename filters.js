@@ -665,6 +665,13 @@ export const COLUMNS = [
         decimals: 2, unit: "Å", show: ["page", "card"]
     },
 
+    // X-ray and neutron only; other methods have no refine R-free.
+    {
+        key: "r_free", label: "R-free", group: "Demographics",
+        scope: "entry", select: `(SELECT rfn.ls_r_factor_r_free FROM refine rfn WHERE rfn.entry_id = e.id)`,
+        decimals: 3, show: ["page"]
+    },
+
     // Scalar subquery: citation_author rows can repeat, and a join would double the entry.
     {
         key: "author", label: "Author name", group: "Demographics",
