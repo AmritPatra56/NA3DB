@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { resolution, methodShort, sortedEntries, refName, leadText, modelled } from "../src/sameSeq.js";
+import { resolution, methodShort, sortedEntries, refName, leadText, modelled, diffPick } from "../src/sameSeq.js";
 
 const chain = (id, name) => ({ id, name, seen: 76, length: 76, confal: null });
 const group = { kind: "RNA", length: 76, ref: "A", entries: [
@@ -29,4 +29,18 @@ test("the line over the table", () => {
 test("how much of a chain is modelled", () => {
   expect(modelled({ seen: 76, length: 76, confal: null })).toBe("all 76 nt modelled");
   expect(modelled({ seen: 70, length: 76, confal: 81 })).toBe("70 of 76 nt modelled · confal 81");
+});
+
+test("a picked difference lights its nucleotides in this entry's chain", () => {
+  const d = { ids: ["9MTP:CB", "1B23:A"], diffs: [
+    { kind: "pair_b", cols: [9, 43] },
+    { kind: "step", cols: [20, 21] },
+    { kind: "chem", cols: [33] },
+  ] };
+  expect(diffPick(d, 1, "1b23")).toEqual({ by: "diff", key: "9MTP:CB 1B23:A 1", ids: "9MTP:CB 1B23:A", chain: "A",
+    ends: ["A 10", "A 44"], pairs: ["A 10|A 44"], title: "Difference 1" });
+  expect(diffPick(d, 2, "9MTP")).toMatchObject({ chain: "CB", ends: ["CB 21", "CB 22"], pairs: [] });
+  expect(diffPick(d, 3, "1B23").ends).toEqual(["A 34"]);
+  expect(diffPick(d, 1, "4V9R")).toBe(null);
+  expect(diffPick(d, 9, "1B23")).toBe(null);
 });

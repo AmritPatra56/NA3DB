@@ -4,11 +4,13 @@ import { drawing, fullBox, pairGroups, readHidden, toggleHidden, chainToFollow }
 import { recall, remember } from "../remember.js";
 import { TWO_D_HIDDEN } from "../constants.js";
 
-// Loads nothing until the 2D tile is first opened. A newly kept nucleotide on another drawn chain switches to it.
-export function useTwoD(pdbId, active, kept) {
+// Loads nothing until the 2D tile is first opened. A newly kept nucleotide on another drawn chain switches to it,
+// and so does a lit group on one chain (want, 13.7).
+export function useTwoD(pdbId, active, kept, want = null) {
   const [opened, setOpened] = useState(active);
   const [picked, setPicked] = useState(null);
   const [followed, setFollowed] = useState(null);
+  const [sought, setSought] = useState(null);
   const [hidden, setHidden] = useState(() => readHidden(recall(TWO_D_HIDDEN)));
   if (active && !opened) setOpened(true);
 
@@ -21,6 +23,10 @@ export function useTwoD(pdbId, active, kept) {
     setFollowed(kept);
     const next = chainToFollow(keys, chain, kept);
     if (next !== chain) setPicked(next);
+  }
+  if (want !== sought && chains) {
+    setSought(want);
+    if (keys.includes(want) && want !== chain) setPicked(want);
   }
 
   const mapRes = useApi(chain ? `/api/entries/${id}/sequence_map?strands=${encodeURIComponent(chain)}` : null);

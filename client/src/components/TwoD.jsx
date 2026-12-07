@@ -13,7 +13,7 @@ import BandKey from "./BandKey.jsx";
 
 // table: the Base pairs table's pin and rows, given only when not linked (linked, the 1D says it).
 function TwoD({ pdbId, colourBy, glow, active, link, table }) {
-  const two = useTwoD(pdbId, active, link.pinned);
+  const two = useTwoD(pdbId, active, link.pinned, glow?.chain ?? null);
   const side = useMedia(SIDE);
   const svg = useRef(null);
   const d = two.drawing;

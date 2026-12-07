@@ -1,3 +1,5 @@
+import { pairKey } from "./lbn.js";
+
 export const ROWS_SHOWN = 10;        // entries listed before "Show all"
 export const VERDICT_ICON = { same: "✓", same_fold: "≈", different_fold: "≠", no_pairs: "•" };
 export const BEST_NOTE = "Best resolution, then the most confident backbone, then the most nucleotides modelled";
@@ -20,3 +22,16 @@ export function leadText(group, many) {
 
 export const modelled = (c) => (c.seen === c.length ? `all ${c.length} nt modelled` : `${c.seen} of ${c.length} nt modelled`)
   + (c.confal === null ? "" : ` · confal ${c.confal}`);
+
+// A difference picked in Compare, lit in this entry's 1D and 2D (13.7); null when neither chain is from this entry.
+// The chains list every position of the sequence in order, so column i is position i + 1.
+export function diffPick(d, n, pdbId) {
+  const x = d?.diffs[n - 1];
+  const side = d ? d.ids.findIndex((id) => id.split(":")[0].toUpperCase() === pdbId.toUpperCase()) : -1;
+  if (!x || side < 0) return null;
+  const chain = d.ids[side].split(":")[1];
+  const ends = x.cols.map((i) => `${chain} ${i + 1}`);
+  const paired = x.kind.startsWith("pair") && ends.length === 2;
+  return { by: "diff", key: `${d.ids.join(" ")} ${n}`, ids: d.ids.join(" "), chain, ends,
+           pairs: paired ? [pairKey(ends[0], ends[1])] : [], title: `Difference ${n}` };
+}

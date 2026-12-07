@@ -55,12 +55,15 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
   const bp = pairs.base_pairs;
   // An NtC or CANA picked in Conformation lights its steps instead; each view finds them in its own steps (13.6).
   const stepPick = isStepPick(group.pick) ? group.pick : null;
-  const members = useMemo(() => (group.pick && bp && !isStepPick(group.pick) ? groupMembers(group.pick, bp.rows, pairs.napasco?.unpaired_at ?? []) : null),
+  // A difference picked in Same sequence lights its nucleotides (13.7).
+  const diffPick = group.pick?.by === "diff" ? group.pick : null;
+  const members = useMemo(() => (group.pick && bp && !isStepPick(group.pick) && group.pick.by !== "diff" ? groupMembers(group.pick, bp.rows, pairs.napasco?.unpaired_at ?? []) : null),
                           [group.pick, bp, pairs.napasco]);
   const glow = useMemo(() => {
     if (stepPick) return { ends: new Set(), pairs: new Set(), steps: stepPick };
+    if (diffPick) return { ends: new Set(diffPick.ends), pairs: new Set(diffPick.pairs), chain: diffPick.chain };
     return members ? litOf(members) : null;
-  }, [members, stepPick]);
+  }, [members, stepPick, diffPick]);
   const stepLine = stepPick ? { title: stepTitle(stepPick, pairs.ntc), items: [] } : null;
   const ensemble = pairs.napasco?.models.length > 1;
   const line = members ? groupLine(group.pick, members, bp.bar, Boolean(bp.sentence), ensemble ? bp.model : null) : null;
@@ -153,7 +156,7 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
                                          tail={<button type="button" className="download download_small band_full" aria-haspopup="dialog"
                                                        title="The whole window, with a list of every strand" onClick={openMap}>Full screen</button>} /> },
     { id: "same-sequence", title: "Same sequence", group: "related", empty: !entry.same_entries, none: NO_SAME_SEQUENCE,
-      body: entry.same_entries > 0 && <SameSeq pdbId={entry.pdb_id} expanded={expanded?.sameseq}
+      body: entry.same_entries > 0 && <SameSeq pdbId={entry.pdb_id} expanded={expanded?.sameseq} light={group}
                                                onExpand={(ref) => pushMark({ sameseq: ref })} onCollapse={back} /> },
     // Kept as "citations" so old #citations links still work.
     { id: "citations", title: "Citation", group: "references", empty: !entry.citation,

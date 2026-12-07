@@ -4,12 +4,24 @@ import SameSeqEntry from "./SameSeqEntry.jsx";
 import SameSeqCompare from "./SameSeqCompare.jsx";
 import SameSeqDialog from "./SameSeqDialog.jsx";
 import { useCompare } from "../hooks/useCompare.js";
-import { ROWS_SHOWN, leadText, refName, sortedEntries } from "../sameSeq.js";
+import { ROWS_SHOWN, diffPick, leadText, refName, sortedEntries } from "../sameSeq.js";
 import { scrollBehavior } from "../motion.js";
 
-function SameSeqGroup({ group, many, expanded, onExpand, onCollapse }) {
+function SameSeqGroup({ group, many, pdbId, light, expanded, onExpand, onCollapse }) {
   const [all, setAll] = useState(false);
-  const cmp = useCompare(group);
+  const raw = useCompare(group);
+  // A picked difference also lights up in the 1D and 2D; a new comparison lets it go.
+  const lit = light.pick?.by === "diff" && light.pick.ids === raw.data?.ids.join(" ") ? light.pick : null;
+  const drop = (fn) => (...args) => { if (lit) light.onClear(); fn(...args); };
+  const cmp = {
+    ...raw,
+    onPick: drop(raw.onPick), onSwap: drop(raw.onSwap), onRun: drop(raw.onRun), onRow: drop(raw.onRow),
+    onSelect: (n) => {
+      raw.onSelect(n);
+      const p = diffPick(raw.data, n, pdbId);
+      if (p) light.onPick(p);
+    },
+  };
   const box = useRef(null);
   const lead = leadText(group, many);
   const entries = sortedEntries(group);
@@ -19,7 +31,8 @@ function SameSeqGroup({ group, many, expanded, onExpand, onCollapse }) {
     flushSync(() => cmp.onRow(a, b));
     box.current.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
   };
-  const compare = <SameSeqCompare group={group} cmp={cmp} expanded={full} boxRef={box} onExpand={onExpand} onCollapse={onCollapse} />;
+  const compare = <SameSeqCompare group={group} cmp={cmp} expanded={full} boxRef={box} onExpand={onExpand} onCollapse={onCollapse}
+                                  line={lit && cmp.open ? { title: lit.title, items: [] } : null} onClear={light.onClear} />;
   return (
     <>
       <div className="ss_group">
