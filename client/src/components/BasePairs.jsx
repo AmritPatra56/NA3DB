@@ -3,11 +3,11 @@ import PairTable from "./PairTable.jsx";
 import Napasco from "./Napasco.jsx";
 import { number, counted } from "../format.js";
 
-function BasePairs({ pdbId, source, colourBy, bp, napasco, view, expanded, onExpand, onCollapse, rowOn, find, onShowPair }) {
+function BasePairs({ pdbId, colourBy, bp, napasco, view, expanded, onExpand, onCollapse, rowOn, find, onShowPair }) {
   const extra = bp.links.slice(bp.links_shown);
   return (
     <>
-      {view.arcs && <ArcPicture pdbId={pdbId} source={source} colourBy={colourBy} view={view} expanded={expanded} onExpand={onExpand} onCollapse={onCollapse} />}
+      {view.arcs && <ArcPicture pdbId={pdbId} colourBy={colourBy} view={view} expanded={expanded} onExpand={onExpand} onCollapse={onCollapse} />}
       <div className="jump_to">
         Jump to: <a href="#bp-counts">Counts</a>
         {napasco && <> · <a href="#bp-napasco">NAPASCO</a></>}
@@ -47,7 +47,7 @@ function BasePairs({ pdbId, source, colourBy, bp, napasco, view, expanded, onExp
           )}
         </>
       )}
-      {bp.rows.length > 0 && <PairTable pairs={bp.rows} source={source} rowOn={rowOn} find={find} onShowPair={onShowPair} />}
+      {bp.rows.length > 0 && <PairTable pairs={bp.rows} rowOn={rowOn} find={find} onShowPair={onShowPair} />}
     </>
   );
 }

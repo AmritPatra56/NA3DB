@@ -13,13 +13,10 @@ ZZP1  RNA, X-ray: two annotations on one pair, a not_applicable score, a pair wi
       symmetry mate, a pseudouridine, an insertion code, an unpaired nucleotide.
 ZZP2  DNA, NMR, two models with different pairs.
 ZZP3  NApair found no pairs (overall row only, like 470D).
-fr3d.csv gives FR3D's pairs: ZZP1 shares two with NApair, calls A4-PSU5 tSS (NApair tWW)
-and misses G6-C3; ZZP3 has an FR3D pair and no NApair one; ZZP2 has none.
 Running it again reloads them and changes nothing.
 """
 
 import argparse
-import csv
 import logging
 import os
 import sys
@@ -34,26 +31,10 @@ import load_napair_curated as lnc
 log = logging.getLogger("napair")
 HERE = Path(__file__).resolve().parent
 FIXTURES = HERE / "fixtures" / "napair"
-FR3D_LIST = ["base_pair_id", "entry_id", "pdb_model_number", "asym_id_1", "entity_id_1", "seq_id_1", "comp_id_1",
-             "struct_oper_id_1", "auth_asym_id_1", "auth_seq_id_1", "asym_id_2", "entity_id_2", "seq_id_2",
-             "comp_id_2", "struct_oper_id_2", "auth_asym_id_2", "auth_seq_id_2"]
 
 
 def fixture_ids() -> list[str]:
     return sorted(f.stem.upper() for f in FIXTURES.glob("zz*.cif") if "_napair" not in f.name)
-
-
-def load_fr3d(conn) -> None:
-    with open(FIXTURES / "fr3d.csv", newline="") as f:
-        rows = list(csv.DictReader(f))
-    with conn.cursor() as cur:
-        cur.execute("DELETE FROM fr3d_base_pair_list WHERE entry_id = ANY(%s)", (fixture_ids(),))
-        for r in rows:
-            r["pdb_model_number"] = r.pop("model")
-            cur.execute(f"INSERT INTO fr3d_base_pair_list ({', '.join(FR3D_LIST)}) "
-                        f"VALUES ({', '.join(['%s'] * len(FR3D_LIST))})", [r[c] for c in FR3D_LIST])
-            cur.execute("INSERT INTO fr3d_base_pair_annotation (base_pair_id, entry_id, lw_family) VALUES (%s, %s, %s)",
-                        (r["base_pair_id"], r["entry_id"], r["lw_family"]))
 
 
 def remove(conn) -> None:
@@ -92,7 +73,6 @@ def main() -> int:
             eid = f.stem.upper()
             ln.load_entry(conn, eid, ln.parse((FIXTURES / f"{f.stem}_napair.cif").read_text()), known, reload=True)
             log.info("%s loaded", eid)
-        load_fr3d(conn)
     return 0
 
 

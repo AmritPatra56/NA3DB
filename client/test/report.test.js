@@ -57,7 +57,6 @@ test("README: counts, options, and the lists only when there is something to lis
   expect(lines).toContain("  molecules.csv    one row per molecule in a structure (5), nucleic acids only");
   expect(lines).toContain("  ligands.csv      one row per ligand in a structure (2), water included");
   expect(lines).toContain("  base_pairs.dbn   dot-bracket, one record per structure (3), pairs from NApair");
-  expect(readmeText({ ...base, source: "fr3d" })).toContain("one record per structure (3), pairs from FR3D\r\n");
   expect(lines.some((l) => l.includes("No base-pair annotation") || l.includes("affected"))).toBe(false);
   expect(lines.slice(-2)).toEqual(["How to cite: https://na3db.org/cite", ""]);
   const more = readmeText({ ...base, dbn: { records: 1, unannotated: ["1ABC", "2DEF"] }, excel: ["3E42"] });

@@ -4,7 +4,7 @@ R2DT draws NApair's base pairs (12.14): for each chain we write its pairs from t
 database (first model, first annotation, as the site shows them) to a small file,
 and our copy of R2DT's cif_basepairs.py (db/r2dt/), mounted over the original,
 reads that file instead of the pair loops in the DNATCO file. Which pairs are drawn
-nested and which as pseudoknots: shortest canonical pairs first (see _fr3d_crossing).
+nested and which as pseudoknots: shortest canonical pairs first (see _crossing_numbers).
 One JSON file per chain goes to --out; a chain already there is skipped, so a
 stopped run can be started again. Load them with load_layouts_2d.py --replace.
 

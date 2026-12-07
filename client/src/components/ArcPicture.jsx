@@ -4,10 +4,9 @@ import { ARC_KINDS, strandMiddle } from "../structure.js";
 import ArcViewer from "./ArcViewer.jsx";
 import BandKey from "./BandKey.jsx";
 import { BANDS, bandColour } from "../napasco.js";
-import { assemblyLink } from "../pairSource.js";
 import { number, counted } from "../format.js";
 
-function ArcPicture({ pdbId, source, colourBy, view, expanded, onExpand, onCollapse }) {
+function ArcPicture({ pdbId, colourBy, view, expanded, onExpand, onCollapse }) {
   const a = view.arcs;
   const strands = a.chains.length;
   const labelled = strands <= 8;
@@ -23,7 +22,7 @@ function ArcPicture({ pdbId, source, colourBy, view, expanded, onExpand, onColla
         {view.options.length > 0 && (
           <nav className="arc_views" aria-label="Which chains to draw">
             {view.options.map((o) => (
-              <Link key={o.key} to={assemblyLink(o.key, source)} preventScrollReset title={o.title}
+              <Link key={o.key} to={`?assembly=${o.key}#base-pairs`} preventScrollReset title={o.title}
                     aria-current={o.current ? "true" : undefined}>{o.label}</Link>
             ))}
           </nav>
@@ -70,12 +69,12 @@ function ArcPicture({ pdbId, source, colourBy, view, expanded, onExpand, onColla
           {view.note && (
             <span className="arc_note">
               {view.note.text}
-              {view.note.link && <> <Link to={assemblyLink(view.note.link, source)} preventScrollReset>{view.note.link_text}</Link></>}
+              {view.note.link && <> <Link to={`?assembly=${view.note.link}#base-pairs`} preventScrollReset>{view.note.link_text}</Link></>}
             </span>
           )}
         </figcaption>
       </figure>
-      {expanded && <ArcViewer pdbId={pdbId} source={source} banded={banded} view={view.key} onCollapse={onCollapse} />}
+      {expanded && <ArcViewer pdbId={pdbId} banded={banded} view={view.key} onCollapse={onCollapse} />}
     </>
   );
 }

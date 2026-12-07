@@ -7,9 +7,9 @@ import { useCompare } from "../hooks/useCompare.js";
 import { ROWS_SHOWN, leadText, refName, sortedEntries } from "../sameSeq.js";
 import { scrollBehavior } from "../motion.js";
 
-function SameSeqGroup({ group, source, many, expanded, onExpand, onCollapse }) {
+function SameSeqGroup({ group, many, expanded, onExpand, onCollapse }) {
   const [all, setAll] = useState(false);
-  const cmp = useCompare(group, source);
+  const cmp = useCompare(group);
   const box = useRef(null);
   const lead = leadText(group, many);
   const entries = sortedEntries(group);

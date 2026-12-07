@@ -163,7 +163,7 @@ test("the text file is the notation, NtC steps in comment lines", () => {
               "every other line is a row a reader of the notation parses");
 });
 
-test("NApair's map rows carry each pair's band beside its pairs, for 1D and 2D; FR3D's carry none (12.13)", () => {
+test("NApair's map rows carry each pair's band beside its pairs, for 1D and 2D; pairs with no rating carry none (12.13)", () => {
     let scores = [81.2, 5, 4.99, null];
     let rated = PAIRS.map((p, k) => ({ ...p, napasco: scores[k % 4], rating: scores[k % 4] === null ? "not_applicable" : "preferred" }));
     let map = sequence_map(rna(["A"]), TRACKS, rated);
@@ -176,5 +176,5 @@ test("NApair's map rows carry each pair's band beside its pairs, for 1D and 2D; 
     assert.deepEqual(new Set(map.rows.flatMap((r) => r.bands)), new Set(["band4", "band1", "band0", "unscored"]));
     assert.equal(sequence_map_text("9CFN", map), sequence_map_text("9CFN", sequence_map(rna(["A"]), TRACKS, PAIRS)),
                  "the notation file is the same with bands");
-    assert.ok(sequence_map(rna(["A"]), TRACKS, PAIRS).rows.every((r) => !("bands" in r)), "FR3D: no bands");
+    assert.ok(sequence_map(rna(["A"]), TRACKS, PAIRS).rows.every((r) => !("bands" in r)), "no rating: no bands");
 });

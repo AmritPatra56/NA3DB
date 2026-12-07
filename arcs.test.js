@@ -270,7 +270,7 @@ test("a NAPASCO score falls in NApair's 3D band: lower edge in, upper edge out (
     assert.deepEqual([-1, 120].map(napasco_band), ["band0", "band4"], "out of range keeps to the ends");
 });
 
-test("NApair's arcs carry each pair's band, in a path per band and beside each pair; FR3D's carry none", () => {
+test("NApair's arcs carry each pair's band, in a path per band and beside each pair; pairs with no rating carry none", () => {
     let chain = [polymer("1", "RNA", ["A"], 12)];
     let res = new Map([["1", residues_for(12)]]);
     let rated = (p, napasco, rating) => ({ ...p, napasco, rating });
@@ -285,8 +285,8 @@ test("NApair's arcs carry each pair's band, in a path per band and beside each p
     assert.deepEqual(arcs(Object.values(a.bands).join("")).sort(), arcs(Object.values(a.paths).join("")).sort(),
                      "the band paths draw the same arcs as the kind paths");
 
-    let fr3d = pair_arcs(chain, res, napair.map(({ napasco, rating, ...p }) => p));
-    assert.equal(fr3d.bands, null);
-    assert.equal(fr3d.layout.bands, null);
-    assert.ok(fr3d.each.every((e) => !("band" in e)));
+    let plain = pair_arcs(chain, res, napair.map(({ napasco, rating, ...p }) => p));
+    assert.equal(plain.bands, null);
+    assert.equal(plain.layout.bands, null);
+    assert.ok(plain.each.every((e) => !("band" in e)));
 });

@@ -305,7 +305,7 @@ export function napasco_band(score) {
     return `band${Math.max(0, BAND_FROM.findLastIndex((from) => Number(score) >= from))}`;
 }
 
-// NApair rates every pair it scores or not ("not_applicable"); FR3D pairs carry no rating, so no bands.
+// NApair rates every pair, scored or not ("not_applicable"); pairs without a rating get no bands.
 const scored = (pairs) => pairs.some((p) => p.rating != null);
 
 export function base_pair_section(pairs) {
@@ -615,7 +615,7 @@ export function pair_arcs(entities, residues, pairs, view = {}) {
             let row = [ends[0].i, ends[1].i, p.kind, label(p), p.family, ends[0].name, ends[1].name];
             return p.below ? [...row, 1] : row;
         }),
-        // Each pair's NAPASCO band, in the order of pairs; null for FR3D.
+        // Each pair's NAPASCO band, in the order of pairs; null when the pairs carry no rating.
         bands: banded ? drawn.map((p) => napasco_band(p.napasco)) : null
     };
 
@@ -734,13 +734,11 @@ export function fasta_choices(entities) {
              na: sequenced.filter((e) => NUCLEIC_KINDS.has(e.kind)).length };
 }
 
-const PAIR_FIELDS = ["chain_1", "res_1", "chain_2", "res_2", "family", "kind"];
-// NApair adds its class and NAPASCO score for each pair (12.12); FR3D has neither.
-const NAPAIR_FIELDS = [...PAIR_FIELDS, "class", "sub_class", "napasco", "rating", "rmsd", "nearest"];
-const pair_fields = (source) => (source === "fr3d" ? PAIR_FIELDS : NAPAIR_FIELDS);
+// With NApair's class and NAPASCO score for each pair (12.12).
+const PAIR_FIELDS = ["chain_1", "res_1", "chain_2", "res_2", "family", "kind",
+                     "class", "sub_class", "napasco", "rating", "rmsd", "nearest"];
 
-export function base_pair_export(entry_id, pairs, source = "napair") {
-    let fields = pair_fields(source);
+export function base_pair_export(entry_id, pairs) {
     let counts = { wc: 0, gu: 0, nc: 0 };
     for (const p of pairs) counts[p.kind]++;
     return {
@@ -748,15 +746,14 @@ export function base_pair_export(entry_id, pairs, source = "napair") {
         model: pairs[0]?.model ?? null,
         total: pairs.length,
         counts,
-        pairs: pairs.map((p) => Object.fromEntries(fields.map((k) => [k, p[k] ?? null])))
+        pairs: pairs.map((p) => Object.fromEntries(PAIR_FIELDS.map((k) => [k, p[k] ?? null])))
     };
 }
 
 const csv_cell = (v) => (/[",\r\n]/.test(String(v ?? "")) ? `"${String(v).replaceAll('"', '""')}"` : String(v ?? ""));
 
-export function base_pairs_csv(pairs, source = "napair") {
-    let fields = pair_fields(source);
-    return [fields, ...pairs.map((p) => fields.map((k) => p[k]))]
+export function base_pairs_csv(pairs) {
+    return [PAIR_FIELDS, ...pairs.map((p) => PAIR_FIELDS.map((k) => p[k]))]
         .map((row) => row.map(csv_cell).join(",")).join("\n") + "\n";
 }
 

@@ -1,6 +1,7 @@
 import test, { after } from "node:test";
 import assert from "node:assert";
 import { query, transaction, close } from "./db.js";
+import { insert_napair_pairs } from "./napair_rows.js";
 import { entry_contents, entry_citation, find_entry, search_entries, build_where,
          missing_runs, entry_base_pairs, entry_residues } from "./search.js";
 import { COLUMNS, FILTERS, ENTITY_NAME_LIMIT, SORTS, columns_answering } from "./filters.js";
@@ -1017,22 +1018,15 @@ test("a long list of positions shows the first few and keeps the rest", () => {
     assert.equal(row.rest.length, 12 - POSITIONS_SHOWN);
 });
 
-async function with_pairs(rows, work = (q) => entry_base_pairs("ZZ03", "fr3d", q)) {
+async function with_pairs(rows, work = (q) => entry_base_pairs("ZZ03", q)) {
     let result;
     try {
         await transaction(async (q) => {
             await q(`INSERT INTO entry (id) VALUES ('ZZ03')`);
             await q(`INSERT INTO chem_comp (id, mon_nstd_flag, parent_comp_id) VALUES ('5MC', 'n', 'C'), ('PSU', 'n', 'U')
                      ON CONFLICT (id) DO UPDATE SET parent_comp_id = EXCLUDED.parent_comp_id`);
-            for (const [i, [model, c1, r1, n1, c2, r2, n2, family]] of rows.entries()) {
-                await q(`INSERT INTO fr3d_base_pair_list (base_pair_id, entry_id, pdb_model_number,
-                             auth_asym_id_1, comp_id_1, auth_seq_id_1, seq_id_1,
-                             auth_asym_id_2, comp_id_2, auth_seq_id_2, seq_id_2)
-                         VALUES ($1, 'ZZ03', $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-                        [i + 1, model, c1, r1, String(n1), n1, c2, r2, String(n2), n2]);
-                await q(`INSERT INTO fr3d_base_pair_annotation (base_pair_id, entry_id, lw_family, class)
-                         VALUES ($1, 'ZZ03', $2, $3)`, [i + 1, family, `${family}_${r1}-${r2}`]);
-            }
+            await insert_napair_pairs(q, "ZZ03", rows.map(([model, a1, c1, s1, a2, c2, s2, family]) =>
+                ({ model, a1, s1, c1, a2, s2, c2, family })));
             result = await work(q);
             throw ROLLBACK;
         });
@@ -1070,20 +1064,22 @@ test("an NMR entry counts its first model only", async () => {
 test("each pair says where it sits, and which copy of the chain each end is", async () => {
     let pairs = await with_pairs([[1, "A", "G", 1, "A", "C", 9, "cWW"],
                                   [1, "A", "G", 2, "A", "C", 8, "cWW"]], async (q) => {
-        await q(`UPDATE fr3d_base_pair_list SET asym_id_1 = 'A', asym_id_2 = 'A',
-                        struct_oper_id_1 = '1', struct_oper_id_2 = '1' WHERE entry_id = 'ZZ03'`);
-        await q(`UPDATE fr3d_base_pair_list SET struct_oper_id_2 = '2'
-                  WHERE entry_id = 'ZZ03' AND seq_id_1 = 2`);
-        return entry_base_pairs("ZZ03", "fr3d", q);
+        await q(`INSERT INTO pdbx_struct_oper_list (entry_id, id, type, matrix_1_1, matrix_1_2, matrix_1_3, vector_1,
+                     matrix_2_1, matrix_2_2, matrix_2_3, vector_2, matrix_3_1, matrix_3_2, matrix_3_3, vector_3)
+                 VALUES ('ZZ03', '2', 'x', 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0)`);
+        await q(`UPDATE ndb_base_pair_list SET struct_oper_id_2 = '2'
+                  WHERE entry_id = 'ZZ03' AND label_seq_id_1 = 2`);
+        return entry_base_pairs("ZZ03", q);
     });
     let where = pairs.map(({ label_1, pos_1, copy_1, label_2, pos_2, copy_2 }) =>
         ({ label_1, pos_1, copy_1, label_2, pos_2, copy_2 }));
 
     assert.deepEqual(where, [{ label_1: "A", pos_1: 1, copy_1: "1", label_2: "A", pos_2: 9, copy_2: "1" },
                              { label_1: "A", pos_1: 2, copy_1: "1", label_2: "A", pos_2: 8, copy_2: "2" }]);
-    assert.deepEqual(Object.keys(base_pair_export("ZZ03", pairs, "fr3d").pairs[0]),
-                     ["chain_1", "res_1", "chain_2", "res_2", "family", "kind"]);
-    assert.equal(base_pairs_csv(pairs, "fr3d").split("\n")[0], "chain_1,res_1,chain_2,res_2,family,kind");
+    assert.deepEqual(Object.keys(base_pair_export("ZZ03", pairs).pairs[0]),
+                     ["chain_1", "res_1", "chain_2", "res_2", "family", "kind",
+                      "class", "sub_class", "napasco", "rating", "rmsd", "nearest"]);
+    assert.equal(base_pairs_csv(pairs).split("\n")[0], "chain_1,res_1,chain_2,res_2,family,kind,class,sub_class,napasco,rating,rmsd,nearest");
 });
 
 test("an entry with no pairs has no section", async () => {
@@ -1273,23 +1269,23 @@ test("the base-pair export counts every kind and keeps the page's rows", async (
         { chain_1: "A", res_1: "G1", chain_2: "B", res_2: "C24", family: "cWW", kind: "wc", model: 1 },
         { chain_1: "A", res_1: "G2", chain_2: "B", res_2: "U23", family: "cWW", kind: "gu", model: 1 },
         { chain_1: "A", res_1: "A3", chain_2: "B", res_2: "G22", family: "tHS", kind: "nc", model: 1 }];
-    let out = base_pair_export("1abc", rows, "fr3d");
+    let out = base_pair_export("1abc", rows);
 
     assert.equal(out.entry, "1ABC");
     assert.equal(out.model, 1);
     assert.deepEqual(out.counts, { wc: 1, gu: 1, nc: 1 });
     assert.equal(out.total, out.counts.wc + out.counts.gu + out.counts.nc);
-    assert.deepEqual(out.pairs[2], { chain_1: "A", res_1: "A3", chain_2: "B", res_2: "G22",
-                                     family: "tHS", kind: "nc" });
+    assert.deepEqual(out.pairs[2], { chain_1: "A", res_1: "A3", chain_2: "B", res_2: "G22", family: "tHS", kind: "nc",
+                                     class: null, sub_class: null, napasco: null, rating: null, rmsd: null, nearest: null });
 
-    let lines = base_pairs_csv(rows, "fr3d").trimEnd().split("\n");
-    assert.equal(lines[0], "chain_1,res_1,chain_2,res_2,family,kind");
+    let lines = base_pairs_csv(rows).trimEnd().split("\n");
+    assert.equal(lines[0], "chain_1,res_1,chain_2,res_2,family,kind,class,sub_class,napasco,rating,rmsd,nearest");
     assert.deepEqual(lines.slice(1).map((l) => l.split(",")),
-                     out.pairs.map((p) => Object.values(p)));
+                     out.pairs.map((p) => Object.values(p).map((v) => v ?? "")));
 
     assert.deepEqual(base_pair_export("1ABC", []), { entry: "1ABC", model: null, total: 0,
                                                     counts: { wc: 0, gu: 0, nc: 0 }, pairs: [] });
-    assert.equal(base_pairs_csv([], "fr3d"), "chain_1,res_1,chain_2,res_2,family,kind\n");
+    assert.equal(base_pairs_csv([]), "chain_1,res_1,chain_2,res_2,family,kind,class,sub_class,napasco,rating,rmsd,nearest\n");
 });
 
 test("NApair's export adds the class and the NAPASCO score of each pair; empty cells stay empty (12.12)", () => {

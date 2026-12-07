@@ -911,7 +911,7 @@ test("base pairs of an unknown entry are a JSON 404", async () => {
 
 test("an entry with no base pairs gives an empty list, in JSON and CSV", async () => {
     let json = await (await fetch(base + "/api/entries/4tna/base_pairs")).json();
-    assert.deepEqual(json, { source: "napair", entry: "4TNA", model: null, total: 0,
+    assert.deepEqual(json, { entry: "4TNA", model: null, total: 0,
                              counts: { wc: 0, gu: 0, nc: 0 }, pairs: [] });
 
     let csv = await fetch(base + "/api/entries/4TNA/base_pairs?format=csv");
@@ -920,30 +920,15 @@ test("an entry with no base pairs gives an empty list, in JSON and CSV", async (
     assert.equal(await csv.text(), "chain_1,res_1,chain_2,res_2,family,kind,class,sub_class,napasco,rating,rmsd,nearest\n");
 });
 
-test("every pair route takes ?source=napair or fr3d, NApair when none is asked, and refuses anything else", async () => {
-    let routes = ["/api/entries/4TNA/pairs", "/api/entries/4TNA/base_pairs", "/api/entries/4TNA/arcs",
-                  "/api/entries/4TNA/same_sequence"];
-    for (const route of routes) {
-        assert.equal((await (await fetch(base + route)).json()).source, "napair", route);
-        for (const source of ["napair", "fr3d"]) {
-            assert.equal((await (await fetch(base + `${route}?source=${source}`)).json()).source, source, `${route} ${source}`);
-        }
+test("an old ?source= link still works and gets NApair's pairs (FR3D dropped in 12.19)", async () => {
+    for (const route of ["/api/entries/4TNA/pairs", "/api/entries/4TNA/base_pairs", "/api/entries/4TNA/arcs",
+                         "/api/entries/4TNA/same_sequence", "/api/export/dbn?entry_id=4TNA"]) {
+        let res = await fetch(base + route + (route.includes("?") ? "&" : "?") + "source=fr3d");
+        assert.equal(res.status, 200, route);
+        assert.ok(!("source" in await res.json()), route);
     }
-    for (const route of [...routes, "/api/entries/4TNA/sequence_map", "/api/same_sequence/compare?a=4TNA:A&b=4TNA:B",
-                         "/api/export/dbn?entry_id=4TNA"]) {
-        for (const bad of ["FR3D", "dssr", "x"]) {
-            let res = await fetch(base + route + (route.includes("?") ? "&" : "?") + `source=${bad}`);
-            assert.equal(res.status, 400, `${route} ${bad}`);
-            assert.deepEqual(await res.json(), { error: "source must be napair or fr3d" });
-        }
-    }
-    assert.equal((await fetch(base + "/api/export/dbn?entry_id=4TNA&source=fr3d")).status, 200);
-});
-
-test("the FR3D base pair CSV is named apart from NApair's", async () => {
-    let name = async (qs) => (await fetch(base + `/api/entries/4TNA/base_pairs?format=csv${qs}`)).headers.get("content-disposition");
-    assert.match(await name(""), /"4TNA_base_pairs\.csv"/);
-    assert.match(await name("&source=fr3d"), /"4TNA_base_pairs_fr3d\.csv"/);
+    let name = (await fetch(base + "/api/entries/4TNA/base_pairs?format=csv&source=fr3d")).headers.get("content-disposition");
+    assert.match(name, /"4TNA_base_pairs\.csv"/);
 });
 
 test("one entry's API carries each molecule's sequence and the ligand codes", async () => {
@@ -956,7 +941,7 @@ test("the arcs API gives the viewer every pair as numbers, and a 404 for an unkn
     let res = await fetch(base + "/api/entries/4tna/arcs");
     assert.equal(res.status, 200);
     let body = await res.json();
-    assert.deepEqual({ ...body, title: undefined }, { pdb_id: "4TNA", title: undefined, source: "napair", view: "au", strands: [], pairs: [] }, "the seed has no pairs (fixture_tests/ checks real ones), nor assemblies");
+    assert.deepEqual({ ...body, title: undefined }, { pdb_id: "4TNA", title: undefined, view: "au", strands: [], pairs: [] }, "the seed has no pairs (fixture_tests/ checks real ones), nor assemblies");
     assert.equal(typeof body.title, "string", "the viewer heads itself with the title");
     assert.equal((await fetch(base + "/api/entries/ZZZZ/arcs")).status, 404);
 });
@@ -986,7 +971,7 @@ test("the sequence map API: a 404 for an entry with no nucleic-acid chain, and f
 test("the same sequence API: no groups for an entry that shares none, a 404 for an unknown one", async () => {
     let res = await fetch(base + "/api/entries/4tna/same_sequence");
     assert.equal(res.status, 200);
-    assert.deepEqual(await res.json(), { pdb_id: "4TNA", source: "napair", groups: [] });
+    assert.deepEqual(await res.json(), { pdb_id: "4TNA", groups: [] });
     assert.equal((await fetch(base + "/api/entries/ZZZZ/same_sequence")).status, 404);
     assert.equal((await (await fetch(base + "/api/entries/4TNA")).json()).same_entries, 0);
 });

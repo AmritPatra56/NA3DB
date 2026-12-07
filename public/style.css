@@ -347,7 +347,7 @@ body {
     font-weight: 600;
 }
 
-/* Which tool's base pairs the structure page shows. */
+/* The "Colour pairs by" switch. */
 .pair_switch {
     display: flex;
     align-items: center;
@@ -864,11 +864,6 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     color: var(--on-accent);
     background-color: var(--accent);
     border-color: var(--accent);
-}
-
-.report_pairs {
-    padding: 10px 24px;
-    border-top: 1px solid var(--border);
 }
 
 .report_row_note {

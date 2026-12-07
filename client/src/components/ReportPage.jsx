@@ -10,7 +10,6 @@ import { useReport } from "../hooks/useReport.js";
 import { useFieldsFold } from "../hooks/useFieldsFold.js";
 import { chosenFields } from "../report.js";
 import { number } from "../format.js";
-import PairSwitch from "./PairSwitch.jsx";
 
 function ReportPage() {
   const fields = useApi("/api/fields");
@@ -51,9 +50,6 @@ function Report({ registry, why }) {
         </details>
         <ReportFields table={table} ticks={r.ticks} idField={r.idField} option={r.option}
                       onOption={r.onOption} onTick={r.onTick} />
-        <div className="report_pairs">
-          <PairSwitch label="ZIP base pairs from" source={r.source} onSource={r.onSource} />
-        </div>
         <div className="query_panel_footer">
           <div className="report_downloads">
             <button type="button" className="download" id="export_button" disabled={!rows.data?.results.length}

@@ -26,6 +26,6 @@ test("no NApair rule is broken in the database", async () => {
 });
 
 test("the rules only read", async () => {
-    await assert.rejects(run_rules(transaction, [{ name: "w", kind: "rule", says: "", sql: "SELECT nextval('fr3d_base_pair_annotation_id_seq')" }]),
+    await assert.rejects(run_rules(transaction, [{ name: "w", kind: "rule", says: "", sql: "SELECT nextval(pg_get_serial_sequence('pdbx_poly_seq_scheme', 'id'))" }]),
                          /read-only transaction/);
 });

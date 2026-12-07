@@ -63,7 +63,7 @@ export function drawing(layout, map) {
       const b = at.get(j);
       if (!a || !b || i >= j) return;
       const kind = pairKind(row.family, a.letter, b.letter);
-      // NApair's band rides along (12.13); FR3D's map has none.
+      // NApair's band rides along (12.13).
       pairs.push({ a, b, family: row.family, kind, group: pairGroup(kind, a.letter, b.letter), band: row.bands?.[k] ?? null });
     });
   }

@@ -1,5 +1,0 @@
-entry_id,base_pair_id,model,asym_id_1,entity_id_1,seq_id_1,comp_id_1,struct_oper_id_1,auth_asym_id_1,auth_seq_id_1,asym_id_2,entity_id_2,seq_id_2,comp_id_2,struct_oper_id_2,auth_asym_id_2,auth_seq_id_2,lw_family
-ZZP1,1,1,A,1,1,G,1,R,101,A,1,8,C,1,R,108,cWW
-ZZP1,2,1,A,1,2,G,1,R,102,A,1,7,U,1,R,107,cWW
-ZZP1,3,1,A,1,4,A,1,R,104,A,1,5,PSU,2,R,105,tSS
-ZZP3,1,1,A,1,1,A,1,A,1,A,1,2,U,1,A,2,cWW

@@ -1,4 +1,3 @@
-import { pairLabel } from "./pairSource.js";
 function csvCell(value) {
   const text = value === null || value === undefined ? "" : String(value);
   if (text.includes(",") || text.includes('"') || text.includes("\n") || text.includes("\r")) {
@@ -34,7 +33,7 @@ export function fastaText(molecules) {
   }).join("");
 }
 
-export function readmeText({ origin, search, proteins, water, counts, dbn, source, excel, date }) {
+export function readmeText({ origin, search, proteins, water, counts, dbn, excel, date }) {
   const lines = [
     "NA3DB report",
     "",
@@ -48,7 +47,7 @@ export function readmeText({ origin, search, proteins, water, counts, dbn, sourc
     `  ligands.csv      one row per ligand in a structure (${counts.ligands}), ` +
       (water ? "water included" : "water left out"),
     "  sequences.fasta  the sequences of the molecules in molecules.csv",
-    `  base_pairs.dbn   dot-bracket, one record per structure (${dbn.records}), pairs from ${pairLabel(source)}`,
+    `  base_pairs.dbn   dot-bracket, one record per structure (${dbn.records}), pairs from NApair`,
     "",
     "Entry ID is in every table: join on it to put them together.",
     "",

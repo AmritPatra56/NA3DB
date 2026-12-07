@@ -92,7 +92,7 @@ def _crosses(p, q) -> bool:
     return p[0] < q[0] < p[1] < q[1] or q[0] < p[0] < q[1] < p[1]
 
 
-def _fr3d_crossing(colpairs, letters) -> list:
+def _crossing_numbers(colpairs, letters) -> list:
     """FR3D's rule (crossing_bss_loops in fr3d-python): the canonical cWW pairs
     (A-U, G-C, G-U), shortest first, are nested when they cross no nested pair
     kept so far; every pair's crossing number is how many nested pairs it
@@ -137,7 +137,7 @@ def _crossing_levels(
             i, j = sorted((col_of[res_a], col_of[res_b]))
             colpairs.append((i, j))
             keys.append(frozenset((res_a, res_b)))
-    crossing = _fr3d_crossing(colpairs, [letter for _, letter in residues])
+    crossing = _crossing_numbers(colpairs, [letter for _, letter in residues])
     return dict(zip(keys, crossing))
 
 

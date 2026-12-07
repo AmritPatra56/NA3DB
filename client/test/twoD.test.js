@@ -130,7 +130,7 @@ test("a kept nucleotide is brought into the view box", () => {
   expect(showIn(box, 99, 99, false, full, 2)).toEqual({ x: 80, y: 80, w: 20, h: 20 });
 });
 
-test("each 2D pair carries its row's NAPASCO band; a map without bands (FR3D) gives none", () => {
+test("each 2D pair carries its row's NAPASCO band; a map without bands gives none", () => {
   const banded = { ...MAP, rows: [{ ...MAP.rows[0], bands: ["band4", "band4"] }, { ...MAP.rows[1], bands: ["band0"] }] };
   expect(drawing(LAYOUT, banded).pairs.map((p) => `${p.a.num}-${p.b.num} ${p.band}`)).toEqual(["1-5 band4", "2-4 band0"]);
   expect(drawing(LAYOUT, MAP).pairs.map((p) => p.band)).toEqual([null, null]);

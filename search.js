@@ -548,22 +548,14 @@ export async function export_dot_brackets(query_params, q = query) {
 
     // Joined in JS: the planner looped over 370,000 pairs and took 16 s.
     // NApair: the pair's first annotation decides, as on the structure page.
-    let fr3d = pair_source(query_params.source) === "fr3d";
-    let cww = new Set((await q(fr3d
-        ? `SELECT entry_id || ' ' || base_pair_id AS k FROM fr3d_base_pair_annotation
-            WHERE entry_id = ANY($1) AND lw_family = 'cWW'`
-        : `SELECT k FROM (SELECT DISTINCT ON (entry_id, base_pair_id) entry_id || ' ' || base_pair_id AS k, lw_family_name
+    let cww = new Set((await q(
+          `SELECT k FROM (SELECT DISTINCT ON (entry_id, base_pair_id) entry_id || ' ' || base_pair_id AS k, lw_family_name
                             FROM ndb_base_pair_annotation WHERE entry_id = ANY($1)
                            ORDER BY entry_id, base_pair_id, id) a
             WHERE lw_family_name = 'cWW'`, [ids])).rows.map((r) => r.k));
 
-    let listed = (await q(fr3d
-        ? `SELECT concat_ws(' ', entry_id, base_pair_id, coalesce(pdb_model_number, 1),
-                            asym_id_1, seq_id_1, comp_id_1, asym_id_2, seq_id_2, comp_id_2) AS r
-             FROM fr3d_base_pair_list
-            WHERE entry_id = ANY($1)
-              AND COALESCE(struct_oper_id_1, '1') = '1' AND COALESCE(struct_oper_id_2, '1') = '1'`
-        : `SELECT concat_ws(' ', entry_id, id, pdb_model_num, label_asym_id_1, label_seq_id_1, label_comp_id_1,
+    let listed = (await q(
+          `SELECT concat_ws(' ', entry_id, id, pdb_model_num, label_asym_id_1, label_seq_id_1, label_comp_id_1,
                             label_asym_id_2, label_seq_id_2, label_comp_id_2) AS r
              FROM ndb_base_pair_list
             WHERE entry_id = ANY($1) AND struct_oper_id_1 = '1' AND struct_oper_id_2 = '1'`,
@@ -581,11 +573,10 @@ export async function export_dot_brackets(query_params, q = query) {
 
     let first = new Map();
     for (const p of listed) first.set(p.entry_id, Math.min(first.get(p.entry_id) ?? Infinity, p.model));
-    // FR3D keeps no record of a run that found nothing; NApair does (an overall row with 0 pairs, like 470D),
+    // NApair keeps a record of a run that found nothing (an overall row with 0 pairs, like 470D),
     // so such an entry gets a dot-bracket of only dots.
-    let annotated = new Set((await q(fr3d
-        ? `SELECT DISTINCT entry_id FROM fr3d_base_pair_list WHERE entry_id = ANY($1)`
-        : `SELECT entry_id FROM ndb_base_pair_overall WHERE entry_id = ANY($1)`, [ids])).rows
+    let annotated = new Set((await q(
+          `SELECT entry_id FROM ndb_base_pair_overall WHERE entry_id = ANY($1)`, [ids])).rows
         .map((r) => r.entry_id));
 
     let pairs = listed.filter((p) => p.model === first.get(p.entry_id) &&
@@ -821,32 +812,12 @@ export async function entry_residues(id, q = query) {
     return residues;
 }
 
-// Base pairs come from NApair (the default) or FR3D, picked by the visitor (12.9). The two are never mixed:
-// an entry NApair finds no pairs in has none in the NApair view, whatever FR3D says.
-export const PAIR_SOURCES = ["napair", "fr3d"];
-export const pair_source = (s) => (as_text(s) === "fr3d" ? "fr3d" : "napair");
-
-const PAIR_TABLES = {
-    fr3d: { list: "fr3d_base_pair_list", model: "pdb_model_number", asym_1: "asym_id_1" },
-    napair: { list: "ndb_base_pair_list", model: "pdb_model_num", asym_1: "label_asym_id_1" }
-};
-
-// One row per pair, in FR3D's column names, for the entries `entries` picks (SQL after "entry_id"),
+// Base pairs come from NApair (12.9); FR3D was dropped in 12.19.
+// One row per pair, in short column names, for the entries `entries` picks (SQL after "entry_id"),
 // and if `chains` is given (a FROM item w(entry, label)) only pairs whose first base is in one of them.
-// A NApair pair with two annotations keeps its first (lowest id), as Kuba asked (Dec 3).
-function pairs_from(source, entries, chains = null) {
-    let t = PAIR_TABLES[pair_source(source)];
-    let only = chains ? `JOIN ${chains} ON l.entry_id = w.entry AND l.${t.asym_1} = w.label` : "";
-    if (pair_source(source) === "fr3d") {
-        return `(SELECT l.entry_id, l.base_pair_id, l.pdb_model_number,
-                        l.asym_id_1, l.seq_id_1, l.comp_id_1, l.pdb_ins_code_1, l.struct_oper_id_1,
-                        l.auth_asym_id_1, l.auth_seq_id_1,
-                        l.asym_id_2, l.seq_id_2, l.comp_id_2, l.pdb_ins_code_2, l.struct_oper_id_2,
-                        l.auth_asym_id_2, l.auth_seq_id_2, a.lw_family, NULL::integer AS annotation_id
-                   FROM fr3d_base_pair_list l ${only}
-                   JOIN fr3d_base_pair_annotation a USING (entry_id, base_pair_id)
-                  WHERE l.entry_id ${entries})`;
-    }
+// A pair with two annotations keeps its first (lowest id), as Kuba asked (Dec 3).
+function pairs_from(entries, chains = null) {
+    let only = chains ? `JOIN ${chains} ON l.entry_id = w.entry AND l.label_asym_id_1 = w.label` : "";
     return `(SELECT DISTINCT ON (l.entry_id, l.id)
                     l.entry_id, l.id AS base_pair_id, l.pdb_model_num AS pdb_model_number,
                     l.label_asym_id_1 AS asym_id_1, l.label_seq_id_1 AS seq_id_1, l.label_comp_id_1 AS comp_id_1,
@@ -860,16 +831,16 @@ function pairs_from(source, entries, chains = null) {
               ORDER BY l.entry_id, l.id, a.id)`;
 }
 
-export async function entry_base_pairs(id, source = "napair", q = query) {
+export async function entry_base_pairs(id, q = query) {
     let result = await q(
         `WITH p AS (
              -- A window, not a subquery per row: the planner re-ran that
              -- subquery for every pair, 13 s for a big NMR ensemble (6WLO).
              SELECT l.*,
                     min(coalesce(l.pdb_model_number, 1)) OVER () AS first_model
-               FROM ${pairs_from(source, "= (SELECT e.id FROM entry e WHERE UPPER(e.id) = UPPER($1))")} l),
+               FROM ${pairs_from("= (SELECT e.id FROM entry e WHERE UPPER(e.id) = UPPER($1))")} l),
          b AS (
-             -- NApair's class and score for the pair's first annotation (12.12); empty for FR3D.
+             -- NApair's class and score for the pair's first annotation (12.12).
              SELECT p.*, an.class, an.sub_class, v.napasco_metric AS napasco, v.napasco_annotation AS rating,
                     v.napair_rmsd AS rmsd, v.nearest_curated_bp AS nearest,
                     translate(regexp_replace(COALESCE(c1.parent_comp_id, p.comp_id_1), '^D(?=[ACGTU]$)', ''), 'T', 'U') AS base_1,
@@ -1337,7 +1308,7 @@ export async function same_sequence_members(members, q = query) {
     return { about: by_entry, chains: chains.rows };
 }
 
-export async function chain_tracks(chains, source = "napair", q = query) {
+export async function chain_tracks(chains, q = query) {
     let entries = chains.map((c) => c.entry);
     let labels = chains.map((c) => c.label);
     let wanted = `JOIN unnest($1::text[], $2::text[]) AS w(entry, label)`;
@@ -1354,11 +1325,11 @@ export async function chain_tracks(chains, source = "napair", q = query) {
              LEFT JOIN chem_comp c ON c.id = s.mon_id
             GROUP BY s.entry_id, s.asym_id, s.seq_id
             ORDER BY s.entry_id, s.asym_id, s.seq_id`, [entries, labels]),
-        q(`WITH m AS MATERIALIZED (SELECT l.entry_id, min(coalesce(l.${PAIR_TABLES[pair_source(source)].model}, 1)) AS first_model
-                        FROM ${PAIR_TABLES[pair_source(source)].list} l WHERE l.entry_id = ANY($1) GROUP BY l.entry_id),
+        q(`WITH m AS MATERIALIZED (SELECT l.entry_id, min(coalesce(l.pdb_model_num, 1)) AS first_model
+                        FROM ndb_base_pair_list l WHERE l.entry_id = ANY($1) GROUP BY l.entry_id),
               -- Both materialized: inlined, the planner guessed one pair per chain and looped past 15 s
               -- (8FZJ's group), or ran m again for every pair (1NJN, 11 s).
-              l AS MATERIALIZED ${pairs_from(source, "= ANY($1)", "unnest($1::text[], $2::text[]) AS w(entry, label)")},
+              l AS MATERIALIZED ${pairs_from("= ANY($1)", "unnest($1::text[], $2::text[]) AS w(entry, label)")},
               p AS (SELECT l.entry_id, l.asym_id_1 AS label, l.seq_id_1 AS pos_1, l.seq_id_2 AS pos_2,
                            l.lw_family AS family,
                            translate(regexp_replace(COALESCE(c1.parent_comp_id, l.comp_id_1), '^D(?=[ACGTU]$)', ''), 'T', 'U') AS base_1,
@@ -1408,12 +1379,12 @@ const mean_confal = (steps) => {
     return sure.length ? Math.round(sure.reduce((x, y) => x + y, 0) / sure.length) : null;
 };
 
-export async function same_sequence(id, source = "napair", q = query) {
+export async function same_sequence(id, q = query) {
     let upper = as_text(id).trim().toUpperCase();
     let groups = await Promise.all((await same_sequence_groups(id, q)).map(async (g) => {
         let { about, chains } = await same_sequence_members(g.members, q);
         if (!chains.length) return null;
-        let tracks = await chain_tracks(chains, source, q);
+        let tracks = await chain_tracks(chains, q);
         let [type, seq] = g.key.split("\n");
         let ref = chains.find((c) => c.entry.toUpperCase() === upper) ?? chains[0];
         let ref_tracks = tracks.get(`${ref.entry} ${ref.label}`);
@@ -1447,7 +1418,7 @@ export async function same_sequence(id, source = "napair", q = query) {
     return groups.filter(Boolean);
 }
 
-export async function compare_same_sequence(a_id, b_id, source = "napair", q = query) {
+export async function compare_same_sequence(a_id, b_id, q = query) {
     let parse = (s) => { let [entry, label] = as_text(s).split(":"); return [entry ?? "", label ?? ""]; };
     let [a, b] = await Promise.all([chain_sequence_key(...parse(a_id), q), chain_sequence_key(...parse(b_id), q)]);
     if (!a || !b) return null;
@@ -1456,7 +1427,7 @@ export async function compare_same_sequence(a_id, b_id, source = "napair", q = q
     let find = (x) => chains.find((c) => c.entry === x.entry && c.label === x.label);
     let [ca, cb] = [find(a), find(b)];
     if (!ca || !cb) return null;
-    let tracks = await chain_tracks([ca, cb], source, q);
+    let tracks = await chain_tracks([ca, cb], q);
     let result = compare_chains({ name: chain_title(ca), ...tracks.get(`${ca.entry} ${ca.label}`) },
                                 { name: chain_title(cb), ...tracks.get(`${cb.entry} ${cb.label}`) });
     return { ...result, ids: [chain_id(ca), chain_id(cb)] };

@@ -6,7 +6,6 @@ import { bandColour } from "../napasco.js";
 import { SIDE } from "../reading.js";
 import { useMedia } from "../hooks/useMedia.js";
 import { useOneD } from "../hooks/useOneD.js";
-import { withSource } from "../pairSource.js";
 
 // Monospaced, so the columns are evenly spaced.
 function measure(pre, map) {
@@ -29,8 +28,8 @@ function follow(pre, map, i, middle) {
   return at;
 }
 
-function OneD({ pdbId, source, colourBy, pin, link, tableRows, onFindRow }) {
-  const { map, error, sel, shown, kept, onPoint, onKeep } = useOneD(pdbId, source, pin, link);
+function OneD({ pdbId, colourBy, pin, link, tableRows, onFindRow }) {
+  const { map, error, sel, shown, kept, onPoint, onKeep } = useOneD(pdbId, pin, link);
   const side = useMedia(SIDE);
   const pre = useRef(null);
   const info = useRef(null);
@@ -98,7 +97,7 @@ function OneD({ pdbId, source, colourBy, pin, link, tableRows, onFindRow }) {
     if (to !== pinned) onKeep(to);
     keepRuler(follow(pre.current, map, to, act === "show"));
   };
-  const file = withSource(`/api/entries/${encodeURIComponent(map.pdb_id ?? pdbId)}/sequence_map?strands=${encodeURIComponent(map.shown.join(","))}&format=text`, source);
+  const file = `/api/entries/${encodeURIComponent(map.pdb_id ?? pdbId)}/sequence_map?strands=${encodeURIComponent(map.shown.join(","))}&format=text`;
 
   return (
     <div className="lbn" data-entry={pdbId}>
