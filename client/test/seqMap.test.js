@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 import map from "./seqmap4opj.json" with { type: "json" };
-import { W, prepare, drawingOf, rowGroups, rowColour, fitWidth, zoomStep, zoomed, viewBox, strandNote, strandsAfter, quickPick, classKey, dotPath } from "../src/seqMap.js";
+import { W, prepare, drawingOf, rowGroups, rowColour, fitWidth, zoomStep, zoomState, zoomed, viewBox, strandNote, strandsAfter, quickPick, classKey, dotPath } from "../src/seqMap.js";
 
 const p = prepare(map);
 const dr = drawingOf(map, p, W);
@@ -90,4 +90,11 @@ test("NAPASCO colours a row's pairs by band, grouping the ends; without bands th
   ]);
   expect(rowGroups(r, false)).toEqual([{ colour: rowColour("WC"), ends: [0, 7, 1, 6, 2, 5] }]);
   expect(rowGroups({ ...r, bands: undefined }, true)).toHaveLength(1);
+});
+
+test("zoomState: Fit is on when every column fits, Letters at reading width", () => {
+  expect(zoomState(800, W, 13)).toEqual({ fit: true, letters: true });
+  expect(zoomState(800, W, 76)).toEqual({ fit: false, letters: true });
+  expect(zoomState(800, 5, 76)).toEqual({ fit: true, letters: false });
+  expect(zoomState(0, W, 13).fit).toBe(false);
 });

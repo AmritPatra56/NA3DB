@@ -4,7 +4,7 @@ import SeqMapOverview from "./SeqMapOverview.jsx";
 import SeqMapZoom from "./SeqMapZoom.jsx";
 import { useMapZoom } from "../hooks/useMapZoom.js";
 import { useClientWidth } from "../hooks/useSize.js";
-import { LABEL_W, fileUrl, prepare, viewBox, centreOn, zoomStep } from "../seqMap.js";
+import { zoomState, fileUrl, prepare, viewBox, centreOn, zoomStep } from "../seqMap.js";
 
 // The map in the section: one toolbar line (colour, zoom, file, Full screen), the guide, the strands, then the map.
 function SeqMapStage({ map, banded, lead, guide, tail, children }) {
@@ -15,14 +15,15 @@ function SeqMapStage({ map, banded, lead, guide, tail, children }) {
   const { w, onZoom } = useMapZoom(scroll, p.n, onMoved);
   const view = useClientWidth(scroll, 0);
   const frame = viewBox(at, view, w, p.n);
-  const wider = view > 0 && p.n * w > view - LABEL_W;
+  const zoomAt = zoomState(view, w, p.n);
+  const wider = view > 0 && !zoomAt.fit;
   const scrollTo = (x) => { scroll.current.scrollLeft = x; };
 
   return (
     <>
       <div className="seqmap_bar">
         {lead}
-        <SeqMapZoom onPick={(z) => onZoom((was) => zoomStep(z, was, scroll.current.clientWidth, p.n))} />
+        <SeqMapZoom onPick={(z) => onZoom((was) => zoomStep(z, was, scroll.current.clientWidth, p.n))} {...zoomAt} />
         <span className="seqmap_bar_end">
           <a className="download download_small seqmap_file" href={fileUrl(map)} download title="The rows as text, in layered dot-bracket notation">Download notation</a>
           {tail}

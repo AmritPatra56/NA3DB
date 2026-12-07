@@ -151,6 +151,9 @@ export const fitWidth = (clientWidth, n) => Math.max(0.02, Math.min(W, (clientWi
 export const zoomStep = (z, was, clientWidth, n) =>
   z === "fit" ? fitWidth(clientWidth, n) : z === "read" ? W : was * (z === "in" ? 1.6 : 1 / 1.6);
 
+// Which zoom buttons are already true: every column on screen (Fit), columns at reading width (Letters).
+export const zoomState = (view, w, n) => ({ fit: view > 0 && n * w <= view - LABEL_W, letters: w === W });
+
 export function zoomed(was, w, left, clientWidth, n, at) {
   const view = clientWidth - LABEL_W;
   const there = at ?? view / 2;

@@ -6,7 +6,7 @@ import SeqMapZoom from "./SeqMapZoom.jsx";
 import { useFullMap } from "../hooks/useFullMap.js";
 import { useMapZoom } from "../hooks/useMapZoom.js";
 import { useClientWidth } from "../hooks/useSize.js";
-import { fileUrl, prepare, viewBox, centreOn, zoomStep } from "../seqMap.js";
+import { zoomState, fileUrl, prepare, viewBox, centreOn, zoomStep } from "../seqMap.js";
 
 function SeqMapFull({ first, banded, onCollapse }) {
   const box = useRef(null);
@@ -48,7 +48,7 @@ function SeqMapFull({ first, banded, onCollapse }) {
         <div className="av_top">
           <strong className="smd_id">{map.pdb_id}</strong>
           <span className="av_title">Sequence map · {map.names.join(" & ")}</span>
-          <SeqMapZoom onPick={(z) => onZoom((was) => zoomStep(z, was, scroll.current.clientWidth, p.n))} />
+          <SeqMapZoom onPick={(z) => onZoom((was) => zoomStep(z, was, scroll.current.clientWidth, p.n))} {...zoomState(view, w, p.n)} />
           <a className="download download_small smd_file" download href={fileUrl(map)}>Download notation</a>
           <button type="button" className="smd_close" title="Back to the page (Esc)" onClick={onCollapse}>Close</button>
         </div>
