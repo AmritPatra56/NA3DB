@@ -9,7 +9,7 @@ import TwoDDrawing from "./TwoDDrawing.jsx";
 import BandKey from "./BandKey.jsx";
 
 function TwoD({ pdbId, colourBy, active, link }) {
-  const two = useTwoD(pdbId, active);
+  const two = useTwoD(pdbId, active, link.pinned);
   const svg = useRef(null);
   const d = two.drawing;
   const zoom = usePanZoom(svg, d && `${pdbId}:${two.chain}`, two.full, d?.step);

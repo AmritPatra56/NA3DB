@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { pairKind, pairGroup, pairGroups, readHidden, toggleHidden, drawing, trim, fullBox, zoomAt, clampBox, isWhole, residueKey, nearest, focusIn, stepResidue, showIn } from "../src/twoD.js";
+import { pairKind, pairGroup, pairGroups, readHidden, toggleHidden, drawing, trim, fullBox, zoomAt, clampBox, isWhole, residueKey, nearest, focusIn, stepResidue, showIn, chainToFollow } from "../src/twoD.js";
 
 // A hairpin GGAAACC... in short: G1 C5 pair, A3 left out of the drawing.
 const MAP = {
@@ -134,4 +134,12 @@ test("each 2D pair carries its row's NAPASCO band; a map without bands gives non
   const banded = { ...MAP, rows: [{ ...MAP.rows[0], bands: ["band4", "band4"] }, { ...MAP.rows[1], bands: ["band0"] }] };
   expect(drawing(LAYOUT, banded).pairs.map((p) => `${p.a.num}-${p.b.num} ${p.band}`)).toEqual(["1-5 band4", "2-4 band0"]);
   expect(drawing(LAYOUT, MAP).pairs.map((p) => p.band)).toEqual([null, null]);
+});
+
+test("a pair kept from the table brings its own chain into the 2D, if that chain is drawn", () => {
+  const keys = ["A", "B"];
+  expect(chainToFollow(keys, "A", "B 12")).toBe("B");
+  expect(chainToFollow(keys, "B", "B 3")).toBe("B");
+  expect(chainToFollow(keys, "A", "C 5")).toBe("A");
+  expect(chainToFollow(keys, "B", null)).toBe("B");
 });

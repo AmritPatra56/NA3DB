@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react";
 import { useApi } from "./useApi.js";
-import { drawing, fullBox, pairGroups, readHidden, toggleHidden } from "../twoD.js";
+import { drawing, fullBox, pairGroups, readHidden, toggleHidden, chainToFollow } from "../twoD.js";
 import { recall, remember } from "../remember.js";
 import { TWO_D_HIDDEN } from "../constants.js";
 
-// Loads nothing until the 2D tile is first opened.
-export function useTwoD(pdbId, active) {
+// Loads nothing until the 2D tile is first opened. A newly kept nucleotide on another drawn chain switches to it.
+export function useTwoD(pdbId, active, kept) {
   const [opened, setOpened] = useState(active);
   const [picked, setPicked] = useState(null);
+  const [followed, setFollowed] = useState(null);
   const [hidden, setHidden] = useState(() => readHidden(recall(TWO_D_HIDDEN)));
   if (active && !opened) setOpened(true);
 
@@ -16,6 +17,11 @@ export function useTwoD(pdbId, active) {
   const chains = layouts.data?.chains ?? null;
   const keys = chains ? Object.keys(chains) : [];
   const chain = keys.includes(picked) ? picked : keys[0] ?? null;
+  if (kept !== followed && chains) {
+    setFollowed(kept);
+    const next = chainToFollow(keys, chain, kept);
+    if (next !== chain) setPicked(next);
+  }
 
   const mapRes = useApi(chain ? `/api/entries/${id}/sequence_map?strands=${encodeURIComponent(chain)}` : null);
   const map = mapRes.data;

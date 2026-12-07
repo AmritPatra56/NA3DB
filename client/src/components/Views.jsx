@@ -12,9 +12,9 @@ function Views({ pdbId, colourBy, viewer, choice, pin, full, onFull, onLeave, ta
   const [focus, setFocus] = useState({ point: null, pinned: null, n: null });
   const shows = (view) => (linked ? view !== "3d" : open === view);
 
-  // A pair shown from the Base pairs table becomes the kept nucleotide while linked.
+  // A pair shown from the Base pairs table becomes the kept nucleotide, so the 2D shows it too, linked or not.
   if (pin && pin.n !== focus.n) {
-    setFocus((was) => (linked ? { point: null, pinned: pin.a, n: pin.n } : { ...was, n: pin.n }));
+    setFocus({ point: null, pinned: pin.a, n: pin.n });
   }
 
   useEffect(() => {

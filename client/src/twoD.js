@@ -103,6 +103,12 @@ export const isWhole = (box, full) => box.w >= full.w - 1e-6;
 // The 1D names a nucleotide by strand and label_seq_id, so the two views can share it.
 export const residueKey = (chain, pos) => `${chain} ${pos}`;
 
+// The chain to show for a kept nucleotide ("chain pos"): its own if drawn, else the one shown now.
+export function chainToFollow(keys, shown, key) {
+  const chain = key ? key.slice(0, key.lastIndexOf(" ")) : null;
+  return keys.includes(chain) ? chain : shown;
+}
+
 // The drawn residue under a point, if one is close enough.
 export function nearest(residues, x, y, reach) {
   let best = null;
