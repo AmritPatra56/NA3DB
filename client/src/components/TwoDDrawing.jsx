@@ -99,6 +99,7 @@ function TwoDDrawing({ svgRef, d, pairs, chain, label, zoom, link, kept, banded,
           return (
             <g key={g.a.pos}>
               <title>{stepText(g.step, `${g.a.letter}${g.a.num}`, `${g.b.letter}${g.b.num}`)}</title>
+              <line x1={g.a.x} y1={g.a.y} x2={g.b.x} y2={g.b.y} className="two_d_step_halo" strokeWidth={s * 0.9} />
               <line {...t} className="two_d_step_edge" strokeWidth={s * 0.34} />
               <line x1={t.x1} y1={t.y1} x2={mid.x} y2={mid.y} stroke={c1} strokeWidth={s * 0.26} />
               <line x1={mid.x} y1={mid.y} x2={t.x2} y2={t.y2} stroke={c2} strokeWidth={s * 0.26} />

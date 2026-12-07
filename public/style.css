@@ -4267,11 +4267,13 @@ html:has(.seqmap_dialog[open]) { overflow: hidden; }
 .view_3d:not(.view_3d_ready) .view_3d_frame { opacity: 0; }
 
 .lbn_lines { position: relative; isolation: isolate; cursor: crosshair; }
-.lbn_band { position: absolute; top: 0; bottom: 0; z-index: -1; background: var(--accent-wash); box-shadow: inset 0 0 0 1px var(--accent); pointer-events: none; }
+.lbn_band { position: absolute; top: 0; bottom: 0; z-index: -1; background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: inset 0 0 0 1px var(--accent); pointer-events: none; }
 .lbn_partner { box-shadow: inset 0 0 0 1px var(--pair-wc); }
-.lbn_glow { box-shadow: none; }
+/* Strong enough to see on the light theme too: a tint plus a mark at the top of each lit column. */
+.lbn_glow { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 0 3px 0 var(--accent); }
 /* Conformation (13.6): the picked steps in the 2D, in their NtC colours. */
 .two_d_step_edge { stroke: var(--ntc-edge); }
+.two_d_step_halo { stroke: var(--accent); opacity: 0.22; stroke-linecap: round; }
 .two_d_steps line { stroke-linecap: butt; }
 .lbn_gone { position: absolute; top: 0; bottom: 0; z-index: 1; background: var(--bg-primary); opacity: 0.6; pointer-events: none; }
 .lbn_faded { opacity: 0.25; }
