@@ -1,13 +1,14 @@
 import { Fragment } from "react";
 import NtcGuide from "./NtcGuide.jsx";
 import { number, counted } from "../format.js";
+import { isNanFamily } from "../ntcBar.js";
 
+// Part 2 of Conformation; the no-class steps are a note under it, not a shape.
 function NtcFamilies({ ntc }) {
   return (
     <>
-      <div className="pair_caption">Steps by shape, each colour named</div>
       <NtcGuide ntcKey={ntc.key} />
-      {ntc.families.map((f) => (
+      {ntc.families.filter((f) => !isNanFamily(f)).map((f) => (
         <Fragment key={f.name}>
           <div className="ntc_family_name">{f.name} · {counted(f.n, "step", "steps")}</div>
           {f.classes.map((c) => (

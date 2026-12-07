@@ -5,7 +5,7 @@ import Views from "./Views.jsx";
 import ViewLink from "./ViewLink.jsx";
 import Sources from "./Sources.jsx";
 import BasePairs from "./BasePairs.jsx";
-import NtcFamilies from "./NtcFamilies.jsx";
+import Conformation from "./Conformation.jsx";
 import MapGuide from "./MapGuide.jsx";
 import SeqMap from "./SeqMap.jsx";
 import SameSeq from "./SameSeq.jsx";
@@ -113,7 +113,7 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
                                       rowOn={link.rowOn} find={link.find} onShowPair={showPair} onFindRow={link.onFindRow} /> },
     { id: "conformation", title: "Conformation", group: "structure",
       empty: conformation.length === 0,
-      body: <><StructureFacts rows={conformation} />{pairs.ntc?.families.length > 0 && <NtcFamilies ntc={pairs.ntc} />}</> },
+      body: <Conformation rows={conformation} ntc={pairs.ntc} /> },
     { id: "sequence-map", title: "Sequence map", group: "structure", empty: nucleicChains === 0,
       tools: nucleicChains > 0 && (<>
         {colourSwitch("map")}
