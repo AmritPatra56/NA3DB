@@ -4,6 +4,9 @@ import { rowKey } from "../lbn.js";
 import { ratingLabel, metricCell, rmsdCell } from "../napasco.js";
 
 // Every pair (12.12), with NApair's class and NAPASCO columns.
+// Longer lists scroll in their own box; a short one shows in full, so it never scrolls by a few pixels.
+const LONG_LIST = 40;
+
 function PairTable({ pairs, rowOn, find, onShowPair }) {
   const box = useRef(null);
 
@@ -21,7 +24,7 @@ function PairTable({ pairs, rowOn, find, onShowPair }) {
     <details ref={box} id="bp-all" className="pair_list">
       <summary>Show all {number(pairs.length)} pairs</summary>
       <p className="pair_hint">Select a pair to show it in the 1D view.</p>
-      <div className="molecule_scroll">
+      <div className={`molecule_scroll${pairs.length > LONG_LIST ? " pair_scroll" : ""}`}>
         <table className="molecule_table pair_table">
           <tbody>
             <tr>
