@@ -28,8 +28,9 @@ function follow(pre, map, i, middle) {
   return at;
 }
 
-function OneD({ pdbId, colourBy, glow, pin, link, tableRows, onFindRow }) {
-  const { map, error, sel, shown, kept, onPoint, onKeep } = useOneD(pdbId, pin, link);
+// kept: the page's kept nucleotide; not linked, the 1D follows it and reports its own taps (13.2).
+function OneD({ pdbId, colourBy, glow, pin, kept: pageKept, link, tableRows, onFindRow }) {
+  const { map, error, sel, shown, kept, onPoint, onKeep } = useOneD(pdbId, pin, link, pageKept);
   const side = useMedia(SIDE);
   const pre = useRef(null);
   const info = useRef(null);
@@ -43,8 +44,10 @@ function OneD({ pdbId, colourBy, glow, pin, link, tableRows, onFindRow }) {
     if (sel.pinned !== null) {
       const at = measure(pre.current, map);
       keepRuler(at);
-      pre.current.scrollLeft = scrollFor(sel.pinned, sel.other, at, pre.current.clientWidth);
+      pre.current.scrollLeft = scrollFor(sel.pinned, sel.other ?? sel.pinned, at, pre.current.clientWidth);
     }
+    // A nucleotide kept in the Sequence map stays there; only the table brings the page up to Views.
+    if (sel.quiet) return;
     if (side) info.current?.scrollIntoView({ block: "nearest" });
     else document.getElementById("views").scrollIntoView({ block: "start" });
   }, [sel, map, side]);

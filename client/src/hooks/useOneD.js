@@ -5,20 +5,34 @@ import { columnKey, columnOf, pairColumns, strandsOf } from "../lbn.js";
 // Linked, the table's pin and its notes do not apply.
 const LINKED = { point: null, pinned: null, other: null, back: null, n: null, missing: false };
 
+const FREE = { point: null, pinned: null, other: null, back: null, n: null, missing: false, quiet: false, pn: null, kn: 0 };
+
 // With a link, the nucleotide in focus belongs to Views and is shared with the 2D.
-export function useOneD(pdbId, pin, link) {
+// Without, the 1D keeps its own, follows the page's kept nucleotide (13.2) and reports its taps to it.
+// sel.n changes when the 1D should scroll to its pin; pn and kn are the last pin and kept change taken.
+export function useOneD(pdbId, pin, link, kept) {
   const [strands, setStrands] = useState({ list: [], n: null });
-  const [sel, setSel] = useState({ point: null, pinned: null, other: null, back: null, n: null, missing: false });
+  const [sel, setSel] = useState(FREE);
   const ask = strands.list.length ? `?strands=${encodeURIComponent(strands.list.join(","))}` : "";
   const res = useApi(`/api/entries/${encodeURIComponent(pdbId)}/sequence_map${ask}`);
   const map = res.data;
 
   // Adjusted during render when pin changes, so no effect and no extra paint.
-  if (pin && pin.n !== sel.n && map) {
+  if (pin && pin.n !== sel.pn && map) {
     const at = pairColumns(map, pin.a, pin.b);
-    if (at) setSel({ point: null, pinned: at[0], other: at[1], back: pin.row, n: pin.n, missing: false });
-    else if (strands.n !== pin.n) setStrands({ list: strandsOf(pin.a, pin.b), n: pin.n });
-    else setSel({ point: null, pinned: null, other: null, back: null, n: pin.n, missing: true });
+    const n = `p${pin.n}`;
+    if (at) setSel({ ...FREE, pinned: at[0], other: at[1], back: pin.row, n, pn: pin.n, kn: sel.kn });
+    else if (strands.n !== n) setStrands({ list: strandsOf(pin.a, pin.b), n });
+    else setSel({ ...FREE, n, missing: true, pn: pin.n, kn: sel.kn });
+  } else if (!link && kept && kept.n !== sel.kn && map) {
+    // The table's pin and the 1D's own taps are already shown; a pick from the map or the 2D is followed.
+    const n = `k${kept.n}`;
+    const i = kept.key === null ? null : columnOf(map, kept.key);
+    if (kept.from === "table" || kept.from === "1d") setSel((was) => ({ ...was, kn: kept.n }));
+    else if (kept.key === null) setSel((was) => ({ ...was, pinned: null, other: null, back: null, missing: false, kn: kept.n }));
+    else if (i !== null) setSel((was) => ({ ...FREE, pinned: i, n, quiet: true, pn: was.pn, kn: kept.n }));
+    else if (strands.n !== n) setStrands({ list: strandsOf(kept.key, kept.key), n });
+    else setSel((was) => ({ ...was, kn: kept.n }));
   }
 
   const known = map ?? res.stale;
@@ -42,6 +56,10 @@ export function useOneD(pdbId, pin, link) {
     kept: null,
     shown: sel.point ?? sel.pinned,
     onPoint: (i) => setSel((was) => (was.point === i ? was : { ...was, point: i, missing: false })),
-    onKeep: (i) => setSel((was) => ({ ...was, point: null, pinned: i === was.pinned ? null : i, back: null, missing: false })),
+    onKeep: (i) => {
+      const next = i === sel.pinned ? null : i;
+      setSel((was) => ({ ...was, point: null, pinned: next, other: null, back: null, missing: false }));
+      kept?.onSet(next === null || !known ? null : columnKey(known, next), "1d");
+    },
   };
 }

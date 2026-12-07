@@ -27,6 +27,7 @@ import { useHelp } from "../hooks/useHelp.js";
 import { useFolds } from "../hooks/useFolds.js";
 import { usePairLink } from "../hooks/usePairLink.js";
 import { useLitGroup } from "../hooks/useLitGroup.js";
+import { useKept } from "../hooks/useKept.js";
 import { groupMembers, groupLine, litOf } from "../pairGroup.js";
 import { rowsByPair } from "../lbn.js";
 import { useViewsShare } from "../hooks/useViewsShare.js";
@@ -56,9 +57,17 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
   const glow = useMemo(() => (members ? litOf(members) : null), [members]);
   const ensemble = pairs.napasco?.models.length > 1;
   const line = members ? groupLine(group.pick, members, bp.bar, Boolean(bp.sentence), ensemble ? bp.model : null) : null;
+  // One kept nucleotide for the 1D, the 2D and the Sequence map (13.2).
+  const kept = useKept();
   const showPair = (a, b, row) => {
     if (choice.open !== "2d") choice.onShow("1d");
     link.onShowPair(a, b, row);
+    kept.onSet(a, "table");
+  };
+  // From the Sequence map: up to Views, on a picture that can show the nucleotide.
+  const showInViews = () => {
+    if (!choice.linked && choice.open === "3d") choice.onShow("1d");
+    document.getElementById("views")?.scrollIntoView({ block: "start" });
   };
 
   // Each picture colours its pairs by type (as always) or by NAPASCO band, NApair's pairs only (12.13).
@@ -97,7 +106,7 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
           )}
         </>
       ),
-      body: nucleicChains > 0 && <Views pdbId={entry.pdb_id} colourBy={colourBy("views")} viewer={entry.viewer} choice={choice} pin={link.pin}
+      body: nucleicChains > 0 && <Views pdbId={entry.pdb_id} colourBy={colourBy("views")} viewer={entry.viewer} choice={choice} pin={link.pin} kept={kept}
                                          full={full} onFull={() => pushMark({ views: "full" })} onLeave={back}
                                          tableRows={rowsByPair(pairs.base_pairs?.rows ?? [])} onFindRow={link.onFindRow} glow={glow} /> },
     { id: "overview", title: "Overview", group: "overview",
@@ -127,6 +136,7 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
       body: <Conformation rows={conformation} ntc={pairs.ntc} /> },
     { id: "sequence-map", title: "Sequence map", group: "structure", empty: nucleicChains === 0,
       body: nucleicChains > 0 && <SeqMap pdbId={entry.pdb_id} colourBy={colourBy("map")} expanded={expanded?.seqmap === true} onCollapse={back}
+                                         kept={kept} onShowInViews={showInViews}
                                          lead={colourSwitch("map")} guide={<MapGuide />}
                                          tail={<button type="button" className="download download_small band_full" aria-haspopup="dialog"
                                                        title="The whole window, with a list of every strand" onClick={openMap}>Full screen</button>} /> },

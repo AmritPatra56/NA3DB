@@ -7,7 +7,7 @@ import { useClientWidth } from "../hooks/useSize.js";
 import { zoomState, fileUrl, prepare, viewBox, centreOn, zoomStep } from "../seqMap.js";
 
 // The map in the section: one toolbar line (colour, zoom, file, Full screen), the guide, the strands, then the map.
-function SeqMapStage({ map, banded, lead, guide, tail, children }) {
+function SeqMapStage({ map, banded, lead, guide, tail, kept, onShowInViews, children }) {
   const scroll = useRef(null);
   const p = useMemo(() => prepare(map), [map]);
   const [at, setAt] = useState(0);
@@ -32,7 +32,8 @@ function SeqMapStage({ map, banded, lead, guide, tail, children }) {
       {guide}
       <div className="seqmap_tools">{children}</div>
       {wider && <SeqMapOverview map={map} p={p} frame={frame} onCentre={(i) => scrollTo(centreOn(i, w, scroll.current.clientWidth))} />}
-      <SeqMapView map={map} banded={banded} w={w} scrollRef={scroll} onScroll={(ev) => onMoved(ev.currentTarget.scrollLeft)} />
+      <SeqMapView map={map} banded={banded} w={w} scrollRef={scroll} onScroll={(ev) => onMoved(ev.currentTarget.scrollLeft)}
+                  kept={kept} onShowInViews={onShowInViews} />
     </>
   );
 }

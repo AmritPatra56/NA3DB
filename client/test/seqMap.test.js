@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 import map from "./seqmap4opj.json" with { type: "json" };
-import { W, prepare, drawingOf, rowGroups, rowColour, fitWidth, zoomStep, zoomState, zoomed, viewBox, strandNote, strandsAfter, quickPick, classKey, dotPath } from "../src/seqMap.js";
+import { W, prepare, drawingOf, rowGroups, rowColour, fitWidth, zoomStep, zoomState, zoomed, viewBox, strandNote, strandsAfter, strandToShow, quickPick, classKey, dotPath } from "../src/seqMap.js";
 
 const p = prepare(map);
 const dr = drawingOf(map, p, W);
@@ -97,4 +97,12 @@ test("zoomState: Fit is on when every column fits, Letters at reading width", ()
   expect(zoomState(800, W, 76)).toEqual({ fit: false, letters: true });
   expect(zoomState(800, 5, 76)).toEqual({ fit: true, letters: false });
   expect(zoomState(0, W, 13).fit).toBe(false);
+});
+
+test("a kept nucleotide on a hidden strand adds that strand", () => {
+  expect(strandToShow(map, "A 5")).toEqual(map.strands[0]);
+  expect(strandToShow(map, "A:3 2")?.key).toBe("A:3");
+  expect(strandToShow(map, "A:2 5")).toBeNull();
+  expect(strandToShow(map, "Z 1")).toBeNull();
+  expect(strandToShow(map, null)).toBeNull();
 });

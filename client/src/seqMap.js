@@ -20,6 +20,14 @@ export const fileUrl = (map) =>
 export const strandNote = (map, s) => `${s.length} nt` + (s.partners.length
   ? ` · pairs with ${s.partners.map((k) => map.strands.find((t) => t.key === k)?.name ?? k).join(", ")}` : " · no pairs");
 
+// The strand to add so a kept nucleotide ("strand pos") can be drawn; null when it is drawn or unknown (13.2).
+export function strandToShow(map, key) {
+  if (!key) return null;
+  const strand = key.slice(0, key.lastIndexOf(" "));
+  if (map.shown.includes(strand)) return null;
+  return map.strands.find((s) => s.key === strand) ?? null;
+}
+
 export const strandsAfter = (map, s) => map.strands.map((t) => t.key)
   .filter((k) => (k === s.key ? !map.shown.includes(s.key) : map.shown.includes(k)));
 

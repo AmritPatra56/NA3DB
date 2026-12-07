@@ -10,7 +10,8 @@ function Step({ s, a, b, res }) {
   return <span className="seqmap_step">{where}<NtcSwatch ntc={s.ntc} /> <b>{s.ntc}</b> {s.cana} · confal {s.confal ?? "–"}</span>;
 }
 
-function SeqMapInfo({ map, p, shown, note, onJump }) {
+// onShowInViews: given while the nucleotide shown is the kept one, so the link goes up to it (13.2).
+function SeqMapInfo({ map, p, shown, note, onJump, onShowInViews }) {
   const c = shown === null ? null : map.cols[shown];
   if (!c) return <div className="seqmap_info" aria-live="polite">{note ?? <span className="seqmap_hint">{HINT}</span>}</div>;
   const links = p.links[shown];
@@ -29,6 +30,7 @@ function SeqMapInfo({ map, p, shown, note, onJump }) {
       }) : <span className="seqmap_pair seqmap_none">unpaired</span>}
       <Step s={p.stepAt.get(shown - 1)} a={shown - 1} b={shown} res={p.res} />
       <Step s={p.stepAt.get(shown)} a={shown} b={shown + 1} res={p.res} />
+      {onShowInViews && <button type="button" className="link_button seqmap_views" onClick={onShowInViews}>Show in Views</button>}
     </div>
   );
 }
