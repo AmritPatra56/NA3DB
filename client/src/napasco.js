@@ -7,6 +7,29 @@ export const RATINGS = [
   { key: "not_applicable", label: "not applicable" },
 ];
 
+// The ratings count annotations, not pairs: NApair can annotate one pair twice
+// (1B23 C16–C59 is tWW_C-C_1 and tWW_C-C_2), so 27 pairs can carry 28 ratings.
+export const annotationTotal = (counts) => RATINGS.reduce((sum, r) => sum + (counts[r.key] ?? 0), 0);
+
+// Why the annotations outnumber the pairs, or null when they do not.
+// Only one model's rows are on the page, so an ensemble gets the reason without names.
+export function twiceWords(counts, rows, models) {
+  const total = annotationTotal(counts);
+  if (total <= counts.pairs) return null;
+  const tail = `so there are ${total.toLocaleString("en-GB")}`;
+  const many = models > 1 ? [] : rows.filter((r) => r.annotations > 1);
+  if (many.length === 0) return { before: `Some pairs have more than one annotation, ${tail}.`, rows: [], after: "" };
+  if (many.length === 1) {
+    const n = many[0].annotations;
+    return { before: "One pair, ", rows: many, after: ` (${many[0].family}), has ${n === 2 ? "two" : n} annotations, ${tail}.` };
+  }
+  const times = many.every((r) => r.annotations === 2) ? "two annotations" : "more than one annotation";
+  return { before: `${many.length} pairs have ${times}, ${tail}: `, rows: many, after: "." };
+}
+
+// "C16 – C59" in the table, "C16–C59" in a sentence; the chain goes first when there are several.
+export const pairName = (row, oneChain) => `${oneChain ? "" : `${row.chain} `}${row.pair.replace(" – ", "–")}`;
+
 export const ratingLabel = (rating) => RATINGS.find((r) => r.key === rating)?.label ?? "";
 
 // Table cells: empty when NApair gives no value, never "0".

@@ -110,7 +110,7 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
       body: pairs.base_pairs && <BasePairs pdbId={entry.pdb_id} colourBy={colourBy("arcs")} bp={pairs.base_pairs} napasco={pairs.napasco} view={pairs.arc_view}
                                       expanded={expanded?.arc === pairs.arc_view.key}
                                       onExpand={() => pushMark({ arc: pairs.arc_view.key })} onCollapse={back}
-                                      rowOn={link.rowOn} find={link.find} onShowPair={showPair} /> },
+                                      rowOn={link.rowOn} find={link.find} onShowPair={showPair} onFindRow={link.onFindRow} /> },
     { id: "conformation", title: "Conformation", group: "structure",
       empty: conformation.length === 0,
       body: <><StructureFacts rows={conformation} />{pairs.ntc?.families.length > 0 && <NtcFamilies ntc={pairs.ntc} />}</> },

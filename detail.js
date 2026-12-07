@@ -345,6 +345,7 @@ export function base_pair_section(pairs) {
             pair: `${p.res_1} – ${p.res_2}`, family: p.family, name: family_name(p.family), kind: p.kind,
             class: p.class ?? null, sub_class: p.sub_class ?? null, napasco: p.napasco ?? null,
             rating: p.rating ?? null, rmsd: p.rmsd ?? null, nearest: curated_name(p.nearest),
+            annotations: p.annotations ?? 1,
             ends: [[p.label_1, p.copy_1, p.pos_1], [p.label_2, p.copy_2, p.pos_2]]
                 .map(([label, copy, pos]) => `${strand_token(label, String(copy ?? IDENTITY))} ${pos}`)
         }))

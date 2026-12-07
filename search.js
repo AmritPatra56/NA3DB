@@ -824,7 +824,9 @@ function pairs_from(entries, chains = null) {
                     l.pdb_ins_code_1, l.struct_oper_id_1, l.auth_asym_id_1, l.auth_seq_id_1,
                     l.label_asym_id_2 AS asym_id_2, l.label_seq_id_2 AS seq_id_2, l.label_comp_id_2 AS comp_id_2,
                     l.pdb_ins_code_2, l.struct_oper_id_2, l.auth_asym_id_2, l.auth_seq_id_2,
-                    a.lw_family_name AS lw_family, a.id AS annotation_id
+                    a.lw_family_name AS lw_family, a.id AS annotation_id,
+                    -- NApair can annotate one pair twice (1B23 C16–C59), so its ratings can outnumber the pairs.
+                    count(*) OVER (PARTITION BY l.entry_id, l.id)::int AS annotations
                FROM ndb_base_pair_list l ${only}
                JOIN ndb_base_pair_annotation a ON (a.entry_id, a.base_pair_id) = (l.entry_id, l.id)
               WHERE l.entry_id ${entries}
@@ -873,7 +875,7 @@ export async function entry_base_pairs(id, q = query) {
                 -- The two bases in order, T kept apart from U ('AT', 'AU',
                 -- 'CG', 'GU'), so the section can say A–T for DNA.
                 least(letter_1, letter_2) || greatest(letter_1, letter_2) AS bases,
-                class, sub_class, napasco, rating, rmsd, nearest
+                class, sub_class, napasco, rating, rmsd, nearest, annotations
            FROM b
           ORDER BY length(auth_asym_id_1), auth_asym_id_1, seq_id_1, seq_id_2`,
         [as_text(id).trim()]

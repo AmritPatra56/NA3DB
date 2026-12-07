@@ -2420,30 +2420,28 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     font-size: 12px;
     color: var(--text-dim);
 }
-.pair_families {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    font-size: 13px;
-}
-.pair_families > span {
-    padding: 2px 8px;
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    background: var(--bg-secondary);
-    cursor: help;
-}
-.napasco_line {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 14px;
-    font-size: 13px;
-}
-.napasco_ratings { margin-top: 4px; color: var(--text-muted); }
+/* Base pairs: part 1 (what pairs are there) and part 2 (NAPASCO) in one box. */
+.bp_box { margin-top: 10px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; }
+.bp_heading { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+.bp_line { margin: 0 0 6px; font-size: 13px; }
+.bp_dim { color: var(--text-dim); }
+.bp_families { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; font-size: 12px; }
+.bp_chip { padding: 2px 7px; border: 1px solid var(--border); border-radius: 4px; cursor: help; }
+.bp_note { margin: 8px 0 0; font-size: 12px; color: var(--text-dim); }
+.bp_rule { margin: 14px 0; border-top: 1px solid var(--border); }
+.bp_box .pair_list { margin-top: 0; }
+.napasco_block { display: flex; gap: 16px; align-items: center; }
+.napasco_score { min-width: 64px; text-align: center; }
+.napasco_score b { display: block; font-size: 24px; font-weight: 600; }
+.napasco_score span { font-size: 11px; color: var(--text-dim); }
+.napasco_side { flex: 1; min-width: 0; }
+.rating_preferred { background: #1d9e75; color: #fff; }
+.rating_of_concern { background: var(--napasco-band0); color: #fff; }
+.rating_not_applicable { background: var(--napasco-unscored); color: #475569; }
 .napasco_table td, .napasco_table th { text-align: right; }
 .napasco_table tr.model_shown td { background: var(--accent-wash); font-weight: 600; }
 .napasco_table td:first-child, .napasco_table th:first-child { text-align: left; }
-.pair_chains, .pair_links { margin: 12px 0 0; font-size: 13px; }
+.pair_links { margin: 12px 0 0; font-size: 13px; }
 .pair_list { font-size: 13px; }
 .pair_links { padding-left: 18px; }
 .pair_list { margin-top: 12px; }
@@ -2649,7 +2647,6 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     .box_suggest li[role="option"] { min-height: 44px; align-items: center; }
 }
 
-.pair_head { display: flex; align-items: center; gap: 8px; }
 
 .more_rows_toggle {
     border: none;
