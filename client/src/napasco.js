@@ -1,4 +1,6 @@
 // NAPASCO numbers as the page shows them (12.10).
+import { counted, number } from "./format.js";
+
 export const scoreText = (score) => (score === null || score === undefined ? "not scored" : score.toFixed(2));
 
 export const RATINGS = [
@@ -16,7 +18,7 @@ export const annotationTotal = (counts) => RATINGS.reduce((sum, r) => sum + (cou
 export function twiceWords(counts, rows, models) {
   const total = annotationTotal(counts);
   if (total <= counts.pairs) return null;
-  const tail = `so there are ${total.toLocaleString("en-GB")}`;
+  const tail = `so there are ${number(total)}`;
   const many = models > 1 ? [] : rows.filter((r) => r.annotations > 1);
   if (many.length === 0) return { before: `Some pairs have more than one annotation, ${tail}.`, rows: [], after: "" };
   if (many.length === 1) {
@@ -38,7 +40,7 @@ export const rmsdCell = (v) => (v === null || v === undefined ? "" : v.toFixed(3
 
 // An ensemble's total sums every model (1ANR: 168 in 20 models), so it says so (12.12).
 export const pairsText = (pairs, models) =>
-  `${pairs.toLocaleString("en-GB")} ${pairs === 1 ? "pair" : "pairs"}${models > 1 ? ` in ${models} models` : ""}`;
+  `${counted(pairs, "pair", "pairs")}${models > 1 ? ` in ${models} models` : ""}`;
 
 // "Colour pairs by NAPASCO" (12.13): the 3D viewer's five bands, its labels and colours.
 // The server sorts each pair into its band (napasco_band in detail.js); these only name and colour them.

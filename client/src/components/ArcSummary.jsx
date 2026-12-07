@@ -1,5 +1,5 @@
 import { countsOf } from "../arcView.js";
-import { number } from "../format.js";
+import { counted, number } from "../format.js";
 
 function ArcSummary({ d }) {
   const c = countsOf(d);
@@ -9,7 +9,7 @@ function ArcSummary({ d }) {
     ["Base pairs", number(d.pairs.length)],
     ["cWW Watson–Crick", number(c.kinds.wc)],
     ["cWW G–U", number(c.kinds.gu)],
-    ["Others", <>{number(c.kinds.nc)}{c.kinds.nc > 0 && <> <small>{c.families} {c.families === 1 ? "family" : "families"}</small></>}</>],
+    ["Others", <>{number(c.kinds.nc)}{c.kinds.nc > 0 && <> <small>{counted(c.families, "family", "families")}</small></>}</>],
     ["Nucleotides", <>{number(c.nucleotides)}{c.modified > 0 && <> <small>{number(c.modified)} modified</small></>}</>],
     ["Strands", <>{number(strands)} <small>{names}</small></>],
   ];
