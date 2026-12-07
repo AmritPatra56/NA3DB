@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { pairKind, pairGroup, pairGroups, readHidden, toggleHidden, drawing, trim, fullBox, zoomAt, clampBox, isWhole, residueKey, nearest, focusIn, stepResidue, showIn, chainToFollow, twoDInfo } from "../src/twoD.js";
+import { pairKind, pairGroup, pairGroups, readHidden, toggleHidden, drawing, trim, fullBox, zoomAt, clampBox, isWhole, residueKey, nearest, focusIn, stepResidue, showIn, chainToFollow, twoDInfo, awayNote } from "../src/twoD.js";
 
 // A hairpin GGAAACC... in short: G1 C5 pair, A3 left out of the drawing.
 const MAP = {
@@ -152,4 +152,14 @@ test("the line under the 2D: the nucleotide in focus, Back to the table, or why 
   expect(twoDInfo(map, "A 1", { ...pin, b: "B 7" }).missing).toMatch(/two chains/);
   expect(twoDInfo(map, "B 2", { ...pin, a: "B 2" }).missing).toMatch(/not in the 2D/);
   expect(twoDInfo(map, null, null)).toEqual({ shown: null, back: null, missing: null });
+});
+
+test("the 2D says why a picked nucleotide has no ring", () => {
+  const d = drawing(LAYOUT, MAP);
+  const names = { A: "A", "A:2": "A′" };
+  expect(awayNote(["A"], "A", d, "A 1", names)).toBeNull();
+  expect(awayNote(["A"], "A", d, null, names)).toBeNull();
+  expect(awayNote(["A"], "A", d, "A 3", names)).toBe("The picked nucleotide is not in this drawing.");
+  expect(awayNote(["A"], "A", d, "A:2 1", names)).toBe("The picked nucleotide is on chain A′, which has no 2D drawing.");
+  expect(awayNote(["A", "B"], "A", d, "B 1", names)).toBeNull();
 });

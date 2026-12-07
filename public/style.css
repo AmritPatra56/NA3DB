@@ -4172,6 +4172,7 @@ html:has(.seqmap_dialog[open]) { overflow: hidden; }
 .lbn_lines:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .two_d_svg:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 /* The key tip shows only while the 1D or 2D has focus, so only when the keys work. */
+.two_d_away { margin: 4px 0 0; font-size: 13px; color: var(--text-muted); }
 .lbn_keys { display: none; margin: 4px 0 0; font-size: 13px; color: var(--text-muted); }
 .lbn:focus-within .lbn_keys, .two_d:focus-within .lbn_keys { display: block; }
 @media (pointer: coarse) { .lbn:focus-within .lbn_keys, .two_d:focus-within .lbn_keys { display: none; } }

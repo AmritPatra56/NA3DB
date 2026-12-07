@@ -110,6 +110,15 @@ export function chainToFollow(keys, shown, key) {
   return keys.includes(chain) ? chain : shown;
 }
 
+// Why a kept nucleotide has no ring here: it is on a chain with no 2D drawing, or not in this drawing.
+export function awayNote(keys, chain, d, key, names) {
+  if (!key || !d || focusIn(d, chain, key)) return null;
+  const its = key.slice(0, key.lastIndexOf(" "));
+  if (its === chain) return "The picked nucleotide is not in this drawing.";
+  if (keys.includes(its)) return null;
+  return `The picked nucleotide is on chain ${names[its] ?? its}, which has no 2D drawing.`;
+}
+
 // The drawn residue under a point, if one is close enough.
 export function nearest(residues, x, y, reach) {
   let best = null;

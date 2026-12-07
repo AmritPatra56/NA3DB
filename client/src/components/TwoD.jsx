@@ -3,7 +3,7 @@ import { useTwoD } from "../hooks/useTwoD.js";
 import { usePanZoom } from "../hooks/usePanZoom.js";
 import { counted, number } from "../format.js";
 import { HINT, KEYS_TIP, columnWords } from "../lbn.js";
-import { focusIn, twoDInfo } from "../twoD.js";
+import { awayNote, focusIn, twoDInfo } from "../twoD.js";
 import { SIDE } from "../reading.js";
 import { useMedia } from "../hooks/useMedia.js";
 import LbnInfo from "./LbnInfo.jsx";
@@ -31,6 +31,7 @@ function TwoD({ pdbId, colourBy, glow, active, link, table }) {
 
   const name = (k) => two.names[k] ?? k;
   const kept = d ? focusIn(d, two.chain, link.pinned)?.pos ?? null : null;
+  const away = awayNote(two.keys, two.chain, d, link.pinned, two.names);
   const info = table && d ? twoDInfo(two.map, link.key, table.pin) : null;
   const banded = colourBy === "napasco" && Boolean(d?.pairs.some((p) => p.band));
 
@@ -58,6 +59,7 @@ function TwoD({ pdbId, colourBy, glow, active, link, table }) {
         {!d && <p className="seqmap_wait">Reading the 2D layout…</p>}
         {d && <TwoDDrawing svgRef={svg} d={d} pairs={two.pairs} chain={two.chain} label={name(two.chain)}
                            zoom={zoom} link={link} kept={kept} banded={banded} glow={glow} />}
+        {away && <p className="two_d_away">{away}</p>}
         {kept !== null && <p className="lbn_keys">{KEYS_TIP}</p>}
       </div>
       {info && (
