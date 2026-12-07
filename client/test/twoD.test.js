@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { pairKind, pairGroup, pairGroups, readHidden, toggleHidden, drawing, trim, fullBox, zoomAt, clampBox, isWhole, residueKey, nearest, focusIn, stepResidue, showIn, chainToFollow, twoDInfo, awayNote } from "../src/twoD.js";
+import { pairKind, pairGroup, pairGroups, readHidden, toggleHidden, drawing, trim, fullBox, zoomAt, clampBox, isWhole, residueKey, nearest, focusIn, stepResidue, showIn, chainToFollow, twoDInfo, awayNote, gapOf } from "../src/twoD.js";
 
 // A hairpin GGAAACC... in short: G1 C5 pair, A3 left out of the drawing.
 const MAP = {
@@ -162,4 +162,34 @@ test("the 2D says why a picked nucleotide has no ring", () => {
   expect(awayNote(["A"], "A", d, "A 3", names)).toBe("The picked nucleotide is not in this drawing.");
   expect(awayNote(["A"], "A", d, "A:2 1", names)).toBe("The picked nucleotide is on chain A′, which has no 2D drawing.");
   expect(awayNote(["A", "B"], "A", d, "B 1", names)).toBeNull();
+});
+
+test("missing nucleotides: grey with a dashed ring when drawn, a lit dashed line when not (13.3)", () => {
+  const gone = (i) => (c) => (i.includes(c[4]) ? [c[0], c[1], 0, c[3], c[4]] : c);
+  const map = { ...MAP, cols: MAP.cols.map(gone([1, 3])) };
+  const drawn = drawing(LAYOUT, map);
+  expect(drawn.residues.find((r) => r.pos === 1).gone).toBe(true);
+  expect(drawn.residues.find((r) => r.pos === 2).gone).toBe(false);
+  expect(drawn.stubs).toEqual([]);
+  expect(gapOf(drawn, "A", "A 3")).toMatchObject({ from: 3, to: 3 });
+  expect(gapOf(drawn, "A", "A 2")).toBeNull();
+  expect(gapOf(drawn, "A", "B 3")).toBeNull();
+
+  const d = drawing({ ...LAYOUT, points: LAYOUT.points.slice(1) }, map);
+  expect(d.stubs).toHaveLength(1);
+  expect(gapOf(d, "A", "A 1")).toMatchObject({ from: 1, to: 1 });
+  expect(awayNote(["A"], "A", d, "A 1", {})).toBe("This nucleotide has no atoms in the file. It is drawn in grey where it would be.");
+  // The faint letter sits one step past the end, inside the whole-drawing box.
+  expect(d.ghosts).toHaveLength(1);
+  const [g] = d.ghosts;
+  const end = d.residues[0];
+  expect(g).toMatchObject({ pos: 1, letter: map.cols[0][0] });
+  expect(Math.hypot(g.x - end.x, g.y - end.y)).toBeCloseTo(d.step);
+  const box = fullBox(d);
+  expect(g.x).toBeGreaterThanOrEqual(box.x);
+  expect(g.y).toBeGreaterThanOrEqual(box.y);
+  expect(g.x).toBeLessThanOrEqual(box.x + box.w);
+  expect(g.y).toBeLessThanOrEqual(box.y + box.h);
+  // No room in a short gap: the dashed line alone.
+  expect(drawn.ghosts.filter((x) => x.pos === 3).length).toBeLessThanOrEqual(1);
 });

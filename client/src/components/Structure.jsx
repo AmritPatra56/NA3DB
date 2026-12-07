@@ -69,6 +69,11 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
     if (!choice.linked && choice.open === "3d") choice.onShow("1d");
     document.getElementById("views")?.scrollIntoView({ block: "start" });
   };
+  // A missing run in Molecules: kept like any pick, then up to Views to see where it would be (13.3).
+  const pickMissing = (at) => {
+    kept.onSet(at, "molecules");
+    showInViews();
+  };
 
   // Each picture colours its pairs by type (as always) or by NAPASCO band, NApair's pairs only (12.13).
   const [colours, setColours] = useState({ views: "type", arcs: "type", map: "type" });
@@ -113,7 +118,7 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
       body: <StructureFacts rows={shown.filter((row) => !CONFORMATION.has(row.key))} pdbId={entry.pdb_id} cited={Boolean(entry.citation)} /> },
     { id: "molecules", title: "Molecules", group: "composition", empty: rowCount(groups.molecules) === 0,
       tools: <EntryFasta pdbId={entry.pdb_id} fasta={molecules.fasta} />,
-      body: <Molecules sectionId="molecules" pdbId={entry.pdb_id} groups={groups.molecules} summary={molecules.summary} /> },
+      body: <Molecules sectionId="molecules" pdbId={entry.pdb_id} groups={groups.molecules} summary={molecules.summary} onPickMissing={pickMissing} /> },
     { id: "sources", title: "Sources", group: "composition", empty: !molecules.sources?.rows.length,
       body: molecules.sources?.rows.length > 0 && <Sources sources={molecules.sources} /> },
     { id: "modified-nucleotides", title: "Modified nucleotides", group: "composition",

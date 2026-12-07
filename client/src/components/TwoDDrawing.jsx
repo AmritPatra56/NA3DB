@@ -1,20 +1,25 @@
 import { pairKey, pinKey } from "../lbn.js";
 import { bandColour } from "../napasco.js";
-import { focusIn, nearest, residueKey, stepResidue, trim } from "../twoD.js";
+import { focusIn, gapOf, nearest, residueKey, stepResidue, trim } from "../twoD.js";
 
 // The drawing itself. Pointing at a nucleotide, or tapping it, goes up to Views (link).
 // glow: the pairs and bases a count in Base pairs lights up (13.1); the rest fades.
 function TwoDDrawing({ svgRef, d, pairs, chain, label, zoom, link, kept, banded, glow }) {
   const s = d.step;
   const focus = focusIn(d, chain, link.key);
+  const gapOn = focus ? null : gapOf(d, chain, link.key);
   const lit = (r) => glow?.ends.has(residueKey(chain, r.pos));
   const glowing = Boolean(glow && d.residues.some(lit));
   const litPair = (p) => glowing && glow.pairs.has(pairKey(residueKey(chain, p.a.pos), residueKey(chain, p.b.pos)));
   const at = (ev) => {
     const p = zoom.toDrawing(ev);
-    const r = nearest(d.residues, p.x, p.y, s * 0.6);
+    const r = nearest([...d.residues, ...d.ghosts], p.x, p.y, s * 0.6);
     return r ? residueKey(chain, r.pos) : null;
   };
+  const ghostOn = (g) => link.key === residueKey(chain, g.pos);
+  // A gap's line runs through its faint letters, a piece between each.
+  const gaps = [...d.backbone.filter((g) => g.gap), ...d.stubs.map((g) => ({ ...g, b: { x: g.x, y: g.y } }))];
+  const pieces = (g) => [g.a, ...g.ghosts, g.b].slice(1).map((b, n, all) => ({ a: n ? all[n - 1] : g.a, b }));
   const touches = (p) => focus && (p.a.pos === focus.pos || p.b.pos === focus.pos);
   const ring = (r) => {
     if (focus && r.pos === focus.pos) return "two_d_focus";
@@ -56,15 +61,27 @@ function TwoDDrawing({ svgRef, d, pairs, chain, label, zoom, link, kept, banded,
          onClick={(ev) => { if (!zoom.wasDrag()) link.onKeep(at(ev)); }}>
       <g className="two_d_rings" strokeWidth={s * 0.08}>
         {d.residues.map((r) => {
-          const c = ring(r);
-          return c && <circle key={r.pos} cx={r.x} cy={r.y} r={s * 0.5} className={c} />;
+          const c = ring(r) ?? (r.gone ? "two_d_gone_ring" : null);
+          return c && <circle key={r.pos} cx={r.x} cy={r.y} r={s * 0.5} className={c}
+                              strokeDasharray={c === "two_d_gone_ring" ? `${s * 0.12} ${s * 0.12}` : undefined} />;
         })}
+        {d.ghosts.map((g) => (
+          <circle key={`x${g.pos}`} cx={g.x} cy={g.y} r={s * 0.5} className={ghostOn(g) ? "two_d_focus" : "two_d_gone_ring"}
+                  strokeDasharray={ghostOn(g) ? undefined : `${s * 0.12} ${s * 0.12}`} />
+        ))}
       </g>
       <g className="two_d_backbone" strokeWidth={s * 0.06}>
-        {d.backbone.map(({ a, b, gap }) => {
-          const t = trim(a, b, s * 0.38);
-          return t && <line key={a.pos} {...t} className={gap ? "two_d_gap" : undefined}
-                            strokeDasharray={gap ? `${s * 0.15} ${s * 0.15}` : undefined} />;
+        {d.backbone.filter((g) => !g.gap).map((g) => {
+          const t = trim(g.a, g.b, s * 0.38);
+          return t && <line key={`${g.a.pos} ${g.from}`} {...t} />;
+        })}
+        {gaps.flatMap((g) => {
+          const on = gapOn?.from === g.from;
+          return pieces(g).map((piece, n) => {
+            const t = trim(piece.a, piece.b, s * 0.38);
+            return t && <line key={`${g.from} ${n}`} {...t} className={on ? "two_d_gap two_d_gap_on" : "two_d_gap"}
+                              strokeWidth={on ? s * 0.14 : undefined} strokeDasharray={`${s * 0.15} ${s * 0.15}`} />;
+          });
         })}
       </g>
       <g className="two_d_pairs" strokeWidth={s * 0.12}>
@@ -83,9 +100,15 @@ function TwoDDrawing({ svgRef, d, pairs, chain, label, zoom, link, kept, banded,
       <g className="two_d_letters" fontSize={s * 0.72}>
         {d.residues.map((r) => (
           <text key={r.pos} x={r.x} y={r.y}
-                className={[r.letter === r.letter.toLowerCase() && "two_d_mod", glowing && !lit(r) && "two_d_faded"].filter(Boolean).join(" ") || undefined}>
+                className={[r.letter === r.letter.toLowerCase() && "two_d_mod", r.gone && "two_d_gone", glowing && !lit(r) && "two_d_faded"].filter(Boolean).join(" ") || undefined}>
             <title>{`${label}:${r.letter}${r.num}`}</title>
             {r.letter}
+          </text>
+        ))}
+        {d.ghosts.map((g) => (
+          <text key={`x${g.pos}`} x={g.x} y={g.y} className="two_d_gone">
+            <title>{`${label}:${g.letter}${g.num}, not modelled`}</title>
+            {g.letter}
           </text>
         ))}
       </g>

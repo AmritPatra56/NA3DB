@@ -2,6 +2,20 @@ export const LABEL = 7;   // "seq", "WC", "tWH"... padded so the columns line up
 
 export const HINT = "Point at or tap a nucleotide to see what it pairs with.";
 
+export const NO_ATOMS = "not modelled, no atoms in the file";
+
+// Runs of nucleotides with no atoms in the file, greyed in the 1D (13.3); skip stays clear so its band shows.
+export function goneRuns(map, skip = null) {
+  const runs = [];
+  map.cols.forEach((c, i) => {
+    if (!c || c[2] || i === skip) return;
+    const last = runs[runs.length - 1];
+    if (last && last.at + last.n === i) last.n += 1;
+    else runs.push({ at: i, n: 1 });
+  });
+  return runs;
+}
+
 export function lbnLines(map) {
   let names = "";
   let at = 0;
@@ -55,7 +69,8 @@ export function columnWords(map, i) {
       partners.push({ col: a === i ? b : a, text: `${residue(map, a === i ? b : a)} (${family})` });
     }
   }
-  return { partners: partners.map((p) => p.col), head: `${residue(map, i)}${map.cols[i][2] ? "" : ", not in the model"}`, items: partners };
+  const gone = !map.cols[i][2];
+  return { partners: partners.map((p) => p.col), head: `${residue(map, i)}${gone ? `, ${NO_ATOMS}` : ""}`, items: partners, gone };
 }
 
 export function pairColumns(map, a, b) {

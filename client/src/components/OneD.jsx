@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import LbnInfo from "./LbnInfo.jsx";
 import BandKey from "./BandKey.jsx";
-import { KEYS_TIP, LABEL, bandRuns, columnKeys, columnWords, lbnLines, litColumns, pinKey, scrollFor, stepColumn } from "../lbn.js";
+import { KEYS_TIP, LABEL, bandRuns, columnKeys, columnWords, goneRuns, lbnLines, litColumns, pinKey, scrollFor, stepColumn } from "../lbn.js";
 import { bandColour } from "../napasco.js";
 import { SIDE } from "../reading.js";
 import { useMedia } from "../hooks/useMedia.js";
@@ -120,6 +120,7 @@ function OneD({ pdbId, colourBy, glow, pin, kept: pageKept, link, tableRows, onF
              aria-keyshortcuts="ArrowLeft ArrowRight Enter Escape">
           {text}
           {/* In ch, so they sit right even when drawn while the panel was hidden. */}
+          {goneRuns(map, shown).map((r) => <span key={`x${r.at}`} className="lbn_gone" style={{ left: `${r.at}ch`, width: `${r.n}ch` }}></span>)}
           {glowCols.map((c) => <span key={`g${c}`} className="lbn_band lbn_glow" style={{ left: `${c}ch`, width: "1ch" }}></span>)}
           {words && ruler && [shown, ...words.partners].map((c, n) => (
             <span key={n} className={n ? "lbn_band lbn_partner" : "lbn_band"}

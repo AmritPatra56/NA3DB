@@ -761,7 +761,7 @@ test("each chain says how much of it is modelled and where", async () => {
     assert.equal(rna.modelled, 3);
     assert.equal(rna.first, "112");
     assert.equal(rna.last, "116");
-    assert.deepEqual(rna.missing, [{ from: "114", from_mon: "A", to: "115", to_mon: "G", count: 2 }]);
+    assert.deepEqual(rna.missing, [{ from: "114", from_mon: "A", to: "115", to_mon: "G", count: 2, seq: 3 }]);
 });
 
 test("missing residues group into runs of consecutive positions", () => {
@@ -782,6 +782,7 @@ test("a polymer row reads the way 1L9A's does", async () => {
         entity_id: "1", name: "SRP RNA", length: "5 nt",
         chains: [{ name: "B", title: "label id A" }],
         modelled: "3 / 5", missing: "A114, G115", numbering: "112–116",
+        missing_at: [{ chain: null, runs: [{ text: "A114, G115", at: "A 3" }], more: 0 }],
         links: [],
         sequence: { lines: [{ start: 1, runs: [{ text: "GCAGU", mark: null, title: null }] }],
                     length: 5, modified: false, unmodelled: false }
@@ -959,6 +960,9 @@ test("a long gap reads as a range, and many gaps are cut short", () => {
     let row = (missing) => molecule_groups(entity(missing)).groups[0].rows[0];
 
     assert.equal(row([gap(10, 20)]).missing, "10–20 (11)");
+    assert.deepEqual(row([{ ...gap(10, 20), seq: 10 }]).missing_at,
+                     [{ chain: null, runs: [{ text: "10–20 (11)", at: "A 10" }], more: 0 }]);
+    assert.equal(row([1, 3, 5, 7, 9, 11].map((n) => ({ ...gap(n, n), seq: n }))).missing_at[0].more, 2);
     assert.equal(row([1, 3, 5, 7, 9, 11].map((n) => gap(n, n))).missing,
                  "A1, A3, A5, A7, + 2 more gaps");
 });

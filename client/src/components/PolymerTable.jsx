@@ -1,6 +1,6 @@
 import MoleculeRow from "./MoleculeRow.jsx";
 
-function PolymerTable({ pdbId, rows }) {
+function PolymerTable({ pdbId, rows, onPickMissing }) {
   return (
     <>
       <colgroup>
@@ -9,7 +9,7 @@ function PolymerTable({ pdbId, rows }) {
       </colgroup>
       <tbody>
         <tr><th>Molecule</th><th>Chain</th><th>Modelled</th><th>Numbering</th><th>Link</th></tr>
-        {rows.map((row) => <MoleculeRow key={row.entity_id} pdbId={pdbId} row={row} />)}
+        {rows.map((row) => <MoleculeRow key={row.entity_id} pdbId={pdbId} row={row} onPickMissing={onPickMissing} />)}
       </tbody>
     </>
   );

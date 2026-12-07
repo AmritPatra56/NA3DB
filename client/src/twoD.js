@@ -46,7 +46,12 @@ export function pairGroups(pairs, hidden) {
 
 export function drawing(layout, map) {
   const col = new Map();
-  map.cols.forEach((c, i) => { if (c) col.set(c[4], { i, letter: c[0], num: c[1] }); });
+  const gone = new Set();
+  map.cols.forEach((c, i) => {
+    if (!c) return;
+    col.set(c[4], { i, letter: c[0], num: c[1], gone: !c[2] });
+    if (!c[2]) gone.add(c[4]);
+  });
 
   const residues = layout.points
     .filter(([pos]) => col.has(pos))
@@ -55,7 +60,13 @@ export function drawing(layout, map) {
 
   const step = median(residues.slice(1).map((r, n) => Math.hypot(r.x - residues[n].x, r.y - residues[n].y)));
 
-  const backbone = residues.slice(1).map((r, n) => ({ a: residues[n], b: r, gap: r.pos - residues[n].pos > 1 }));
+  const backbone = residues.slice(1).map((r, n) => {
+    const a = residues[n];
+    const g = { a, b: r, gap: r.pos - a.pos > 1, from: a.pos + 1, to: r.pos - 1 };
+    return g.gap ? { ...g, ghosts: between(g, col, step) } : g;
+  });
+  const stubs = endStubs(residues, col, step);
+  const ghosts = [...backbone.filter((g) => g.gap), ...stubs].flatMap((g) => g.ghosts);
 
   const pairs = [];
   for (const row of map.rows) {
@@ -68,7 +79,57 @@ export function drawing(layout, map) {
       pairs.push({ a, b, family: row.family, kind, group: pairGroup(kind, a.letter, b.letter), band: row.bands?.[k] ?? null });
     });
   }
-  return { residues, backbone, pairs, step, width: layout.width, height: layout.height };
+  return { residues, backbone, stubs, ghosts, gone, pairs, step, width: layout.width, height: layout.height };
+}
+
+// A missing nucleotide R2DT left out (13.3): a faint letter where it would be.
+const ghost = (pos, c, x, y) => ({ pos, x, y, letter: c.letter, num: c.num });
+const END_MAX = 5;
+
+// Missing nucleotides inside a gap, spread along it when there is room for them.
+function between(g, col, step) {
+  const n = g.to - g.from + 1;
+  const dx = g.b.x - g.a.x, dy = g.b.y - g.a.y;
+  if (Math.hypot(dx, dy) / (n + 1) < step * 0.7) return [];
+  const out = [];
+  for (let k = 1; k <= n; k++) {
+    const c = col.get(g.from + k - 1);
+    if (c?.gone) out.push(ghost(g.from + k - 1, c, g.a.x + (dx * k) / (n + 1), g.a.y + (dy * k) / (n + 1)));
+  }
+  return out;
+}
+
+// Nucleotides of the chain past either end of the drawing: the backbone carries on, one step a nucleotide,
+// up to END_MAX of them; a longer run goes one step further with no letter.
+function endStubs(residues, col, step) {
+  if (residues.length < 2) return [];
+  const positions = [...col.keys()];
+  const stub = (r, by, from, to, dir) => {
+    const len = Math.hypot(r.x - by.x, r.y - by.y) || 1;
+    const ux = (r.x - by.x) / len, uy = (r.y - by.y) / len;
+    const n = to - from + 1;
+    const ghosts = [];
+    for (let k = 1; k <= Math.min(n, END_MAX); k++) {
+      const pos = r.pos + dir * k;
+      const c = col.get(pos);
+      if (c?.gone) ghosts.push(ghost(pos, c, r.x + ux * step * k, r.y + uy * step * k));
+    }
+    const reach = Math.min(n, END_MAX) + (n > END_MAX ? 1 : 0);
+    return { a: r, x: r.x + ux * step * reach, y: r.y + uy * step * reach, from, to, ghosts };
+  };
+  const first = residues[0], last = residues[residues.length - 1];
+  const before = positions.filter((p) => p < first.pos), after = positions.filter((p) => p > last.pos);
+  const stubs = [];
+  if (before.length) stubs.push(stub(first, residues[1], Math.min(...before), first.pos - 1, -1));
+  if (after.length) stubs.push(stub(last, residues[residues.length - 2], last.pos + 1, Math.max(...after), 1));
+  return stubs;
+}
+
+// The gap line (backbone gap or end stub) where an undrawn kept nucleotide would be.
+export function gapOf(d, chain, key) {
+  if (!key || !key.startsWith(`${chain} `)) return null;
+  const pos = Number(key.slice(chain.length + 1));
+  return [...d.backbone.filter((b) => b.gap), ...d.stubs].find((g) => g.from <= pos && pos <= g.to) ?? null;
 }
 
 // The segment from a to b, cut back at both ends so it stops short of the letters.
@@ -80,9 +141,12 @@ export function trim(a, b, cut) {
   return { x1: a.x + ux * cut, y1: a.y + uy * cut, x2: b.x - ux * cut, y2: b.y - uy * cut };
 }
 
-// The whole drawing with a margin of one step all round.
+// The whole drawing with a margin of one step all round; the end lines and faint letters past the layout too.
 export function fullBox(d) {
-  return { x: -d.step, y: -d.step, w: d.width + 2 * d.step, h: d.height + 2 * d.step };
+  const out = [...(d.stubs ?? []), ...(d.ghosts ?? [])];
+  const x0 = Math.min(0, ...out.map((p) => p.x)), y0 = Math.min(0, ...out.map((p) => p.y));
+  const x1 = Math.max(d.width, ...out.map((p) => p.x)), y1 = Math.max(d.height, ...out.map((p) => p.y));
+  return { x: x0 - d.step, y: y0 - d.step, w: x1 - x0 + 2 * d.step, h: y1 - y0 + 2 * d.step };
 }
 
 // Zoom by factor about the point (px, py) of the box, never past the whole drawing
@@ -114,7 +178,13 @@ export function chainToFollow(keys, shown, key) {
 export function awayNote(keys, chain, d, key, names) {
   if (!key || !d || focusIn(d, chain, key)) return null;
   const its = key.slice(0, key.lastIndexOf(" "));
-  if (its === chain) return "The picked nucleotide is not in this drawing.";
+  if (its === chain) {
+    const pos = Number(key.slice(chain.length + 1));
+    if (d.ghosts.some((g) => g.pos === pos)) return "This nucleotide has no atoms in the file. It is drawn in grey where it would be.";
+    return d.gone.has(pos) && gapOf(d, chain, key)
+      ? "This nucleotide has no atoms in the file. The dashed line marks where it would be."
+      : "The picked nucleotide is not in this drawing.";
+  }
   if (keys.includes(its)) return null;
   return `The picked nucleotide is on chain ${names[its] ?? its}, which has no 2D drawing.`;
 }

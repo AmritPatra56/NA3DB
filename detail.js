@@ -38,6 +38,7 @@ export const FOLD_RNA = 5;
 export const POSITIONS_SHOWN = 5;
 export const MODIFIED_ROWS_SHOWN = 6;
 const MISSING_RUNS_SHOWN = 4;
+const UNIT_NT = new Set(["RNA", "DNA", "DNA/RNA hybrid"]);
 const UNIT = { "RNA": "nt", "DNA": "nt", "DNA/RNA hybrid": "nt", "Protein": "aa" };
 
 function residue(mon, num) {
@@ -54,6 +55,14 @@ function missing_text(runs) {
     let shown = runs.slice(0, MISSING_RUNS_SHOWN).map(run_text);
     let rest = runs.length - shown.length;
     return shown.join(", ") + (rest > 0 ? `, + ${rest} more gaps` : "");
+}
+
+// The same runs as missing_text, each with the "chain position" key that picks it in the views (13.3).
+function missing_parts(chain, named) {
+    let runs = chain.missing.slice(0, MISSING_RUNS_SHOWN);
+    return { chain: named ? chain_name(chain) : null,
+             runs: runs.map((run) => ({ text: run_text(run), at: run.seq ? `${chain.label} ${run.seq}` : null })),
+             more: chain.missing.length - runs.length };
 }
 
 function chain_name(chain) {
@@ -82,6 +91,10 @@ function polymer_row(entity, residues) {
                  : gaps.length === chains.length && same((c) => missing_text(c.missing))
                  ? missing_text(gaps[0].missing)
                  : gaps.map((c) => `${chain_name(c)}: ${missing_text(c.missing)}`).join("; "),
+        missing_at: gaps.length === 0 || !UNIT_NT.has(entity.kind) ? null
+                 : gaps.length === chains.length && same((c) => missing_text(c.missing))
+                 ? [missing_parts(gaps[0], false)]
+                 : gaps.map((c) => missing_parts(c, true)),
         numbering: chains.length && chains[0].first ? per_chain(numbering) : null,
         sequence:  sequence_lines(entity.sequence, residues)
     };

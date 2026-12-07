@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import MoleculeGroup from "./MoleculeGroup.jsx";
 import { groupAnchor } from "../structure.js";
 
-function Molecules({ sectionId, pdbId, groups, summary }) {
+function Molecules({ sectionId, pdbId, groups, summary, onPickMissing }) {
   return (
     <>
       {groups.length > 1 && (
@@ -15,7 +15,7 @@ function Molecules({ sectionId, pdbId, groups, summary }) {
       {summary && <div className="molecules_summary"><span>{summary}</span></div>}
       {groups.map((group) => (
         <div id={groupAnchor(sectionId, group.kind)} key={group.kind}>
-          <MoleculeGroup pdbId={pdbId} group={group} />
+          <MoleculeGroup pdbId={pdbId} group={group} onPickMissing={onPickMissing} />
         </div>
       ))}
     </>

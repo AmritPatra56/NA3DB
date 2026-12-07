@@ -4270,6 +4270,7 @@ html:has(.seqmap_dialog[open]) { overflow: hidden; }
 .two_d_zoom button:focus-visible, .two_d_chain select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .two_d_stage {
     height: min(70vh, 620px);
+.lbn_gone { position: absolute; top: 0; bottom: 0; z-index: 1; background: var(--bg-primary); opacity: 0.6; pointer-events: none; }
     min-height: 280px;
     overflow: hidden;
     background: var(--bg-primary);
@@ -4339,6 +4340,9 @@ html:has(.seqmap_dialog[open]) { overflow: hidden; }
 .concern_tag { padding: 0 6px; border: 1px solid var(--danger); border-radius: 4px; color: var(--danger); font-size: 12px; white-space: nowrap; }
 
 @media (min-width: 1360px) {
+.two_d_letters .two_d_gone { fill: var(--text-muted); opacity: 0.6; }
+.two_d_rings .two_d_gone_ring { fill: none; stroke: var(--text-muted); }
+.two_d_backbone .two_d_gap_on { stroke: var(--accent); opacity: 1; }
     /* The two columns fill the screen. Views take --share of the room (viewsShare.js),
        never under 360px, and the sections never under 480px. Until the reader drags the
        edge, --cap stops the sections at 1400px and very wide screens give the rest to Views. */

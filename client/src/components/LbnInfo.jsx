@@ -11,7 +11,7 @@ function LbnInfo({ infoRef, map, shown, words, back, missing, tableRows, onFindR
   else if (words) {
     body = (
       <>
-        {words.head} · {words.items.length ? "pairs with " : "not paired"}
+        {words.head}{!words.gone && <> · {words.items.length ? "pairs with " : "not paired"}</>}
         {words.items.map((p, n) => {
           const row = tableRows.get(pairKey(columnKey(map, shown), columnKey(map, p.col)));
           return (

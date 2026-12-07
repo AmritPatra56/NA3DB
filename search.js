@@ -1044,7 +1044,7 @@ export function missing_runs(missing) {
         }
     }
 
-    return runs.map(({ from_seq, to_seq, ...run }) => run);
+    return runs.map(({ from_seq, to_seq, ...run }) => ({ ...run, seq: from_seq }));
 }
 
 export async function entry_ntc_classes(id, q = query) {

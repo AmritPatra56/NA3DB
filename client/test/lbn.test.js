@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 import map from "./seqmap4opj.json" with { type: "json" };
-import { lbnLines, columnKey, columnWords, pairKey, pairColumns, strandsOf, scrollFor, rowsByPair, rowKey, columnOf, stepColumn, pinKey, bandRuns } from "../src/lbn.js";
+import { lbnLines, columnKey, columnWords, pairKey, pairColumns, strandsOf, scrollFor, rowsByPair, rowKey, columnOf, stepColumn, pinKey, bandRuns, goneRuns } from "../src/lbn.js";
 
 test("the 4OPJ lines", () => {
   expect(lbnLines(map)).toEqual(["       B′           D", "seq    CGCGAaTTCGCG&CGCGAaTTCGCG", "WC     .((((((((((.&.))))))))))."]);
@@ -8,8 +8,8 @@ test("the 4OPJ lines", () => {
 
 test("a column: its key, what it pairs with", () => {
   expect(columnKey(map, 3)).toBe("A:2 4");
-  expect(columnWords(map, 0)).toEqual({ partners: [], head: "B′:DC1", items: [] });
-  expect(columnWords(map, 3)).toEqual({ partners: [21], head: "B′:DG4", items: [{ col: 21, text: "D:DC9 (WC)" }] });
+  expect(columnWords(map, 0)).toEqual({ partners: [], head: "B′:DC1", items: [], gone: false });
+  expect(columnWords(map, 3)).toEqual({ partners: [21], head: "B′:DG4", items: [{ col: 21, text: "D:DC9 (WC)" }], gone: false });
   expect(columnKey(map, 12)).toBe(null);
 });
 
@@ -71,4 +71,13 @@ test("a pair row is cut into runs, each pair's brackets in its band's colour, do
   expect(bandRuns("((..))", { pairs: [[0, 5], [1, 4]], bands: ["band2", "band2"] }, (b) => b)
     .map((r) => r.text)).toEqual(["((", "..", "))"]);
   expect(bandRuns("(..)", { pairs: [[0, 3]] }, (b) => b)).toEqual([{ text: "(..)", colour: null, faded: false }], "no bands: one plain run");
+});
+
+test("nucleotides with no atoms are greyed in runs, and say so when picked (13.3)", () => {
+  const m = { ...map, cols: map.cols.map((c, i) => (c && [1, 2, 3, 6].includes(i) ? [c[0], c[1], 0, c[3], c[4]] : c)) };
+  expect(goneRuns(m)).toEqual([{ at: 1, n: 3 }, { at: 6, n: 1 }]);
+  expect(goneRuns(m, 2)).toEqual([{ at: 1, n: 1 }, { at: 3, n: 1 }, { at: 6, n: 1 }]);
+  expect(columnWords(m, 1).head).toMatch(/, not modelled, no atoms in the file$/);
+  expect(columnWords(m, 0).head).not.toMatch(/no atoms/);
+  expect(columnWords(m, 1).gone).toBe(true);
 });
