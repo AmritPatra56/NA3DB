@@ -116,7 +116,7 @@ function OneD({ pdbId, colourBy, pin, link, tableRows, onFindRow }) {
           ))}
         </pre>
       </div>
-      <LbnInfo infoRef={info} map={map} shown={shown} words={words} missing={sel.missing}
+      <LbnInfo infoRef={info} map={map} shown={shown} words={words} missing={sel.missing ? "This pair is not in the 1D view." : null}
                back={sel.back && shown === sel.pinned && !side ? sel.back : null}
                tableRows={tableRows} onFindRow={onFindRow} />
       {banded && <BandKey bands={map.rows.flatMap((r) => r.bands ?? [])} />}

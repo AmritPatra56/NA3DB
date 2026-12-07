@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { pairKind, pairGroup, pairGroups, readHidden, toggleHidden, drawing, trim, fullBox, zoomAt, clampBox, isWhole, residueKey, nearest, focusIn, stepResidue, showIn, chainToFollow } from "../src/twoD.js";
+import { pairKind, pairGroup, pairGroups, readHidden, toggleHidden, drawing, trim, fullBox, zoomAt, clampBox, isWhole, residueKey, nearest, focusIn, stepResidue, showIn, chainToFollow, twoDInfo } from "../src/twoD.js";
 
 // A hairpin GGAAACC... in short: G1 C5 pair, A3 left out of the drawing.
 const MAP = {
@@ -142,4 +142,14 @@ test("a pair kept from the table brings its own chain into the 2D, if that chain
   expect(chainToFollow(keys, "B", "B 3")).toBe("B");
   expect(chainToFollow(keys, "A", "C 5")).toBe("A");
   expect(chainToFollow(keys, "B", null)).toBe("B");
+});
+
+test("the line under the 2D: the nucleotide in focus, Back to the table, or why a picked pair is not shown", () => {
+  const map = { ...MAP, seq: "GGaUC", shown: ["A"] };
+  const pin = { a: "A 1", b: "A 5", row: "r1", n: 1 };
+  expect(twoDInfo(map, "A 1", pin)).toEqual({ shown: 0, back: "r1", missing: null });
+  expect(twoDInfo(map, "A 4", pin)).toEqual({ shown: 3, back: null, missing: null });
+  expect(twoDInfo(map, "A 1", { ...pin, b: "B 7" }).missing).toMatch(/two chains/);
+  expect(twoDInfo(map, "B 2", { ...pin, a: "B 2" }).missing).toMatch(/not in the 2D/);
+  expect(twoDInfo(map, null, null)).toEqual({ shown: null, back: null, missing: null });
 });

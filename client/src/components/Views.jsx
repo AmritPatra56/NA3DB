@@ -52,7 +52,8 @@ function Views({ pdbId, colourBy, viewer, choice, pin, full, onFull, onLeave, ta
         <p className="lbn_more">The <a href="#sequence-map">Sequence map</a> adds the backbone steps and lets you pick other strands.</p>
       </div>
       <div className="view_panel" id="view-2d" {...panel("2d")} hidden={!shows("2d")}>
-        <TwoD pdbId={pdbId} colourBy={colourBy} active={shows("2d")} link={link} />
+        <TwoD pdbId={pdbId} colourBy={colourBy} active={shows("2d")} link={link}
+              table={linked ? null : { pin, tableRows, onFindRow }} />
       </div>
       <div className="view_panel" id="view-3d" {...panel("3d")} hidden={!shows("3d")}>
         {viewer

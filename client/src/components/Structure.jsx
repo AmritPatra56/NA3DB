@@ -45,8 +45,9 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
   const share = choice.linked ? SHARE.max : views.share;
   // Full screen is its own history step, so the browser's Back closes it.
   const full = choice.linked && expanded?.views === "full";
+  // The 2D can show the pair too, so it stays open; from the 3D, the 1D shows it.
   const showPair = (a, b, row) => {
-    choice.onShow("1d");
+    if (choice.open !== "2d") choice.onShow("1d");
     link.onShowPair(a, b, row);
   };
 

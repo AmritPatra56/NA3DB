@@ -7,7 +7,7 @@ function LbnInfo({ infoRef, map, shown, words, back, missing, tableRows, onFindR
     onFindRow(row);
   };
   let body = HINT;
-  if (missing) body = "This pair is not in the 1D view.";
+  if (missing) body = missing;
   else if (words) {
     body = (
       <>

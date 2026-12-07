@@ -42,6 +42,7 @@ export function useTwoD(pdbId, active, kept) {
     chain,
     names,
     layout,
+    map: map ?? null,
     drawing: d,
     full,
     groups,

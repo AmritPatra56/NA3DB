@@ -2,14 +2,19 @@ import { useRef } from "react";
 import { useTwoD } from "../hooks/useTwoD.js";
 import { usePanZoom } from "../hooks/usePanZoom.js";
 import { counted, number } from "../format.js";
-import { HINT, KEYS_TIP } from "../lbn.js";
-import { focusIn } from "../twoD.js";
+import { HINT, KEYS_TIP, columnWords } from "../lbn.js";
+import { focusIn, twoDInfo } from "../twoD.js";
+import { SIDE } from "../reading.js";
+import { useMedia } from "../hooks/useMedia.js";
+import LbnInfo from "./LbnInfo.jsx";
 import TwoDPairs from "./TwoDPairs.jsx";
 import TwoDDrawing from "./TwoDDrawing.jsx";
 import BandKey from "./BandKey.jsx";
 
-function TwoD({ pdbId, colourBy, active, link }) {
+// table: the Base pairs table's pin and rows, given only when not linked (linked, the 1D says it).
+function TwoD({ pdbId, colourBy, active, link, table }) {
   const two = useTwoD(pdbId, active, link.pinned);
+  const side = useMedia(SIDE);
   const svg = useRef(null);
   const d = two.drawing;
   const zoom = usePanZoom(svg, d && `${pdbId}:${two.chain}`, two.full, d?.step);
@@ -26,6 +31,7 @@ function TwoD({ pdbId, colourBy, active, link }) {
 
   const name = (k) => two.names[k] ?? k;
   const kept = d ? focusIn(d, two.chain, link.pinned)?.pos ?? null : null;
+  const info = table && d ? twoDInfo(two.map, link.key, table.pin) : null;
   const banded = colourBy === "napasco" && Boolean(d?.pairs.some((p) => p.band));
 
   return (
@@ -54,13 +60,18 @@ function TwoD({ pdbId, colourBy, active, link }) {
                            zoom={zoom} link={link} kept={kept} banded={banded} />}
         {kept !== null && <p className="lbn_keys">{KEYS_TIP}</p>}
       </div>
+      {info && (
+        <LbnInfo map={two.map} shown={info.shown} missing={info.missing}
+                 words={info.shown === null ? null : columnWords(two.map, info.shown)}
+                 back={side ? null : info.back} tableRows={table.tableRows} onFindRow={table.onFindRow} />
+      )}
       <p className="lbn_note">
         {d && two.pairs.length < d.pairs.length && (
           <>Showing {number(two.pairs.length)} of {counted(d.pairs.length, "pair", "pairs")}. </>
         )}
         Drawn by <a href="https://github.com/r2dt-bio/R2DT">R2DT</a>
         {two.layout && <> with the {two.layout.layout} layout</>}, from the base pairs of this entry.
-        {d && ` ${HINT}`}
+        {d && !info && ` ${HINT}`}
         {d && !zoom.whole && " Drag to move around."}
       </p>
     </div>

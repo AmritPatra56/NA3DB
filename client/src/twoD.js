@@ -1,3 +1,4 @@
+import { columnOf } from "./lbn.js";
 // The 2D diagram: R2DT's layout (where each residue sits) joined to the 1D map
 // (letters, numbers and base pairs), both keyed by label_seq_id.
 
@@ -145,4 +146,16 @@ export function showIn(box, x, y, middle, full, margin) {
   const inside = x - margin >= box.x && x + margin <= box.x + box.w && y - margin >= box.y && y + margin <= box.y + box.h;
   if (inside && !middle) return box;
   return clampBox({ ...box, x: x - box.w / 2, y: y - box.h / 2 }, full);
+}
+
+// The line under the 2D, when not linked: the nucleotide in focus as a column of the chain's map, "Back to the
+// table" for a pair picked there, or why that pair cannot be shown (on another chain, or not drawn).
+export function twoDInfo(map, key, pin) {
+  const shown = map ? columnOf(map, key) : null;
+  if (!pin || key !== pin.a) return { shown, back: null, missing: null };
+  if (shown === null) return { shown, back: null, missing: "This pair is not in the 2D drawing." };
+  if (columnOf(map, pin.b) === null) {
+    return { shown: null, back: null, missing: "This pair joins two chains, and the 2D shows one chain at a time." };
+  }
+  return { shown, back: pin.row, missing: null };
 }
