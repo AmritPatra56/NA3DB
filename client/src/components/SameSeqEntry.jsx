@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import LongTitle from "./LongTitle.jsx";
 import { BEST_NOTE, VERDICT_ICON, methodShort, modelled, resolution } from "../sameSeq.js";
 
 function SameSeqEntry({ e, refId, best, pressed, hidden, onRow }) {
@@ -13,7 +14,7 @@ function SameSeqEntry({ e, refId, best, pressed, hidden, onRow }) {
                 {e.this ? <><strong>{e.entry}</strong><span className="ss_here">this page</span></>
                   : <Link to={`/structure/${encodeURIComponent(e.entry)}`}><strong>{e.entry}</strong></Link>}
               </th>
-              <td rowSpan={e.chains.length} className="ss_title" data-th="What it is"><span title={e.title ?? ""}>{e.title ?? "No title"}</span></td>
+              <td rowSpan={e.chains.length} className="ss_title" data-th="What it is">{e.title ? <LongTitle text={e.title} /> : <span>No title</span>}</td>
               <td rowSpan={e.chains.length} className="ss_res" data-th="Resolution">{res ?? <span className="ss_dim">{methodShort(e.method)}</span>}</td>
             </>
           )}

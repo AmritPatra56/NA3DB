@@ -3808,6 +3808,9 @@ html:has(.seqmap_dialog[open]) { overflow: hidden; }
 .ss_here { display: block; margin-top: 2px; font-size: 11px; color: var(--here); font-weight: 600; }
 .ss_title { max-width: 360px; color: var(--text); }
 .ss_title span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ss_title .ss_open { display: block; }
+.ss_title_more { padding: 0; font: inherit; font-size: 12px; color: var(--accent); background: none; border: 0; cursor: pointer; }
+.ss_title_more:hover { text-decoration: underline; }
 .ss_res { white-space: nowrap; color: var(--text); }
 .ss_chain { white-space: nowrap; color: var(--text); }
 .ss_chain .ss_dim { display: block; font-size: 12px; }
