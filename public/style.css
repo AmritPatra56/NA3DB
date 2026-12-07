@@ -391,6 +391,7 @@ body {
 .results_area_body {
     flex-grow: 1;
     overflow-y: auto;
+    position: relative;   /* keeps hidden screen-reader labels inside the scroll, so the window gets no second scroll bar */
 
     /* A container query: a media query cannot see the filter panel. */
     container-type: inline-size;
@@ -955,6 +956,7 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 
 .molecule_scroll {
     overflow-x: auto;
+    overflow-y: hidden;   /* sideways only: no 1 px up-down scroll bar */
 }
 
 .molecule_table {
@@ -2442,6 +2444,8 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 .pair_list { margin-top: 12px; }
 .pair_list summary { cursor: pointer; color: var(--accent); }
 .pair_list .molecule_table { width: auto; min-width: 380px; }
+.pair_list .molecule_scroll { max-height: min(600px, 70vh); overflow-y: auto; }
+.pair_table tr:first-child th { position: sticky; top: 0; z-index: 1; background: var(--bg-primary); }
 .pair_list .molecule_table td, .pair_list .molecule_table th { padding-right: 32px; }
 
 .molecule_table tr:has(+ .sequence_row) td { border-bottom: none; }
@@ -3267,6 +3271,17 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     .page_section .in_place { scroll-margin-top: 104px; }
 
     .band_fold, .help > summary { width: 34px; height: 34px; }
+
+    /* Title, ? and fold stay on the first line; the other buttons wrap below, never past the screen edge. */
+    .section_band { flex-wrap: wrap; row-gap: 8px; }
+    .band_title { flex: 1 0 calc(100% - 100px); min-width: 0; }
+    .band_tools { display: contents; }
+    .band_tools > .help, .band_tools > .band_fold { order: 1; }
+    .band_tools > :not(.help):not(.band_fold) { order: 2; }
+
+    /* A sequence stays on screen while its table scrolls sideways, so only the sequence box scrolls. */
+    .molecule_scroll { container-type: inline-size; }
+    .sequence_row .sequence_body { position: sticky; left: 0; box-sizing: border-box; width: 100cqw; }
 }
 
 /* <---------------landing: stats line and footer-------------> */
