@@ -129,7 +129,7 @@ export const GROUPS = [
     { name: "Demographics", slug: "demographics" },
     {
         name: "3D Features", slug: "features",
-        note: "Confal score runs 0 to 96, and NtC assignment is one of 97 " +
+        note: "Confal score runs 0 to 96, and NtC assignment is one of 96 " +
               "conformer classes such as AA00. Both come from DNATCO. " +
               "NAPASCO score runs 0 to 100 and rates the base pairs; it comes from NApair."
     },
