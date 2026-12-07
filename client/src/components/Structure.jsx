@@ -122,7 +122,7 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
       </>),
       body: nucleicChains > 0 && <><MapGuide /><SeqMap pdbId={entry.pdb_id} colourBy={colourBy("map")} expanded={expanded?.seqmap === true}
                                                         onCollapse={back} /></> },
-    { id: "same-sequence", title: "Same sequence", group: "structure", empty: !entry.same_entries, none: NO_SAME_SEQUENCE,
+    { id: "same-sequence", title: "Same sequence", group: "related", empty: !entry.same_entries, none: NO_SAME_SEQUENCE,
       body: entry.same_entries > 0 && <SameSeq pdbId={entry.pdb_id} expanded={expanded?.sameseq}
                                                onExpand={(ref) => pushMark({ sameseq: ref })} onCollapse={back} /> },
     // Kept as "citations" so old #citations links still work.

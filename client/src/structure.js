@@ -7,6 +7,7 @@ export const PAGE_GROUPS = [
   { key: "overview", label: "Overview" },
   { key: "composition", label: "Composition" },
   { key: "structure", label: "Structure" },
+  { key: "related", label: "Related" },
   { key: "references", label: "References" },
 ];
 

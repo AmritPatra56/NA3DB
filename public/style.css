@@ -42,6 +42,8 @@
     --ink-teal: #085041;
     --tint-gray: #f0f3f7;
     --ink-gray: #2e3846;
+    --tint-purple: #eeedfe;
+    --ink-purple: #3c3489;
     --sec-gray: #5e6878;
 
     --pair-wc: #139068;
@@ -117,6 +119,8 @@
         --ink-teal: #9fe1cb;
         --tint-gray: #1f2934;
         --ink-gray: #c9d1dc;
+        --tint-purple: #24213a;
+        --ink-purple: #afa9ec;
         --sec-gray: #8a96a8;
 
         --pair-wc: #1d9e75;
@@ -191,6 +195,8 @@
         --ink-teal: #9fe1cb;
         --tint-gray: #1f2934;
         --ink-gray: #c9d1dc;
+        --tint-purple: #24213a;
+        --ink-purple: #afa9ec;
         --sec-gray: #8a96a8;
 
         --pair-wc: #1d9e75;
@@ -2963,6 +2969,7 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 .group_overview    { --sec: #378add; --tint: var(--tint-blue); --ink: var(--ink-blue); }
 .group_composition { --sec: #ba7517; --tint: var(--tint-amber); --ink: var(--ink-amber); }
 .group_structure   { --sec: #1d9e75; --tint: var(--tint-teal); --ink: var(--ink-teal); }
+.group_related     { --sec: #7f77dd; --tint: var(--tint-purple); --ink: var(--ink-purple); }
 .group_references  { --sec: var(--sec-gray); --tint: var(--tint-gray); --ink: var(--ink-gray); }
 
 .structure_page {
