@@ -1,11 +1,15 @@
-import { pinKey } from "../lbn.js";
+import { pairKey, pinKey } from "../lbn.js";
 import { bandColour } from "../napasco.js";
 import { focusIn, nearest, residueKey, stepResidue, trim } from "../twoD.js";
 
 // The drawing itself. Pointing at a nucleotide, or tapping it, goes up to Views (link).
-function TwoDDrawing({ svgRef, d, pairs, chain, label, zoom, link, kept, banded }) {
+// glow: the pairs and bases a count in Base pairs lights up (13.1); the rest fades.
+function TwoDDrawing({ svgRef, d, pairs, chain, label, zoom, link, kept, banded, glow }) {
   const s = d.step;
   const focus = focusIn(d, chain, link.key);
+  const lit = (r) => glow?.ends.has(residueKey(chain, r.pos));
+  const glowing = Boolean(glow && d.residues.some(lit));
+  const litPair = (p) => glowing && glow.pairs.has(pairKey(residueKey(chain, p.a.pos), residueKey(chain, p.b.pos)));
   const at = (ev) => {
     const p = zoom.toDrawing(ev);
     const r = nearest(d.residues, p.x, p.y, s * 0.6);
@@ -13,9 +17,9 @@ function TwoDDrawing({ svgRef, d, pairs, chain, label, zoom, link, kept, banded 
   };
   const touches = (p) => focus && (p.a.pos === focus.pos || p.b.pos === focus.pos);
   const ring = (r) => {
-    if (!focus) return null;
-    if (r.pos === focus.pos) return "two_d_focus";
-    return focus.partners.has(r.pos) ? "two_d_partner" : null;
+    if (focus && r.pos === focus.pos) return "two_d_focus";
+    if (focus?.partners.has(r.pos)) return "two_d_partner";
+    return glowing && lit(r) ? "two_d_glow" : null;
   };
 
   // The same keys as the 1D: ← → along the chain, Enter into sight, Esc lets go.
@@ -35,7 +39,7 @@ function TwoDDrawing({ svgRef, d, pairs, chain, label, zoom, link, kept, banded 
     zoom.onShow(r.x, r.y, act === "show");
   };
 
-  const classes = ["two_d_svg", !zoom.whole && "two_d_moving", focus && "two_d_dim"].filter(Boolean).join(" ");
+  const classes = ["two_d_svg", !zoom.whole && "two_d_moving", (focus || glowing) && "two_d_dim", glowing && "two_d_glowing"].filter(Boolean).join(" ");
 
   return (
     <svg ref={svgRef} className={classes}
@@ -67,7 +71,7 @@ function TwoDDrawing({ svgRef, d, pairs, chain, label, zoom, link, kept, banded 
         {pairs.map((p) => {
           const t = trim(p.a, p.b, s * 0.42);
           const nc = p.kind === "nc";
-          const cls = touches(p) ? `two_d_${p.group} two_d_on` : `two_d_${p.group}`;
+          const cls = touches(p) || litPair(p) ? `two_d_${p.group} two_d_on` : `two_d_${p.group}`;
           return t && <line key={`${p.a.pos}-${p.b.pos}-${p.family}`} {...t} className={cls}
                             style={banded ? { stroke: bandColour(p.band) } : undefined}
                             strokeWidth={nc ? s * 0.05 : undefined}
@@ -78,7 +82,8 @@ function TwoDDrawing({ svgRef, d, pairs, chain, label, zoom, link, kept, banded 
       </g>
       <g className="two_d_letters" fontSize={s * 0.72}>
         {d.residues.map((r) => (
-          <text key={r.pos} x={r.x} y={r.y} className={r.letter === r.letter.toLowerCase() ? "two_d_mod" : undefined}>
+          <text key={r.pos} x={r.x} y={r.y}
+                className={[r.letter === r.letter.toLowerCase() && "two_d_mod", glowing && !lit(r) && "two_d_faded"].filter(Boolean).join(" ") || undefined}>
             <title>{`${label}:${r.letter}${r.num}`}</title>
             {r.letter}
           </text>

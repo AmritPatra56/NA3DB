@@ -12,7 +12,7 @@ import TwoDDrawing from "./TwoDDrawing.jsx";
 import BandKey from "./BandKey.jsx";
 
 // table: the Base pairs table's pin and rows, given only when not linked (linked, the 1D says it).
-function TwoD({ pdbId, colourBy, active, link, table }) {
+function TwoD({ pdbId, colourBy, glow, active, link, table }) {
   const two = useTwoD(pdbId, active, link.pinned);
   const side = useMedia(SIDE);
   const svg = useRef(null);
@@ -57,7 +57,7 @@ function TwoD({ pdbId, colourBy, active, link, table }) {
       <div className="two_d_stage">
         {!d && <p className="seqmap_wait">Reading the 2D layout…</p>}
         {d && <TwoDDrawing svgRef={svg} d={d} pairs={two.pairs} chain={two.chain} label={name(two.chain)}
-                           zoom={zoom} link={link} kept={kept} banded={banded} />}
+                           zoom={zoom} link={link} kept={kept} banded={banded} glow={glow} />}
         {kept !== null && <p className="lbn_keys">{KEYS_TIP}</p>}
       </div>
       {info && (

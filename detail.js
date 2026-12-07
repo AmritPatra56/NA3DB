@@ -308,6 +308,9 @@ export function napasco_band(score) {
 // NApair rates every pair, scored or not ("not_applicable"); pairs without a rating get no bands.
 const scored = (pairs) => pairs.some((p) => p.rating != null);
 
+// Which part of the bar a pair counts in: au, gc, gu or nc (Others).
+const pair_group = (p) => (p.kind !== "wc" ? p.kind : p.bases === "CG" ? "gc" : "au");
+
 export function base_pair_section(pairs) {
     if (!pairs.length) return null;
 
@@ -316,7 +319,7 @@ export function base_pair_section(pairs) {
     let families = new Map();
     let links = new Map();
     for (const p of pairs) {
-        let group = p.kind !== "wc" ? p.kind : p.bases === "CG" ? "gc" : "au";
+        let group = pair_group(p);
         counts[group]++;
         if (group === "au") a_with.add(p.bases.includes("T") ? "T" : "U");
         if (p.kind === "nc") families.set(p.family, (families.get(p.family) ?? 0) + 1);
@@ -342,9 +345,11 @@ export function base_pair_section(pairs) {
         // Every pair, so a canonical pair NAPASCO rates of concern is listed too (12.12).
         rows: pairs.map((p) => ({
             chain: p.chain_1 === p.chain_2 ? p.chain_1 : `${p.chain_1} / ${p.chain_2}`,
-            pair: `${p.res_1} – ${p.res_2}`, family: p.family, name: family_name(p.family), kind: p.kind,
+            pair: `${p.res_1} – ${p.res_2}`, family: p.family, name: family_name(p.family), kind: p.kind, group: pair_group(p),
             class: p.class ?? null, sub_class: p.sub_class ?? null, napasco: p.napasco ?? null,
             rating: p.rating ?? null, rmsd: p.rmsd ?? null, nearest: curated_name(p.nearest),
+            // Only for a pair annotated twice: both its ratings (13.1).
+            ...(p.ratings ? { ratings: p.ratings } : {}),
             annotations: p.annotations ?? 1,
             ends: [[p.label_1, p.copy_1, p.pos_1], [p.label_2, p.copy_2, p.pos_2]]
                 .map(([label, copy, pos]) => `${strand_token(label, String(copy ?? IDENTITY))} ${pos}`)
@@ -792,11 +797,13 @@ export function ntc_section(classes) {
 // NAPASCO for NApair's pairs (12.10). pairs counts pairs; the three ratings count annotations,
 // and a pair can carry two, so they need not add up to pairs (Kuba, Dec 3).
 // No block when NApair found no pairs. The per-model list only for ensembles.
-export function napasco_section(overall, models) {
+// unpaired: the nucleotides in no pair in the model the page shows, so the count can light them up (13.1).
+export function napasco_section(overall, models, unpaired = []) {
     if (!overall?.pairs) return null;
     let counts = (r) => ({ score: r.score, pairs: r.pairs, preferred: r.preferred ?? 0, of_concern: r.of_concern ?? 0,
                            not_applicable: r.not_applicable ?? 0, unpaired: r.unpaired ?? 0 });
     return { ...counts(overall),
+             unpaired_at: unpaired.map((u) => ({ at: `${u.label} ${u.pos}`, chain: u.chain, res: u.res })),
              models: models.length > 1 ? [...models].sort((x, y) => x.model - y.model).map((m) => ({ model: m.model, ...counts(m) })) : [] };
 }
 

@@ -1101,6 +1101,7 @@ test("the bar counts four groups and the chips only the families of the Others",
     assert.equal(s.families[1].name, "trans sugar / sugar");
     assert.equal(s.families.reduce((n, f) => n + f.n, 0), s.bar[3].n);
     assert.equal(s.rows.length, 7, "every pair is listed, the canonical ones too (12.12)");
+    assert.deepEqual(s.rows.map((r) => r.group), ["au", "gc", "gc", "gu", "nc", "nc", "nc"], "each row knows its part of the bar (13.1)");
     assert.equal(base_pair_section([{ ...pair("B", "B", "wc"), model: 3 }]).model, 3, "the model its pairs come from");
     assert.deepEqual(s.rows.map((r) => r.kind), ["wc", "wc", "wc", "gu", "nc", "nc", "nc"]);
 });
@@ -1361,7 +1362,9 @@ test("NtC steps are counted by CANA class, each class named, no class last and a
 test("NAPASCO: the pair total is NApair's own count, the ratings are counted per annotation and kept apart", () => {
     let overall = { score: 2.86, pairs: 168, preferred: 61, of_concern: 99, not_applicable: 10, unpaired: 255 };
     let n = napasco_section(overall, [{ model: 1, ...overall }]);
-    assert.deepEqual(n, { ...overall, models: [] }, "one model: no per-model list");
+    assert.deepEqual(n, { ...overall, unpaired_at: [], models: [] }, "one model: no per-model list");
+    let lit = napasco_section(overall, [], [{ label: "A", pos: 5, chain: "B", res: "U905" }]);
+    assert.deepEqual(lit.unpaired_at, [{ at: "A 5", chain: "B", res: "U905" }], "keyed like the pair ends, so the views can light them (13.1)");
     assert.notEqual(n.preferred + n.of_concern + n.not_applicable, n.pairs, "1ANR: 170 annotations, 168 pairs");
 
     let models = [{ model: 2, score: 25.1, pairs: 1, preferred: 0, of_concern: 1, not_applicable: 0, unpaired: 2 },

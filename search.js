@@ -845,6 +845,12 @@ export async function entry_base_pairs(id, q = query) {
              -- NApair's class and score for the pair's first annotation (12.12).
              SELECT p.*, an.class, an.sub_class, v.napasco_metric AS napasco, v.napasco_annotation AS rating,
                     v.napair_rmsd AS rmsd, v.nearest_curated_bp AS nearest,
+                    -- Every rating of a pair NApair annotated twice, so each count can find it (13.1).
+                    CASE WHEN p.annotations > 1 THEN
+                        (SELECT array_agg(v2.napasco_annotation ORDER BY a2.id)
+                           FROM ndb_base_pair_annotation a2
+                           LEFT JOIN ndb_base_pair_validation v2 ON (v2.entry_id, v2.id) = (a2.entry_id, a2.id)
+                          WHERE (a2.entry_id, a2.base_pair_id) = (p.entry_id, p.base_pair_id)) END AS ratings,
                     translate(regexp_replace(COALESCE(c1.parent_comp_id, p.comp_id_1), '^D(?=[ACGTU]$)', ''), 'T', 'U') AS base_1,
                     translate(regexp_replace(COALESCE(c2.parent_comp_id, p.comp_id_2), '^D(?=[ACGTU]$)', ''), 'T', 'U') AS base_2,
                     regexp_replace(COALESCE(c1.parent_comp_id, p.comp_id_1), '^D(?=[ACGTU]$)', '') AS letter_1,
@@ -875,7 +881,7 @@ export async function entry_base_pairs(id, q = query) {
                 -- The two bases in order, T kept apart from U ('AT', 'AU',
                 -- 'CG', 'GU'), so the section can say A–T for DNA.
                 least(letter_1, letter_2) || greatest(letter_1, letter_2) AS bases,
-                class, sub_class, napasco, rating, rmsd, nearest, annotations
+                class, sub_class, napasco, rating, ratings, rmsd, nearest, annotations
            FROM b
           ORDER BY length(auth_asym_id_1), auth_asym_id_1, seq_id_1, seq_id_2`,
         [as_text(id).trim()]
@@ -1058,12 +1064,20 @@ const NAPASCO_COUNTS = `number_of_basepairs AS pairs, number_of_preferred AS pre
 // NApair's NAPASCO score for the entry and for each model (12.10).
 export async function entry_napasco(id, q = query) {
     let entry = "(SELECT e.id FROM entry e WHERE UPPER(e.id) = UPPER($1))";
-    let [overall, models] = await Promise.all([
+    let [overall, models, unpaired] = await Promise.all([
         q(`SELECT napasco_global AS score, ${NAPASCO_COUNTS} FROM ndb_base_pair_overall WHERE entry_id = ${entry}`,
           [as_text(id).trim()]),
         q(`SELECT pdb_model_num AS model, napasco_global_model AS score, ${NAPASCO_COUNTS}
-             FROM ndb_base_pair_overall_model WHERE entry_id = ${entry} ORDER BY pdb_model_num`, [as_text(id).trim()])]);
-    return { overall: overall.rows[0] ?? null, models: models.rows };
+             FROM ndb_base_pair_overall_model WHERE entry_id = ${entry} ORDER BY pdb_model_num`, [as_text(id).trim()]),
+        // The model the Base pairs section shows: the first with pairs (entry_base_pairs).
+        q(`SELECT u.label_asym_id AS label, u.label_seq_id AS pos, u.auth_asym_id AS chain,
+                  u.label_comp_id || u.auth_seq_id || COALESCE(NULLIF(u.pdb_ins_code, '?'), '') AS res
+             FROM ndb_base_unpaired_list u
+            WHERE u.entry_id = ${entry}
+              AND u.pdb_model_num = (SELECT coalesce(min(coalesce(l.pdb_model_num, 1)), 1)
+                                       FROM ndb_base_pair_list l WHERE l.entry_id = u.entry_id)
+            ORDER BY length(u.label_asym_id), u.label_asym_id, u.label_seq_id`, [as_text(id).trim()])]);
+    return { overall: overall.rows[0] ?? null, models: models.rows, unpaired: unpaired.rows };
 }
 
 let references = null;

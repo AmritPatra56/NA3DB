@@ -1,9 +1,10 @@
 import { number } from "../format.js";
+import CountPick from "./CountPick.jsx";
 import { rowKey } from "../lbn.js";
 import { scoreText, RATINGS, pairsText, annotationTotal, twiceWords, pairName } from "../napasco.js";
 
 // Part 2 of Base pairs. The ratings count annotations, and one pair can have two, so they can outnumber the pairs.
-function Napasco({ napasco, shownModel, rows, oneChain, onFindRow }) {
+function Napasco({ napasco, shownModel, rows, oneChain, onFindRow, pickProps, line }) {
   const { models } = napasco;
   const total = annotationTotal(napasco);
   const twice = twiceWords(napasco, rows, models.length);
@@ -23,8 +24,13 @@ function Napasco({ napasco, shownModel, rows, oneChain, onFindRow }) {
             ))}
           </div>
           <div className="pair_legend">
-            {RATINGS.map((r) => <span key={r.key}><i className={`rating_${r.key}`}></i>{r.label} {number(napasco[r.key])}</span>)}
+            {RATINGS.map((r) => (
+              <CountPick key={r.key} pick={{ by: "rating", key: r.key }} disabled={!napasco[r.key]} title="Show these pairs in the views" {...pickProps}>
+                <i className={`rating_${r.key}`}></i>{r.label} {number(napasco[r.key])}
+              </CountPick>
+            ))}
           </div>
+          {line}
           {twice && (
             <p className="bp_note">
               {twice.before}

@@ -66,9 +66,9 @@ test("the keys that move, show or drop the kept nucleotide", () => {
 test("a pair row is cut into runs, each pair's brackets in its band's colour, dots left plain", () => {
   const row = { pairs: [[0, 5], [1, 4]], bands: ["band4", "band0"] };
   expect(bandRuns("((..))", row, (b) => `c-${b}`)).toEqual([
-    { text: "(", colour: "c-band4" }, { text: "(", colour: "c-band0" }, { text: "..", colour: null },
-    { text: ")", colour: "c-band0" }, { text: ")", colour: "c-band4" }]);
+    { text: "(", colour: "c-band4", faded: false }, { text: "(", colour: "c-band0", faded: false }, { text: "..", colour: null, faded: false },
+    { text: ")", colour: "c-band0", faded: false }, { text: ")", colour: "c-band4", faded: false }]);
   expect(bandRuns("((..))", { pairs: [[0, 5], [1, 4]], bands: ["band2", "band2"] }, (b) => b)
     .map((r) => r.text)).toEqual(["((", "..", "))"]);
-  expect(bandRuns("(..)", { pairs: [[0, 3]] }, (b) => b)).toEqual([{ text: "(..)", colour: null }], "no bands: one plain run");
+  expect(bandRuns("(..)", { pairs: [[0, 3]] }, (b) => b)).toEqual([{ text: "(..)", colour: null, faded: false }], "no bands: one plain run");
 });

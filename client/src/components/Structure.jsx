@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import StructureFacts from "./StructureFacts.jsx";
 import Molecules from "./Molecules.jsx";
 import Views from "./Views.jsx";
@@ -26,6 +26,8 @@ import { useViewChoice } from "../hooks/useViewChoice.js";
 import { useHelp } from "../hooks/useHelp.js";
 import { useFolds } from "../hooks/useFolds.js";
 import { usePairLink } from "../hooks/usePairLink.js";
+import { useLitGroup } from "../hooks/useLitGroup.js";
+import { groupMembers, groupLine, litOf } from "../pairGroup.js";
 import { rowsByPair } from "../lbn.js";
 import { useViewsShare } from "../hooks/useViewsShare.js";
 import { pushMark, back, backTo } from "../address.js";
@@ -46,6 +48,14 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
   // Full screen is its own history step, so the browser's Back closes it.
   const full = choice.linked && expanded?.views === "full";
   // The 2D can show the pair too, so it stays open; from the 3D, the 1D shows it.
+  // A count picked in Base pairs lights its pairs or bases up in the 1D and 2D (13.1).
+  const group = useLitGroup(full);
+  const bp = pairs.base_pairs;
+  const members = useMemo(() => (group.pick && bp ? groupMembers(group.pick, bp.rows, pairs.napasco?.unpaired_at ?? []) : null),
+                          [group.pick, bp, pairs.napasco]);
+  const glow = useMemo(() => (members ? litOf(members) : null), [members]);
+  const ensemble = pairs.napasco?.models.length > 1;
+  const line = members ? groupLine(group.pick, members, bp.bar, Boolean(bp.sentence), ensemble ? bp.model : null) : null;
   const showPair = (a, b, row) => {
     if (choice.open !== "2d") choice.onShow("1d");
     link.onShowPair(a, b, row);
@@ -89,7 +99,7 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
       ),
       body: nucleicChains > 0 && <Views pdbId={entry.pdb_id} colourBy={colourBy("views")} viewer={entry.viewer} choice={choice} pin={link.pin}
                                          full={full} onFull={() => pushMark({ views: "full" })} onLeave={back}
-                                         tableRows={rowsByPair(pairs.base_pairs?.rows ?? [])} onFindRow={link.onFindRow} /> },
+                                         tableRows={rowsByPair(pairs.base_pairs?.rows ?? [])} onFindRow={link.onFindRow} glow={glow} /> },
     { id: "overview", title: "Overview", group: "overview",
       body: <StructureFacts rows={shown.filter((row) => !CONFORMATION.has(row.key))} pdbId={entry.pdb_id} cited={Boolean(entry.citation)} /> },
     { id: "molecules", title: "Molecules", group: "composition", empty: rowCount(groups.molecules) === 0,
@@ -110,7 +120,8 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
       body: pairs.base_pairs && <BasePairs pdbId={entry.pdb_id} colourBy={colourBy("arcs")} bp={pairs.base_pairs} napasco={pairs.napasco} view={pairs.arc_view}
                                       expanded={expanded?.arc === pairs.arc_view.key}
                                       onExpand={() => pushMark({ arc: pairs.arc_view.key })} onCollapse={back}
-                                      rowOn={link.rowOn} find={link.find} onShowPair={showPair} onFindRow={link.onFindRow} /> },
+                                      rowOn={link.rowOn} find={link.find} onShowPair={showPair} onFindRow={link.onFindRow}
+                                      group={{ ...group, line }} /> },
     { id: "conformation", title: "Conformation", group: "structure",
       empty: conformation.length === 0,
       body: <Conformation rows={conformation} ntc={pairs.ntc} /> },

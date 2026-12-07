@@ -1,11 +1,18 @@
 import ArcPicture from "./ArcPicture.jsx";
 import PairTable from "./PairTable.jsx";
 import Napasco from "./Napasco.jsx";
+import CountPick from "./CountPick.jsx";
+import GroupLine from "./GroupLine.jsx";
 import { number, counted } from "../format.js";
 
 // Two parts in one box: what pairs are there, then how good they are (NAPASCO), then the table.
-function BasePairs({ pdbId, colourBy, bp, napasco, view, expanded, onExpand, onCollapse, rowOn, find, onShowPair, onFindRow }) {
+// group: the count picked to light up in the views (13.1); its line sits under the part it came from.
+function BasePairs({ pdbId, colourBy, bp, napasco, view, expanded, onExpand, onCollapse, rowOn, find, onShowPair, onFindRow, group }) {
   const extra = bp.links.slice(bp.links_shown);
+  const pickProps = { lit: group.pick, onPick: group.onPick };
+  const line = (part) => group.line && (part === "rating") === (group.pick.by === "rating") && (
+    <GroupLine line={group.line} onFindRow={onFindRow} onClear={group.onClear} />
+  );
   return (
     <>
       {view.arcs && <ArcPicture pdbId={pdbId} colourBy={colourBy} view={view} expanded={expanded} onExpand={onExpand} onCollapse={onCollapse} />}
@@ -18,7 +25,10 @@ function BasePairs({ pdbId, colourBy, bp, napasco, view, expanded, onExpand, onC
       <div className="bp_box">
         <div id="bp-counts" className="bp_heading">1. What pairs are there</div>
         <div className="bp_line">
-          {counted(bp.total, "pair", "pairs")}{napasco && <> · {number(napasco.unpaired)} unpaired</>}
+          {counted(bp.total, "pair", "pairs")}
+          {napasco && <> · {napasco.unpaired_at?.length
+            ? <CountPick pick={{ by: "unpaired" }} title="Show these nucleotides in the views" {...pickProps}>{number(napasco.unpaired)} unpaired</CountPick>
+            : <>{number(napasco.unpaired)} unpaired</>}</>}
           <span className="bp_dim"> · Leontis–Westhof classes from NApair</span>
         </div>
         <div className="pair_bar" role="img" aria-label={bp.bar.map((b) => `${b.n} ${b.label}`).join(", ")}>
@@ -29,14 +39,23 @@ function BasePairs({ pdbId, colourBy, bp, napasco, view, expanded, onExpand, onC
           ))}
         </div>
         <div className="pair_legend">
-          {bp.bar.map((b) => <span key={b.kind}><i className={`pair_${b.kind}`}></i>{b.label} {number(b.n)}</span>)}
+          {bp.bar.map((b) => (
+            <CountPick key={b.kind} pick={{ by: "bar", key: b.kind }} disabled={!b.n} title="Show these pairs in the views" {...pickProps}>
+              <i className={`pair_${b.kind}`}></i>{b.label} {number(b.n)}
+            </CountPick>
+          ))}
         </div>
         {bp.families.length > 0 && (
           <div id="bp-families" className="bp_families">
             <span className="bp_dim">Others:</span>
-            {bp.families.map((f) => <span key={f.family} className="bp_chip" title={f.name}>{`${f.family} ${number(f.n)}`}</span>)}
+            {bp.families.map((f) => (
+              <CountPick key={f.family} pick={{ by: "family", key: f.family }} className="bp_chip" title={`${f.name}. Show these pairs in the views`} {...pickProps}>
+                {`${f.family} ${number(f.n)}`}
+              </CountPick>
+            ))}
           </div>
         )}
+        {line("bar")}
         {bp.sentence ? <p className="bp_note">{bp.sentence}</p> : (
           <>
             <ul className="pair_links">{bp.links.slice(0, bp.links_shown).map((l) => <li key={`${l.a} ${l.b}`}>{l.text}</li>)}</ul>
@@ -48,7 +67,8 @@ function BasePairs({ pdbId, colourBy, bp, napasco, view, expanded, onExpand, onC
             )}
           </>
         )}
-        {napasco && <Napasco napasco={napasco} shownModel={bp.model} rows={bp.rows} oneChain={Boolean(bp.sentence)} onFindRow={onFindRow} />}
+        {napasco && <Napasco napasco={napasco} shownModel={bp.model} rows={bp.rows} oneChain={Boolean(bp.sentence)} onFindRow={onFindRow}
+                             pickProps={pickProps} line={line("rating")} />}
         {bp.rows.length > 0 && (
           <>
             <div className="bp_rule"></div>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import LbnInfo from "./LbnInfo.jsx";
 import BandKey from "./BandKey.jsx";
-import { KEYS_TIP, LABEL, bandRuns, columnWords, lbnLines, pinKey, scrollFor, stepColumn } from "../lbn.js";
+import { KEYS_TIP, LABEL, bandRuns, columnKeys, columnWords, lbnLines, litColumns, pinKey, scrollFor, stepColumn } from "../lbn.js";
 import { bandColour } from "../napasco.js";
 import { SIDE } from "../reading.js";
 import { useMedia } from "../hooks/useMedia.js";
@@ -28,7 +28,7 @@ function follow(pre, map, i, middle) {
   return at;
 }
 
-function OneD({ pdbId, colourBy, pin, link, tableRows, onFindRow }) {
+function OneD({ pdbId, colourBy, glow, pin, link, tableRows, onFindRow }) {
   const { map, error, sel, shown, kept, onPoint, onKeep } = useOneD(pdbId, pin, link);
   const side = useMedia(SIDE);
   const pre = useRef(null);
@@ -63,13 +63,19 @@ function OneD({ pdbId, colourBy, pin, link, tableRows, onFindRow }) {
 
   const lines = lbnLines(map).map((l) => l.slice(LABEL));
   const banded = colourBy === "napasco" && map.rows.some((r) => r.bands);
+  // A count picked in Base pairs: its nucleotides get a band, the brackets of other pairs fade (13.1).
+  const keys = glow ? columnKeys(map) : null;
+  const glowCols = keys ? keys.flatMap((k, i) => (k && glow.ends.has(k) ? [i] : [])) : [];
+  const glowing = glowCols.length > 0;
   // measure() reads the first text node up to the sequence, so the names and sequence stay one plain string.
-  const text = banded
+  const text = banded || glowing
     ? [lines.slice(0, 2).join("\n"), ...map.rows.map((r, k) => [
         "\n",
-        ...bandRuns(lines[k + 2], r, bandColour).map((run, n) => (run.colour
-          ? <span key={`${k} ${n}`} style={{ color: run.colour }}>{run.text}</span>
-          : run.text)),
+        ...bandRuns(lines[k + 2], banded ? r : { pairs: r.pairs }, bandColour, glowing ? litColumns(r, keys, glow.pairs) : null)
+          .map((run, n) => (run.colour || run.faded
+            ? <span key={`${k} ${n}`} className={run.faded ? "lbn_faded" : undefined}
+                    style={run.colour ? { color: run.colour } : undefined}>{run.text}</span>
+            : run.text)),
       ])]
     : lines.join("\n");
   const words = shown === null ? null : columnWords(map, shown);
@@ -110,6 +116,8 @@ function OneD({ pdbId, colourBy, pin, link, tableRows, onFindRow }) {
              onClick={(ev) => onKeep(colAt(ev))} onKeyDown={onKey}
              aria-keyshortcuts="ArrowLeft ArrowRight Enter Escape">
           {text}
+          {/* In ch, so they sit right even when drawn while the panel was hidden. */}
+          {glowCols.map((c) => <span key={`g${c}`} className="lbn_band lbn_glow" style={{ left: `${c}ch`, width: "1ch" }}></span>)}
           {words && ruler && [shown, ...words.partners].map((c, n) => (
             <span key={n} className={n ? "lbn_band lbn_partner" : "lbn_band"}
                   style={{ left: `${ruler.left + c * ruler.width}px`, width: `${ruler.width}px` }}></span>

@@ -20,6 +20,24 @@ export function columnKey(map, i) {
 
 export const pairKey = (a, b) => [a, b].sort().join("|");
 
+// columnKey for every column in one pass (null for "&" and gaps).
+export function columnKeys(map) {
+  let strand = 0;
+  return map.cols.map((c, i) => {
+    if (map.seq[i] === "&") strand++;
+    return c ? `${map.shown[strand]} ${c[4]}` : null;
+  });
+}
+
+// The columns of a pair row that belong to lit pairs (13.1), so its other brackets can fade.
+export function litColumns(row, keys, pairs) {
+  const on = new Set();
+  for (const [a, b] of row.pairs) {
+    if (keys[a] && keys[b] && pairs.has(pairKey(keys[a], keys[b]))) { on.add(a); on.add(b); }
+  }
+  return on;
+}
+
 function residue(map, i) {
   const strand = map.seq.slice(0, i).split("&").length - 1;
   const [, num, , code] = map.cols[i];
@@ -89,16 +107,17 @@ export function pinKey({ key, altKey, ctrlKey, metaKey, shiftKey }) {
 export const KEYS_TIP = "Use ← → to move along the chain, Enter to bring it into view, Esc to let go.";
 
 // A pair row cut into runs of one colour, so each pair's brackets take its NAPASCO band (12.13).
-// Dots and anything unpaired stay uncoloured (colour null).
-export function bandRuns(text, row, colourOf) {
+// Dots and anything unpaired stay uncoloured (colour null). With lit (a set of columns), the rest fades (13.1).
+export function bandRuns(text, row, colourOf, lit = null) {
   const at = new Map();
   (row.bands ?? []).forEach((band, k) => { for (const i of row.pairs[k]) at.set(i, colourOf(band)); });
   const runs = [];
   for (let i = 0; i < text.length; i++) {
     const colour = at.get(i) ?? null;
+    const faded = Boolean(lit && !lit.has(i));
     const last = runs[runs.length - 1];
-    if (last && last.colour === colour) last.text += text[i];
-    else runs.push({ text: text[i], colour });
+    if (last && last.colour === colour && last.faded === faded) last.text += text[i];
+    else runs.push({ text: text[i], colour, faded });
   }
   return runs;
 }

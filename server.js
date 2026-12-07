@@ -345,7 +345,7 @@ app.get("/api/entries/:id/pairs", async (req, res) => {
         entry_contents(entry.pdb_id), entry_residues(entry.pdb_id), entry_base_pairs(entry.pdb_id),
         entry_ntc_classes(entry.pdb_id), entry_assemblies(entry.pdb_id), entry_napasco(entry.pdb_id)]);
     let view = arc_views(contents.entities, residues, pairs, assemblies, String(req.query.assembly ?? ""));
-    res.json({ ...pairs_reply(pairs, view, ntc_classes), napasco: napasco_section(napasco.overall, napasco.models) });
+    res.json({ ...pairs_reply(pairs, view, ntc_classes), napasco: napasco_section(napasco.overall, napasco.models, napasco.unpaired) });
 });
 
 export function pairs_reply(pairs, { au, arcs, ...view }, ntc_classes) {

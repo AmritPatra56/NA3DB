@@ -7,7 +7,8 @@ import OneD from "./OneD.jsx";
 import TwoD from "./TwoD.jsx";
 
 // Views owns the nucleotide in focus (strand and label_seq_id), so the linked views can share it.
-function Views({ pdbId, colourBy, viewer, choice, pin, full, onFull, onLeave, tableRows, onFindRow }) {
+// glow: the pairs and bases a count in Base pairs lights up (13.1).
+function Views({ pdbId, colourBy, viewer, choice, pin, full, onFull, onLeave, tableRows, onFindRow, glow }) {
   const { open, mounted, linked } = choice;
   const [focus, setFocus] = useState({ point: null, pinned: null, n: null });
   const shows = (view) => (linked ? view !== "3d" : open === view);
@@ -48,11 +49,11 @@ function Views({ pdbId, colourBy, viewer, choice, pin, full, onFull, onLeave, ta
         ? <LinkedBar full={full} onFull={onFull} />
         : <ViewTiles open={open} onShow={choice.onShow} />}
       <div className="view_panel" id="view-1d" {...panel("1d")} hidden={!shows("1d")}>
-        <OneD pdbId={pdbId} colourBy={colourBy} pin={pin} link={linked ? link : null} tableRows={tableRows} onFindRow={onFindRow} />
+        <OneD pdbId={pdbId} colourBy={colourBy} glow={glow} pin={pin} link={linked ? link : null} tableRows={tableRows} onFindRow={onFindRow} />
         <p className="lbn_more">The <a href="#sequence-map">Sequence map</a> adds the backbone steps and lets you pick other strands.</p>
       </div>
       <div className="view_panel" id="view-2d" {...panel("2d")} hidden={!shows("2d")}>
-        <TwoD pdbId={pdbId} colourBy={colourBy} active={shows("2d")} link={link}
+        <TwoD pdbId={pdbId} colourBy={colourBy} glow={glow} active={shows("2d")} link={link}
               table={linked ? null : { pin, tableRows, onFindRow }} />
       </div>
       <div className="view_panel" id="view-3d" {...panel("3d")} hidden={!shows("3d")}>
