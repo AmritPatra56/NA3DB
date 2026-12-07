@@ -6,8 +6,8 @@ import { useMapZoom } from "../hooks/useMapZoom.js";
 import { useClientWidth } from "../hooks/useSize.js";
 import { LABEL_W, fileUrl, prepare, viewBox, centreOn, zoomStep } from "../seqMap.js";
 
-// The map in the section: zoom and an overview right on it; Full screen sits in the band (10.18).
-function SeqMapStage({ map, banded, children }) {
+// The map in the section: one toolbar line (colour, zoom, file, Full screen), the guide, the strands, then the map.
+function SeqMapStage({ map, banded, lead, guide, tail, children }) {
   const scroll = useRef(null);
   const p = useMemo(() => prepare(map), [map]);
   const [at, setAt] = useState(0);
@@ -20,13 +20,16 @@ function SeqMapStage({ map, banded, children }) {
 
   return (
     <>
-      <div className="seqmap_tools">
-        {children}
-        <span className="seqmap_buttons">
-          <SeqMapZoom onPick={(z) => onZoom((was) => zoomStep(z, was, scroll.current.clientWidth, p.n))} />
+      <div className="seqmap_bar">
+        {lead}
+        <SeqMapZoom onPick={(z) => onZoom((was) => zoomStep(z, was, scroll.current.clientWidth, p.n))} />
+        <span className="seqmap_bar_end">
           <a className="download download_small seqmap_file" href={fileUrl(map)} download title="The rows as text, in layered dot-bracket notation">Download notation</a>
+          {tail}
         </span>
       </div>
+      {guide}
+      <div className="seqmap_tools">{children}</div>
       {wider && <SeqMapOverview map={map} p={p} frame={frame} onCentre={(i) => scrollTo(centreOn(i, w, scroll.current.clientWidth))} />}
       <SeqMapView map={map} banded={banded} w={w} scrollRef={scroll} onScroll={(ev) => onMoved(ev.currentTarget.scrollLeft)} />
     </>

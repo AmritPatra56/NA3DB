@@ -115,13 +115,10 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
       empty: conformation.length === 0,
       body: <Conformation rows={conformation} ntc={pairs.ntc} /> },
     { id: "sequence-map", title: "Sequence map", group: "structure", empty: nucleicChains === 0,
-      tools: nucleicChains > 0 && (<>
-        {colourSwitch("map")}
-        <button type="button" className="download download_small band_full" aria-haspopup="dialog"
-                title="The whole window, with a list of every strand" onClick={openMap}>Full screen</button>
-      </>),
-      body: nucleicChains > 0 && <><MapGuide /><SeqMap pdbId={entry.pdb_id} colourBy={colourBy("map")} expanded={expanded?.seqmap === true}
-                                                        onCollapse={back} /></> },
+      body: nucleicChains > 0 && <SeqMap pdbId={entry.pdb_id} colourBy={colourBy("map")} expanded={expanded?.seqmap === true} onCollapse={back}
+                                         lead={colourSwitch("map")} guide={<MapGuide />}
+                                         tail={<button type="button" className="download download_small band_full" aria-haspopup="dialog"
+                                                       title="The whole window, with a list of every strand" onClick={openMap}>Full screen</button>} /> },
     { id: "same-sequence", title: "Same sequence", group: "related", empty: !entry.same_entries, none: NO_SAME_SEQUENCE,
       body: entry.same_entries > 0 && <SameSeq pdbId={entry.pdb_id} expanded={expanded?.sameseq}
                                                onExpand={(ref) => pushMark({ sameseq: ref })} onCollapse={back} /> },

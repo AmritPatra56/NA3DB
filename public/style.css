@@ -3732,7 +3732,8 @@ path.arc_nc { stroke: var(--pair-nc); }
                                 box-shadow: inset 0 0 0 1px var(--swatch-edge); }
 .seqmap_key_note { flex-basis: 100%; font-size: 12px; color: var(--text-muted); }
 
-.seqmap_buttons { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.seqmap_bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--border); }
+.seqmap_bar_end { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
 .seqmap_jump {
     padding: 0 4px;
     font: inherit;
