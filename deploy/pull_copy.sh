@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copies what exists only on na3db.org to this laptop, so a lost server can be
+# Copies what exists only on the server to this laptop, so a lost server can be
 # rebuilt: a fresh database dump, the password files, the 3D viewer build and
 # the live nginx file. Run it on the laptop, about once a week:
 #   deploy/pull_copy.sh

@@ -1,9 +1,14 @@
 # /etc/nginx/sites-available/na3db.org on 195.113.167.78
 #
-# Sends na3db.org to the NA3DB app in the na3db-main pod (127.0.0.1:4100).
-# The certificate lines are the ones certbot wrote for this name; the
-# port-80 block below is kept exactly as certbot left it, default_server
-# included, because it is the server's fallback for unknown plain-http names.
+# The NA3DB app (pod na3db-main, 127.0.0.1:4100) answers only at a.na3db.org.
+# na3db.org and www.na3db.org answer with an empty page (professor, Dec 4):
+# the address of the database is not given away by the main name.
+#
+# The empty-page block comes first on purpose: the first https block in the
+# first site file is also what someone gets who types the bare IP address,
+# so they get the empty page too, not the database.
+# The port-80 block keeps certbot's default_server, the server's fallback for
+# unknown plain-http names.
 
 # Per-visitor speed limits, keyed by address. These lines sit outside the
 # server block because nginx only accepts them there; the names start with
@@ -18,13 +23,26 @@ limit_req_zone  $binary_remote_addr zone=na3db_api:10m    rate=20r/s;
 limit_req_zone  $binary_remote_addr zone=na3db_export:10m rate=2r/s;
 limit_conn_zone $binary_remote_addr zone=na3db_conn:10m;
 
+# na3db.org and www: an empty page, nothing else. No redirect to a.na3db.org,
+# which would give the address away.
 server {
+    listen 443 ssl; # managed by Certbot
     server_name na3db.org www.na3db.org;
 
-    # One address for citing and sharing: www goes to the bare name.
-    if ($host = www.na3db.org) {
-        return 301 https://na3db.org$request_uri;
-    }
+    ssl_certificate /etc/letsencrypt/live/na3db.org/fullchain.pem; # managed by Certbot
+    ssl_certificate_key /etc/letsencrypt/live/na3db.org/privkey.pem; # managed by Certbot
+    include /etc/letsencrypt/options-ssl-nginx.conf; # managed by Certbot
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem; # managed by Certbot
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Robots-Tag "noindex" always;
+    default_type text/html;
+    return 200 '<!doctype html><title></title>';
+}
+
+# a.na3db.org: the site.
+server {
+    server_name a.na3db.org;
 
     # Shared by the three locations below.
     proxy_set_header Host $host;
@@ -77,19 +95,23 @@ server {
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     add_header X-Frame-Options "SAMEORIGIN" always;
 
-    # Browsers remember to use https for na3db.org only, never plain http.
+    # Browsers remember to use https for a.na3db.org only, never plain http.
     # Not includeSubDomains: t.na3db.org is someone else's site. One year,
     # after a trial at one day ran without problems.
     add_header Strict-Transport-Security "max-age=31536000" always;
 
     listen 443 ssl; # managed by Certbot
-    ssl_certificate /etc/letsencrypt/live/na3db.org/fullchain.pem; # managed by Certbot
-    ssl_certificate_key /etc/letsencrypt/live/na3db.org/privkey.pem; # managed by Certbot
+    ssl_certificate /etc/letsencrypt/live/a.na3db.org/fullchain.pem; # managed by Certbot
+    ssl_certificate_key /etc/letsencrypt/live/a.na3db.org/privkey.pem; # managed by Certbot
     include /etc/letsencrypt/options-ssl-nginx.conf; # managed by Certbot
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem; # managed by Certbot
 }
 
 server {
+    if ($host = a.na3db.org) {
+        return 301 https://$host$request_uri;
+    }
+
     if ($host = www.na3db.org) {
         return 301 https://$host$request_uri;
     } # managed by Certbot
@@ -99,6 +121,6 @@ server {
     } # managed by Certbot
 
     listen 80 default_server;
-    server_name na3db.org www.na3db.org;
+    server_name na3db.org www.na3db.org a.na3db.org;
     return 404; # managed by Certbot
 }

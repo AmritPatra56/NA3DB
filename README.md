@@ -1,6 +1,6 @@
 # NA3DB
 
-**A search engine for the 3D structures of DNA and RNA.** Live at **[na3db.org](https://na3db.org)**.
+**A search engine for the 3D structures of DNA and RNA.** Live at **[a.na3db.org](https://a.na3db.org)**.
 
 Every entry is a real molecule whose structure was measured in a lab and
 published. NA3DB puts 1,489 of them behind one search box, so you can:
@@ -30,7 +30,7 @@ backbone analysis from [DNATCO](https://dnatco.datmos.org/).
 
 7. [Set it up in five commands](#7-set-it-up-in-five-commands)
 8. [Day to day](#8-day-to-day): run, test, load the real data, change the schema
-9. [Shipping to na3db.org](#9-shipping-to-na3dborg)
+9. [Shipping to a.na3db.org](#9-shipping-to-ana3dborg)
 
 **How it works inside**
 
@@ -238,7 +238,7 @@ From Python:
 
 ```python
 import pandas as pd
-pairs = pd.read_csv("https://na3db.org/api/entries/119D/base_pairs?format=csv")
+pairs = pd.read_csv("https://a.na3db.org/api/entries/119D/base_pairs?format=csv")
 ```
 
 ---
@@ -308,7 +308,7 @@ measuring something else. The two files differ in one line, `DB_NAME`.
 
 ### A read-only account for the website
 
-The website only ever reads. On na3db.org it logs in as `na3db_web`, an
+The website only ever reads. On the server it logs in as `na3db_web`, an
 account that can read every table and change nothing, so a bug or an attack
 through a page cannot alter or delete data. The loader and `db/migrate.mjs`
 keep using the owner account.
@@ -407,7 +407,7 @@ It applies only what has not run yet, each in a transaction. **Never edit a
 migration that has already run**: the databases will not see the edit. Add a
 new one instead.
 
-## 9. Shipping to na3db.org
+## 9. Shipping to a.na3db.org
 
 1. Commit on the feature branch, fast-forward `main` to it, push both.
 2. On the server, run:
@@ -429,6 +429,13 @@ new one instead.
 | `deploy/restore_drill.sh` | run on the laptop: proves a dump restores, and how fast |
 | `deploy/na3db.org.nginx` | the web server in front of the app |
 | `Containerfile` | how the app image is built: the pages first, then the server |
+
+The site answers only at `a.na3db.org` (since Dec 2026, for security). `na3db.org`,
+`www.na3db.org` and the bare IP address show an empty page, with no redirect,
+so the main name does not lead to the database. `deploy/na3db.org.nginx` is the
+live `/etc/nginx/sites-available/na3db.org`; `update.sh` never changes it. After
+editing it, copy it over the live file and run `nginx -t && systemctl reload nginx`.
+The server is still reached as `root@na3db.org` for ssh.
 
 Passwords live only on the server, never in git.
 

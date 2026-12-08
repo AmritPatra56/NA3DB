@@ -1,5 +1,5 @@
 #!/bin/bash
-# Ships the latest main to na3db.org. Run on the server:
+# Ships the latest main to the server (the site at a.na3db.org). Run on the server:
 #   /opt/na3db/main/app/deploy/update.sh
 # The database is not touched. If the new version does not answer, the old
 # image is still there: see the message at the end.
