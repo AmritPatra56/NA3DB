@@ -2,7 +2,7 @@ import express from "express";
 import path from "node:path";
 import { existsSync, readFileSync } from "node:fs";
 import { search_entries, export_entries, export_molecules, export_ligands, export_dot_brackets, find_entry, entry_ref, query_problem,
-         count_entries, entry_citation, entry_contents, entry_base_pairs, entry_sequence_tracks,
+         count_entries, entry_citation, entry_contents, entry_base_pairs, entry_pair_models, entry_sequence_tracks,
          entry_residues, ligand_suggestions, nonstandard_suggestions, organism_suggestions, pill_counts, database_stats, browse_counts,
          same_sequence, same_sequence_count, compare_same_sequence, entry_ntc_classes, entry_assemblies, entry_napasco,
          entry_layouts_2d, ids_not_found } from "./search.js";
@@ -420,9 +420,13 @@ app.get("/api/entries/:id/sequence_map", async (req, res) => {
         return;
     }
 
+    // ?model= (16.4): the 2D can show another NMR model's pairs; anything else is the first model.
+    let models = await entry_pair_models(entry.pdb_id);
+    let asked = Number(req.query.model);
+    let model = models.includes(asked) ? asked : null;
     let [contents, tracks, pairs] = await Promise.all([entry_contents(entry.pdb_id),
                                                        entry_sequence_tracks(entry.pdb_id),
-                                                       entry_base_pairs(entry.pdb_id)]);
+                                                       entry_base_pairs(entry.pdb_id, undefined, model)]);
     let wanted = String(req.query.strands ?? "").split(",").map((s) => s.trim()).filter(Boolean);
     let map = sequence_map(contents.entities, tracks, pairs, wanted);
 
@@ -436,7 +440,7 @@ app.get("/api/entries/:id/sequence_map", async (req, res) => {
            .send(sequence_map_text(entry.pdb_id, map));
         return;
     }
-    res.json({ pdb_id: entry.pdb_id, ...map });
+    res.json({ pdb_id: entry.pdb_id, ...map, models, model: model ?? pairs[0]?.model ?? null });
 });
 
 app.get("/api/entries/:id/layout_2d", async (req, res) => {

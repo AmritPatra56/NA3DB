@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import LbnInfo from "./LbnInfo.jsx";
 import BandKey from "./BandKey.jsx";
-import { KEYS_TIP, LABEL, bandRuns, chainOptions, columnKeys, columnWords, goneRuns, lbnLines, litColumns, pinKey, scrollFor, stepColumn } from "../lbn.js";
+import { KEYS_TIP, LABEL, bandRuns, chainOptions, columnKeys, columnWords, goneRuns, lbnLines, litColumns, mapAsk, modelNote, pinKey, scrollFor, stepColumn } from "../lbn.js";
 import { bandColour } from "../napasco.js";
 import { isStepPick, stepColumns } from "../steps.js";
 import { SIDE } from "../reading.js";
@@ -30,8 +30,8 @@ function follow(pre, map, i, middle) {
 }
 
 // kept: the page's kept nucleotide; not linked, the 1D follows it and reports its own taps (13.2).
-function OneD({ pdbId, colourBy, glow, pin, kept: pageKept, link, tableRows, onFindRow }) {
-  const { map, error, sel, chain, shown, kept, onPoint, onKeep } = useOneD(pdbId, pin, link, pageKept, glow?.chain ?? null);
+function OneD({ pdbId, colourBy, glow, pin, kept: pageKept, link, model, tableRows, onFindRow }) {
+  const { map, error, sel, chain, shown, kept, onPoint, onKeep } = useOneD(pdbId, pin, link, pageKept, glow?.chain ?? null, model);
   const side = useMedia(SIDE);
   const pre = useRef(null);
   const info = useRef(null);
@@ -134,7 +134,8 @@ function OneD({ pdbId, colourBy, glow, pin, kept: pageKept, link, tableRows, onF
     if (to !== pinned) onKeep(to);
     keepRuler(follow(pre.current, map, to, act === "show"));
   };
-  const file = `/api/entries/${encodeURIComponent(map.pdb_id ?? pdbId)}/sequence_map?strands=${encodeURIComponent(map.shown.join(","))}&format=text`;
+  const file = `/api/entries/${encodeURIComponent(map.pdb_id ?? pdbId)}/sequence_map${mapAsk(map.shown, model)}&format=text`;
+  const note = modelNote(map);
 
   return (
     <div className="lbn" data-entry={pdbId}>
@@ -148,6 +149,7 @@ function OneD({ pdbId, colourBy, glow, pin, kept: pageKept, link, tableRows, onF
           </label>
         </div>
       )}
+      {note && <p className="lbn_note">{note}</p>}
       <div className="lbn_text">
         <pre className="lbn_names" aria-hidden="true">{lbnLines(map).map((l) => l.slice(0, LABEL)).join("\n")}</pre>
         <pre ref={pre} className="lbn_lines" tabIndex={0}

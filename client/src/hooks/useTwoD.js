@@ -6,7 +6,8 @@ import { TWO_D_HIDDEN } from "../constants.js";
 
 // Loads nothing until the 2D tile is first opened. A newly kept nucleotide on another drawn chain switches to it,
 // and so does a lit group on one chain (want, 13.7).
-export function useTwoD(pdbId, active, kept, want = null) {
+// model, onModel: the NMR model the 2D draws, owned by Views so the 1D follows it (16.4).
+export function useTwoD(pdbId, active, kept, want = null, model = null, onModel = () => {}) {
   const [opened, setOpened] = useState(active);
   const [picked, setPicked] = useState(null);
   const [followed, setFollowed] = useState(null);
@@ -29,7 +30,8 @@ export function useTwoD(pdbId, active, kept, want = null) {
     if (keys.includes(want) && want !== chain) setPicked(want);
   }
 
-  const mapRes = useApi(chain ? `/api/entries/${id}/sequence_map?strands=${encodeURIComponent(chain)}` : null);
+  const modelPart = model === null ? "" : `&model=${model}`;
+  const mapRes = useApi(chain ? `/api/entries/${id}/sequence_map?strands=${encodeURIComponent(chain)}${modelPart}` : null);
   const map = mapRes.data;
   const layout = chain ? chains[chain] : null;
 
@@ -40,6 +42,7 @@ export function useTwoD(pdbId, active, kept, want = null) {
   // Every strand is listed in any chain's map; the last one keeps the names while the next loads.
   const known = map ?? mapRes.stale;
   const names = known ? Object.fromEntries(known.strands.map((s) => [s.key, s.name])) : {};
+  const models = known?.models ?? [];
 
   return {
     error: layouts.error ?? mapRes.error,
@@ -53,6 +56,9 @@ export function useTwoD(pdbId, active, kept, want = null) {
     full,
     groups,
     pairs: shownPairs,
+    models,
+    model: known?.model ?? null,
+    onModel,
     onPick: setPicked,
     onToggleGroup: (key) => {
       const next = toggleHidden(hidden, key);

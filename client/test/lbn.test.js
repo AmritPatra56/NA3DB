@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 import map from "./seqmap4opj.json" with { type: "json" };
-import { lbnLines, columnKey, columnWords, pairKey, pairColumns, strandsOf, scrollFor, rowsByPair, rowKey, columnOf, stepColumn, pinKey, bandRuns, goneRuns } from "../src/lbn.js";
+import { lbnLines, columnKey, columnWords, pairKey, pairColumns, strandsOf, scrollFor, rowsByPair, rowKey, columnOf, stepColumn, pinKey, bandRuns, goneRuns, mapAsk, modelNote } from "../src/lbn.js";
 
 test("the 4OPJ lines", () => {
   expect(lbnLines(map)).toEqual(["       B′           D", "seq    CGCGAaTTCGCG&CGCGAaTTCGCG", "WC     .((((((((((.&.))))))))))."]);
@@ -80,4 +80,17 @@ test("nucleotides with no atoms are greyed in runs, and say so when picked (13.3
   expect(columnWords(m, 1).head).toMatch(/, not modelled, no atoms in the file$/);
   expect(columnWords(m, 0).head).not.toMatch(/no atoms/);
   expect(columnWords(m, 1).gone).toBe(true);
+});
+
+test("the map is asked for the picked strands and a model other than the first (16.4)", () => {
+  expect(mapAsk([])).toBe("");
+  expect(mapAsk(["A", "B"])).toBe("?strands=A%2CB");
+  expect(mapAsk([], 7)).toBe("?model=7");
+  expect(mapAsk(["A"], 7)).toBe("?strands=A&model=7");
+});
+
+test("the 1D says which model its pairs are from, only when it is not the first", () => {
+  expect(modelNote({ models: [], model: 1 })).toBe(null);
+  expect(modelNote({ models: [1, 2, 3], model: 1 })).toBe(null);
+  expect(modelNote({ models: [1, 2, 3], model: 2 })).toBe("Pairs from model 2 of 3, as picked in the 2D.");
 });

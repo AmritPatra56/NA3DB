@@ -868,7 +868,21 @@ function pairs_from(entries, chains = null) {
               ORDER BY l.entry_id, l.id, a.id)`;
 }
 
-export async function entry_base_pairs(id, q = query) {
+// The models of an entry that NApair read: scored ones and any with pairs (16.4). [] for one model.
+export async function entry_pair_models(id, q = query) {
+    let result = await q(
+        `WITH e AS (SELECT e.id FROM entry e WHERE UPPER(e.id) = UPPER($1))
+         SELECT m::int AS model FROM (
+             SELECT o.pdb_model_num AS m FROM ndb_base_pair_overall_model o JOIN e ON o.entry_id = e.id
+             UNION
+             SELECT DISTINCT coalesce(l.pdb_model_num, 1) FROM ndb_base_pair_list l JOIN e ON l.entry_id = e.id) u
+          WHERE m IS NOT NULL ORDER BY 1`, [as_text(id).trim()]);
+    let models = result.rows.map((r) => r.model);
+    return models.length > 1 ? models : [];
+}
+
+// model: one of the entry's models; null takes the first with pairs, as everywhere else.
+export async function entry_base_pairs(id, q = query, model = null) {
     let result = await q(
         `WITH p AS (
              -- A window, not a subquery per row: the planner re-ran that
@@ -895,9 +909,9 @@ export async function entry_base_pairs(id, q = query) {
                LEFT JOIN chem_comp c2 ON c2.id = p.comp_id_2
                LEFT JOIN ndb_base_pair_annotation an ON (an.entry_id, an.id) = (p.entry_id, p.annotation_id)
                LEFT JOIN ndb_base_pair_validation v ON (v.entry_id, v.id) = (p.entry_id, p.annotation_id)
-              WHERE coalesce(p.pdb_model_number, 1) = p.first_model)
+              WHERE coalesce(p.pdb_model_number, 1) = coalesce($2::int, p.first_model))
          SELECT auth_asym_id_1 AS chain_1, auth_asym_id_2 AS chain_2, lw_family AS family,
-                first_model AS model,
+                coalesce($2::int, first_model) AS model,
                 -- Where the pair sits in the sequence, for the arc picture.
                 -- Kept out of the CSV and JSON by PAIR_FIELDS.
                 asym_id_1 AS label_1, seq_id_1 AS pos_1,
@@ -919,7 +933,7 @@ export async function entry_base_pairs(id, q = query) {
                 class, sub_class, napasco, rating, ratings, rmsd, nearest, annotations
            FROM b
           ORDER BY length(auth_asym_id_1), auth_asym_id_1, seq_id_1, seq_id_2`,
-        [as_text(id).trim()]
+        [as_text(id).trim(), Number.isInteger(model) ? model : null]
     );
     return result.rows;
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useApi } from "./useApi.js";
-import { columnKey, columnOf, pairColumns, strandsOf } from "../lbn.js";
+import { columnKey, columnOf, mapAsk, pairColumns, strandsOf } from "../lbn.js";
 
 // Linked, the table's pin and its notes do not apply.
 const LINKED = { point: null, pinned: null, other: null, back: null, n: null, missing: false };
@@ -11,11 +11,12 @@ const FREE = { point: null, pinned: null, other: null, back: null, n: null, miss
 // Without, the 1D keeps its own, follows the page's kept nucleotide (13.2) and reports its taps to it.
 // sel.n changes when the 1D should scroll to its pin; pn and kn are the last pin and kept change taken.
 // want: the one chain a lit group is on (13.4); if the 1D shows other strands, it switches to that one.
-export function useOneD(pdbId, pin, link, kept, want = null) {
+// model: the NMR model picked in the 2D (16.4).
+export function useOneD(pdbId, pin, link, kept, want = null, model = null) {
   const [strands, setStrands] = useState({ list: [], n: null });
   const [sought, setSought] = useState(null);
   const [sel, setSel] = useState(FREE);
-  const ask = strands.list.length ? `?strands=${encodeURIComponent(strands.list.join(","))}` : "";
+  const ask = mapAsk(strands.list, model);
   const res = useApi(`/api/entries/${encodeURIComponent(pdbId)}/sequence_map${ask}`);
   const map = res.data;
 

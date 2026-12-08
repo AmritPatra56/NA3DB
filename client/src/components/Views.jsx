@@ -11,6 +11,8 @@ import TwoD from "./TwoD.jsx";
 function Views({ pdbId, colourBy, viewer, choice, pin, kept, full, onFull, onLeave, tableRows, onFindRow, glow }) {
   const { open, mounted, linked } = choice;
   const [point, setPoint] = useState(null);
+  // An NMR ensemble's model: picked in the 2D, followed by the 1D (16.4); null is the first.
+  const [model, setModel] = useState(null);
   const shows = (view) => (linked ? view !== "3d" : open === view);
 
   useEffect(() => {
@@ -47,11 +49,11 @@ function Views({ pdbId, colourBy, viewer, choice, pin, kept, full, onFull, onLea
         ? <LinkedBar full={full} onFull={onFull} />
         : <ViewTiles open={open} onShow={choice.onShow} />}
       <div className="view_panel" id="view-1d" {...panel("1d")} hidden={!shows("1d")}>
-        <OneD pdbId={pdbId} colourBy={colourBy} glow={glow} pin={pin} kept={kept} link={linked ? link : null} tableRows={tableRows} onFindRow={onFindRow} />
+        <OneD pdbId={pdbId} colourBy={colourBy} glow={glow} pin={pin} kept={kept} link={linked ? link : null} model={model} tableRows={tableRows} onFindRow={onFindRow} />
         <p className="lbn_more">The <a href="#sequence-map">Sequence map</a> adds the backbone steps and lets you pick other strands.</p>
       </div>
       <div className="view_panel" id="view-2d" {...panel("2d")} hidden={!shows("2d")}>
-        <TwoD pdbId={pdbId} colourBy={colourBy} glow={glow} active={shows("2d")} link={link}
+        <TwoD pdbId={pdbId} colourBy={colourBy} glow={glow} active={shows("2d")} link={link} model={model} onModel={setModel}
               table={linked ? null : { pin, tableRows, onFindRow }} />
       </div>
       <div className="view_panel" id="view-3d" {...panel("3d")} hidden={!shows("3d")}>

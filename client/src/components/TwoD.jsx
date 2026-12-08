@@ -12,8 +12,8 @@ import TwoDDrawing from "./TwoDDrawing.jsx";
 import BandKey from "./BandKey.jsx";
 
 // table: the Base pairs table's pin and rows, given only when not linked (linked, the 1D says it).
-function TwoD({ pdbId, colourBy, glow, active, link, table }) {
-  const two = useTwoD(pdbId, active, link.pinned, glow?.chain ?? null);
+function TwoD({ pdbId, colourBy, glow, active, link, model, onModel, table }) {
+  const two = useTwoD(pdbId, active, link.pinned, glow?.chain ?? null, model, onModel);
   const side = useMedia(SIDE);
   const svg = useRef(null);
   const d = two.drawing;
@@ -54,6 +54,15 @@ function TwoD({ pdbId, colourBy, glow, active, link, table }) {
             <select value={two.chain} onChange={(ev) => two.onPick(ev.target.value)}>
               {two.keys.map((k) => <option key={k} value={k}>{name(k)}</option>)}
             </select>
+          </label>
+        )}
+        {two.models.length > 1 && (
+          <label className="two_d_chain">
+            Model{" "}
+            <select value={two.model ?? ""} onChange={(ev) => two.onModel(Number(ev.target.value))}>
+              {two.models.map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
+            {` of ${two.models.length}`}
           </label>
         )}
         {d && <span className="two_d_count">{counted(d.residues.length, "nucleotide", "nucleotides")}</span>}

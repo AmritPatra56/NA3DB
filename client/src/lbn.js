@@ -145,3 +145,17 @@ export function chainOptions(map, picked) {
   const set = picked === "set" ? [{ value: "set", text: map.shown.map((k) => map.strands.find((s) => s.key === k)?.name ?? k).join(", ") }] : [];
   return [first, ...set, ...own];
 }
+
+// The query a sequence_map is asked with: the picked strands, and an NMR model other than the first (16.4).
+export function mapAsk(strands, model = null) {
+  const parts = [];
+  if (strands.length) parts.push(`strands=${encodeURIComponent(strands.join(","))}`);
+  if (model !== null) parts.push(`model=${model}`);
+  return parts.length ? `?${parts.join("&")}` : "";
+}
+
+// Said under the 1D when its pairs come from a model other than the first.
+export function modelNote(map) {
+  if (!map?.models?.length || map.model == null || map.model === map.models[0]) return null;
+  return `Pairs from model ${map.model} of ${map.models.length}, as picked in the 2D.`;
+}

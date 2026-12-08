@@ -3,7 +3,7 @@ import assert from "node:assert";
 import { query, transaction, close } from "./db.js";
 import { insert_napair_pairs } from "./napair_rows.js";
 import { entry_contents, entry_citation, find_entry, search_entries, build_where,
-         missing_runs, entry_base_pairs, entry_residues } from "./search.js";
+         missing_runs, entry_base_pairs, entry_pair_models, entry_residues } from "./search.js";
 import { COLUMNS, FILTERS, ENTITY_NAME_LIMIT, SORTS, columns_answering } from "./filters.js";
 import { detail_rows, molecule_groups, ntc_section, napasco_section, species_case, source_section, FOLD_RNA, POSITIONS_SHOWN,
          MODIFIED_ROWS_SHOWN,
@@ -1063,6 +1063,17 @@ test("an NMR entry counts its first model only", async () => {
                                   [2, "A", "G", 1, "A", "C", 9, "cWW"],
                                   [3, "A", "G", 1, "A", "C", 9, "cWW"]]);
     assert.equal(pairs.length, 1);
+});
+
+test("another model can be asked for, and the list of models comes with it (16.4)", async () => {
+    let rows = [[1, "A", "G", 1, "A", "C", 9, "cWW"],
+                [2, "A", "G", 1, "A", "C", 9, "cWW"], [2, "A", "G", 2, "A", "C", 8, "cWW"]];
+    let [second, models] = await with_pairs(rows, async (q) =>
+        [await entry_base_pairs("ZZ03", q, 2), await entry_pair_models("ZZ03", q)]);
+    assert.deepEqual(second.map((p) => p.model), [2, 2]);
+    assert.deepEqual(models, [1, 2]);
+    let one = await with_pairs([rows[0]], (q) => entry_pair_models("ZZ03", q));
+    assert.deepEqual(one, [], "a single model needs no picker");
 });
 
 test("each pair says where it sits, and which copy of the chain each end is", async () => {
