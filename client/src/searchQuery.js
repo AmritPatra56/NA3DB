@@ -42,17 +42,30 @@ export function perPageFrom(asked, registry) {
 
 export const panelOpenOf = (search) => new URLSearchParams(search).get("panel") !== "closed";
 
+const isEmpty = (v) => (Array.isArray(v) ? v.length === 0 : v == null || v === "");
+
+// Nothing asked (plain Full search): newest first. Anything asked: entry ID.
+export const defaultSortOf = (filters, registry) =>
+  Object.values(filters).every(isEmpty) ? (registry.browse_sort ?? registry.default_sort) : registry.default_sort;
+
+// A sort the reader never picked follows the filters; one they picked stays.
+export function sortAfter(query, change, filters, registry) {
+  if ("sort" in change || query.sort !== defaultSortOf(query.filters, registry)) return change.sort ?? query.sort;
+  return defaultSortOf(filters, registry);
+}
+
 export function queryFromAddress(search, registry) {
   const params = new URLSearchParams(search);
   const page = Number(params.get("page"));
   const match = params.get("match");
   const view = params.get("view") === "arcs" ? "grid" : params.get("view");
+  const filters = filtersFromParams(params, registry);
 
   return {
-    filters: filtersFromParams(params, registry),
+    filters,
     page: Number.isInteger(page) && page > 0 ? page : 1,
     sort: registry.sorts.some((s) => s.key === params.get("sort")) ? params.get("sort")
-        : params.has("sort") && !RETIRED_SORTS.includes(params.get("sort")) ? "" : registry.default_sort,
+        : params.has("sort") && !RETIRED_SORTS.includes(params.get("sort")) ? "" : defaultSortOf(filters, registry),
     perPage: perPageFrom(params.get("per_page"), registry),
     match: registry.match_modes.some((m) => m.key === match) ? match : registry.default_match,
     view: VIEWS.includes(view) ? view : "cards",
@@ -63,7 +76,7 @@ export function queryFromAddress(search, registry) {
 export function addressOf(query, registry) {
   const params = filtersToParams(query.filters);
   if (query.page > 1) params.set("page", query.page);
-  if (query.sort !== registry.default_sort) params.set("sort", query.sort);
+  if (query.sort !== defaultSortOf(query.filters, registry)) params.set("sort", query.sort);
   if (!query.panelOpen) params.set("panel", "closed");
   if (query.view !== "cards") params.set("view", query.view);
   if (query.perPage !== registry.default_page_size) params.set("per_page", query.perPage);

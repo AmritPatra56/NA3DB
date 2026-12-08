@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { useApi } from "./useApi.js";
 import { useCount } from "./useCount.js";
-import { queryFromAddress, entriesPath, countPath, boxSuggestPath, addressOf, suggestionHref, excludedOf, askedValues, panelOpenOf } from "../searchQuery.js";
+import { queryFromAddress, sortAfter, entriesPath, countPath, boxSuggestPath, addressOf, suggestionHref, excludedOf, askedValues, panelOpenOf } from "../searchQuery.js";
 import { panelFromParams, filtersOfPanel, withValue, withPill } from "../panelForm.js";
 import { chipsOf, withoutChip } from "../chips.js";
 import { searchable } from "../query.js";
@@ -28,7 +28,8 @@ export function useSearch() {
 
   // A reader's search is a new history entry; tidying an address already in history is not.
   function search(change, form = panel, redraw = false, excluded = undefined, write = toAddress) {
-    const next = { ...query, ...change, filters: filtersOf(form, excluded) };
+    const filters = filtersOf(form, excluded);
+    const next = { ...query, ...change, filters, sort: sortAfter(query, change, filters, registry) };
     write(addressOf(next, registry));
     setEdited(form);
     setChosen(redraw ? { ...next, filters: query.filters } : next);

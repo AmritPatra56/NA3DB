@@ -654,6 +654,8 @@ export const SORTS = [
 
 // Entry ID first: Best match was dropped in 10.15, so an old sort=best link lands here.
 export const DEFAULT_SORT = SORTS.find((s) => s.key === "id_asc");
+// Full search opened with nothing asked lists the newest first (16.1, professor Dec 2).
+export const BROWSE_SORT = SORTS.find((s) => s.key === "deposition_desc");
 
 // Unknown keys fall back to the default, never interpolated.
 export function sort_by(key) {
@@ -1134,6 +1136,7 @@ export function public_registry() {
         groups: GROUPS,
         sorts: SORTS.map(({ key, label }) => ({ key, label })),
         default_sort: DEFAULT_SORT.key,
+        browse_sort: BROWSE_SORT.key,
 
         match_modes: MATCH_MODES,
         default_match: DEFAULT_MATCH,

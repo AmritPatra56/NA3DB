@@ -48,7 +48,7 @@
             "label": "Entry ID, Z to A"
         }
     ],
-    "default_sort": "id_asc",
+    "default_sort": "id_asc", "browse_sort": "deposition_desc",
     "match_modes": [
         {
             "key": "contains",

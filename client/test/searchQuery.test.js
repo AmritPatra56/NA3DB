@@ -1,11 +1,11 @@
 import { test, expect } from "vitest";
 import { registry } from "./registry.js";
-import { queryFromAddress, addressOf, entriesPath, countPath, boxSuggestPath, suggestionHref,
+import { queryFromAddress, addressOf, defaultSortOf, sortAfter, entriesPath, countPath, boxSuggestPath, suggestionHref,
          filtersToParams, perPageFrom, panelOpenOf, askedValues, excludedOf, filtersOfPath } from "../src/searchQuery.js";
 
 test("a plain address is the default search", () => {
   const q = queryFromAddress("", registry);
-  expect([q.page, q.sort, q.perPage, q.match, q.view, q.panelOpen]).toEqual([1, "id_asc", 20, "contains", "cards", true]);
+  expect([q.page, q.sort, q.perPage, q.match, q.view, q.panelOpen]).toEqual([1, "deposition_desc", 20, "contains", "cards", true]);
   expect(addressOf(q, registry)).toBe("");
 });
 
@@ -13,7 +13,8 @@ test("what the page has no control for falls back to the default", () => {
   const q = queryFromAddress("?page=-2&per_page=abc&match=nope&view=tiles", registry);
   expect([q.page, q.perPage, q.match, q.view]).toEqual([1, 20, "contains", "cards"]);
   expect(queryFromAddress("?sort=nope", registry).sort).toBe("");
-  expect(queryFromAddress("?sort=best", registry).sort).toBe("id_asc");
+  expect(queryFromAddress("?sort=best", registry).sort).toBe("deposition_desc");
+  expect(queryFromAddress("?q=tRNA&sort=best", registry).sort).toBe("id_asc");
   expect(queryFromAddress("?view=arcs", registry).view).toBe("grid");
 });
 
@@ -53,4 +54,24 @@ test("small readers", () => {
     .map(panelOpenOf)).toEqual([true, true, true, true, true, false, false]);
   expect(askedValues("?a=1,2&b=3")).toEqual(["1", "2", "3"]);
   expect(filtersOfPath("/api/entries?ligand=MG&per_page=20", registry).ligand).toBe("MG");
+});
+
+test("nothing asked lists newest first; anything asked lists by entry ID (16.1)", () => {
+  expect(defaultSortOf({}, registry)).toBe("deposition_desc");
+  expect(defaultSortOf({ q: "", ligand: [] }, registry)).toBe("deposition_desc");
+  expect(defaultSortOf({ q: "tRNA" }, registry)).toBe("id_asc");
+  expect(defaultSortOf({ not_source_organism: "Bacteria" }, registry)).toBe("id_asc");
+  expect(queryFromAddress("?ligand=MG", registry).sort).toBe("id_asc");
+  expect(addressOf(queryFromAddress("?q=tRNA", registry), registry)).toBe("?q=tRNA");
+  expect(addressOf({ ...queryFromAddress("", registry), sort: "id_asc" }, registry)).toBe("?sort=id_asc");
+});
+
+test("a sort nobody picked follows the filters; a picked one stays (16.1)", () => {
+  const plain = queryFromAddress("", registry);
+  const asked = queryFromAddress("?q=tRNA", registry);
+  expect(sortAfter(plain, { page: 1 }, { q: "tRNA" }, registry)).toBe("id_asc");
+  expect(sortAfter(asked, { page: 1 }, {}, registry)).toBe("deposition_desc");
+  expect(sortAfter(plain, { sort: "resolution_asc" }, {}, registry)).toBe("resolution_asc");
+  const picked = queryFromAddress("?sort=confal_desc", registry);
+  expect(sortAfter(picked, { page: 1 }, { q: "tRNA" }, registry)).toBe("confal_desc");
 });

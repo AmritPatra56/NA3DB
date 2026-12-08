@@ -55,3 +55,10 @@ test("the sort menu is wide enough to read", async ({ page }) => {
   const box = await sort.boundingBox();
   expect(box.width, "the sort menu is squeezed").toBeGreaterThan(150);
 });
+
+test("plain Full search lists the newest first; a search goes back to entry id (16.1)", async ({ page }) => {
+  await page.goto("/search");
+  await expect(page.locator("#sort_by")).toHaveValue("deposition_desc");
+  await page.goto("/search?q=tRNA");
+  await expect(page.locator("#sort_by")).toHaveValue("id_asc");
+});
