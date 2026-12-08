@@ -79,7 +79,8 @@ test("/api/browse sends the landing cards and only what drawing them needs", asy
         assert.ok(g.foot === null || typeof g.foot.text === "string");
         for (const row of g.rows) {
             assert.deepEqual(Object.keys(row).sort(),
-                ["count", "label", "no_url", "options", "options_name", "say_no", "say_yes", "share", "url"]);
+                ["count", "label", "more", "no_url", "options", "options_name", "say_no", "say_yes", "share", "url"]);
+            assert.equal(typeof row.more, "boolean");
             assert.equal(typeof row.count, "number");
             assert.ok(row.share >= 0 && row.share <= 1);
             assert.match(row.url, /^\/search\?/);
@@ -630,8 +631,11 @@ test("every row's Yes and No add up to every entry, and the cards send both", as
     let total = await count_of("");
     let rows = BROWSE.flatMap((g) => g.rows);
     let sent = (await shown_rows()).filter((r) => !r.option);
-    assert.equal(rows.length, 15);
-    assert.deepEqual(sent.map((r) => [r.url, r.no_url]), rows.map((r) => [r.url, r.no_url]));
+    assert.equal(rows.length, 16);
+    // A row that hides when empty (Other methods) is not sent while it finds nothing.
+    let kept = [];
+    for (const r of rows) if (!r.hide_empty || await count_of(query_of(r.url)) > 0) kept.push(r);
+    assert.deepEqual(sent.map((r) => [r.url, r.no_url]), kept.map((r) => [r.url, r.no_url]));
     for (const row of rows) {
         assert.equal(await count_of(query_of(row.url)) + await count_of(query_of(row.no_url)), total, row.label);
         assert.ok(row.say_yes && row.say_no, "a pressed Yes or No says what it means in the bar");
@@ -642,7 +646,8 @@ test("the 10 most frequent are the database's own, most entries first, water nev
     let rows = (await browse_counts()).flatMap((g) => g.rows.filter((r) => r.top));
     assert.deepEqual(rows.map((r) => r.params), [{ monomer_flag: ["Non-Standard"] }, { has_ligand: ["With ligands"] }]);
     for (const row of rows) {
-        assert.ok(row.options.length > 0 && row.options.length <= BROWSE_TOP);
+        // A row with more (modified nucleotides) sends every code; the page shows BROWSE_TOP at a time.
+        assert.ok(row.options.length > 0 && (row.more || row.options.length <= BROWSE_TOP));
         let counts = row.options.map((r) => r.count);
         assert.deepEqual(counts, [...counts].sort((a, b) => b - a), "not most first");
         assert.ok(row.options.every((r) => /^[A-Z0-9]{1,5}$/.test(r.label)), "every row is a code");
