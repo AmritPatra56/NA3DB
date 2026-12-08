@@ -43,12 +43,18 @@ export function useOneD(pdbId, pin, link, kept, want = null) {
   }
 
   const known = map ?? res.stale;
+  // The 1D's Chain box: "" is the default set, a key shows that strand alone.
+  const chain = {
+    picked: strands.list.length === 0 ? "" : known?.shown.length === 1 ? known.shown[0] : "set",
+    onPick: (key) => setStrands({ list: key ? [key] : [], n: `c${key}` }),
+  };
   if (link) {
     const keyOf = (i) => (i === null ? null : columnKey(known, i));
     return {
       map: known,
       error: res.error,
       sel: LINKED,
+      chain,
       shown: known ? columnOf(known, link.key) : null,
       kept: known ? columnOf(known, link.pinned) : null,
       onPoint: (i) => link.onPoint(keyOf(i)),
@@ -60,6 +66,7 @@ export function useOneD(pdbId, pin, link, kept, want = null) {
     map: known,
     error: res.error,
     sel,
+    chain,
     kept: null,
     shown: sel.point ?? sel.pinned,
     onPoint: (i) => setSel((was) => (was.point === i ? was : { ...was, point: i, missing: false })),

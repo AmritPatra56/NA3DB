@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import LbnInfo from "./LbnInfo.jsx";
 import BandKey from "./BandKey.jsx";
-import { KEYS_TIP, LABEL, bandRuns, columnKeys, columnWords, goneRuns, lbnLines, litColumns, pinKey, scrollFor, stepColumn } from "../lbn.js";
+import { KEYS_TIP, LABEL, bandRuns, chainOptions, columnKeys, columnWords, goneRuns, lbnLines, litColumns, pinKey, scrollFor, stepColumn } from "../lbn.js";
 import { bandColour } from "../napasco.js";
 import { isStepPick, stepColumns } from "../steps.js";
 import { SIDE } from "../reading.js";
@@ -31,7 +31,7 @@ function follow(pre, map, i, middle) {
 
 // kept: the page's kept nucleotide; not linked, the 1D follows it and reports its own taps (13.2).
 function OneD({ pdbId, colourBy, glow, pin, kept: pageKept, link, tableRows, onFindRow }) {
-  const { map, error, sel, shown, kept, onPoint, onKeep } = useOneD(pdbId, pin, link, pageKept, glow?.chain ?? null);
+  const { map, error, sel, chain, shown, kept, onPoint, onKeep } = useOneD(pdbId, pin, link, pageKept, glow?.chain ?? null);
   const side = useMedia(SIDE);
   const pre = useRef(null);
   const info = useRef(null);
@@ -138,6 +138,16 @@ function OneD({ pdbId, colourBy, glow, pin, kept: pageKept, link, tableRows, onF
 
   return (
     <div className="lbn" data-entry={pdbId}>
+      {map.strands.length > 1 && (
+        <div className="two_d_bar lbn_bar">
+          <label className="two_d_chain">
+            Chain{" "}
+            <select value={chain.picked} onChange={(ev) => chain.onPick(ev.target.value)}>
+              {chainOptions(map, chain.picked).map((o) => <option key={o.value} value={o.value} disabled={o.value === "set"}>{o.text}</option>)}
+            </select>
+          </label>
+        </div>
+      )}
       <div className="lbn_text">
         <pre className="lbn_names" aria-hidden="true">{lbnLines(map).map((l) => l.slice(0, LABEL)).join("\n")}</pre>
         <pre ref={pre} className="lbn_lines" tabIndex={0}

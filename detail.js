@@ -940,7 +940,8 @@ export function sequence_map(entities, tracks, pairs, wanted = []) {
 
     let known = new Set(strands.map((s) => s.key));
     let chosen = wanted.filter((k) => known.has(k));
-    if (!chosen.length) chosen = linked_strands(strands);
+    // Up to 8 strands all show (9CFN: A and B never pair, both shown); more, as a ribosome, start from the linked ones.
+    if (!chosen.length) chosen = strands.length <= MAP_STRANDS ? strands.map((s) => s.key) : linked_strands(strands);
     let shown = strands.filter((s) => chosen.includes(s.key));
 
     let cols = [];

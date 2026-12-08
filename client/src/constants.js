@@ -25,3 +25,6 @@ export const LINKED_VIEW = "linked_view";
 export const VIEWS_SHARE_KEY = "views_share";
 // Before 10.3 Views were only normal or wide; "on" here still means wide.
 export const VIEWS_WIDE_KEY = "views_wide";
+
+// The 1D shows every strand up to this many; more start from the linked ones (detail.js MAP_STRANDS).
+export const MAP_STRANDS = 8;

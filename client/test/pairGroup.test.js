@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 import { groupMembers, groupLine, groupTitle, litOf, samePick } from "../src/pairGroup.js";
-import { bandRuns, columnKey, columnKeys, litColumns } from "../src/lbn.js";
+import { bandRuns, chainOptions, columnKey, columnKeys, litColumns } from "../src/lbn.js";
 
 const row = (ends, family, group, rating, pair = "G1 – C2") => ({ chain: "B", pair, family, group, rating, ends });
 const rows = [
@@ -57,4 +57,12 @@ test("a row keeps the brackets of lit pairs and fades the rest", () => {
   expect([...litColumns(r, keys, new Set(["A 1|B 3"]))]).toEqual([0, 6]);
   expect(bandRuns("((.&).)", r, () => null, new Set([0, 6])).map((x) => [x.text, x.faded]))
     .toEqual([["(", false], ["(.&).", true], [")", false]]);
+});
+
+test("the 1D Chain box: all chains, then each one; a pin's set shows while open", () => {
+  const map = { strands: [{ key: "A", name: "A" }, { key: "B", name: "B" }], shown: ["A", "B"] };
+  expect(chainOptions(map, "").map((o) => o.text)).toEqual(["All chains", "A", "B"]);
+  const big = { strands: Array.from({ length: 9 }, (_, n) => ({ key: `S${n}`, name: `1${n}` })), shown: ["S0", "S3"] };
+  expect(chainOptions(big, "")[0].text).toBe("Linked chains, up to 8");
+  expect(chainOptions(big, "set")[1]).toEqual({ value: "set", text: "10, 13" });
 });

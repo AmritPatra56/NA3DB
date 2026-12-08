@@ -89,11 +89,19 @@ test("by default every strand linked through pairs is shown, in file order (1P8K
     assert.equal(map.seq, "GCGC&GCGC&GCGC&GCGC");
 });
 
-test("a strand with no link to the first is left for the picker", () => {
+test("up to 8 strands all show, linked or not (9CFN: A and B each pair only with themselves)", () => {
     let tracks = { residues: ["A", "B", "C", "D"].flatMap((l) => residues(l, "GCGC")), steps: [] };
     let map = sequence_map(rna(["A", "B", "C", "D"]), tracks, between([["A", 1, "B", 4], ["C", 1, "D", 4]]));
 
-    assert.deepEqual(map.shown, ["A", "B"]);
+    assert.deepEqual(map.shown, ["A", "B", "C", "D"]);
+});
+
+test("more than 8 strands: a strand with no link to the first is left for the picker", () => {
+    let labels = Array.from({ length: MAP_STRANDS + 1 }, (_, n) => `S${n}`);
+    let tracks = { residues: labels.flatMap((l) => residues(l, "GC")), steps: [] };
+    let map = sequence_map(rna(labels), tracks, between([["S0", 1, "S1", 2], ["S2", 1, "S3", 2]]));
+
+    assert.deepEqual(map.shown, ["S0", "S1"]);
 });
 
 test("a long chain of linked strands stops at the cap, nearest strands first", () => {

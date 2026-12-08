@@ -1,3 +1,4 @@
+import { MAP_STRANDS } from "./constants.js";
 export const LABEL = 7;   // "seq", "WC", "tWH"... padded so the columns line up
 
 export const HINT = "Point at or tap a nucleotide to see what it pairs with.";
@@ -135,4 +136,12 @@ export function bandRuns(text, row, colourOf, lit = null) {
     else runs.push({ text: text[i], colour, faded });
   }
   return runs;
+}
+
+// The 1D's Chain box (13.4): the default set, each strand, and the set a pin or group opened, if any.
+export function chainOptions(map, picked) {
+  const first = { value: "", text: map.strands.length <= MAP_STRANDS ? "All chains" : `Linked chains, up to ${MAP_STRANDS}` };
+  const own = map.strands.map((s) => ({ value: s.key, text: s.name }));
+  const set = picked === "set" ? [{ value: "set", text: map.shown.map((k) => map.strands.find((s) => s.key === k)?.name ?? k).join(", ") }] : [];
+  return [first, ...set, ...own];
 }
