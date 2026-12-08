@@ -513,6 +513,19 @@ body {
 .category.demographics { --dot: #378add; }
 .category.features     { --dot: #1d9e75; }
 .category.components   { --dot: #ba7517; }
+.category.sequence     { --dot: #7f77dd; }
+
+.category_count {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--dot);
+    color: #fff;
+    font-size: 11px;
+    line-height: 18px;
+    text-align: center;
+}
 
 .category_title h2 {
     font-size: 14px;

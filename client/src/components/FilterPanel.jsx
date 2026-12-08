@@ -4,7 +4,7 @@ import SuggestField from "./SuggestField.jsx";
 import NumberField from "./NumberField.jsx";
 import RangeField from "./RangeField.jsx";
 import PillGroup from "./PillGroup.jsx";
-import { fieldsOf, pillsOf } from "../panelForm.js";
+import { fieldsOf, pillsOf, setIn } from "../panelForm.js";
 
 function FilterPanel({ registry, panel, counts, asked, open, busy, label, onValue, onFill, onPill, onSubmit }) {
   function field(f) {
@@ -26,7 +26,7 @@ function FilterPanel({ registry, panel, counts, asked, open, busy, label, onValu
       </div>
       <div className="query_panel_body">
         {panel && counts && registry.groups.map((group) => (
-          <Category key={group.slug} group={group}>{fieldsOf(registry, group).map(field)}</Category>
+          <Category key={group.slug} group={group} set={setIn(registry, group, panel)}>{fieldsOf(registry, group).map(field)}</Category>
         ))}
       </div>
       <div className="query_panel_footer">

@@ -344,10 +344,24 @@ test("/api/help is help_texts.js, key for key", async () => {
     assert.deepEqual(await r.json(), help);
 });
 
+test("/api/fields lists the panel's groups, and each group's filters, in the order drawn", async () => {
+    let body = await (await fetch(base + "/api/fields")).json();
+    let keys = (name) => body.filters.filter((f) => f.group === name && !f.prominent).map((f) => f.key);
+
+    assert.deepEqual(body.groups.map((g) => g.name),
+                     ["Demographics", "Structure Components", "3D Features", "Sequence search"]);
+    assert.deepEqual(keys("Structure Components").slice(0, 5), ["polymer_type", "has_dna", "has_rna", "has_protein", "entity_name"]);
+    assert.deepEqual(keys("Structure Components").slice(-3), ["has_ligand", "ligand", "has_water"]);
+    assert.deepEqual(keys("Sequence search"), ["na_sequence"]);
+    assert.deepEqual(body.filters.map((f) => f.group),
+                     body.filters.map((f) => f.group).toSorted((a, b) =>
+                         body.groups.findIndex((g) => g.name === a) - body.groups.findIndex((g) => g.name === b)));
+});
+
 test("/api/fields describes every filter and column", async () => {
     let body = await (await fetch(base + "/api/fields")).json();
 
-    assert.deepEqual(body.filters.map((f) => f.key), FILTERS.map((f) => f.key));
+    assert.deepEqual(body.filters.map((f) => f.key).sort(), FILTERS.map((f) => f.key).sort());
     assert.deepEqual(body.columns.map((c) => c.key), COLUMNS.map((c) => c.key));
     assert.deepEqual(body.text_filters, TEXT_FILTERS);
     assert.deepEqual(body.pill_filters, PILL_FILTERS);

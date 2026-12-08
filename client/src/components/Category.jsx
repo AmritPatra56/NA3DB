@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-function Category({ group, children }) {
+function Category({ group, set = 0, children }) {
   const [collapsed, setCollapsed] = useState(false);
   const toggle = () => setCollapsed(!collapsed);
 
@@ -16,6 +16,7 @@ function Category({ group, children }) {
         <div className="category_title">
           <span className="category_dot"></span>
           <h2>{group.name}</h2>
+          {collapsed && set > 0 && <span className="category_count" title="Filters set in this group">{set}</span>}
         </div>
         <i className="arrow" aria-hidden="true"></i>
       </div>

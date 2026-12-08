@@ -68,6 +68,12 @@ export function filtersOfPanel(panel, registry) {
   return out;
 }
 
+const isSet = (v) => (Array.isArray(v) ? v.length > 0 && !v.includes("any") : (v ?? "").trim() !== "");
+
+// How many of a group's fields hold a value, so a closed group still shows it has some.
+export const setIn = (registry, group, panel) =>
+  fieldsOf(registry, group).filter((f) => isSet(panel.values[f.key]) || (f.partner && isSet(panel.values[f.partner.key]))).length;
+
 export function fieldsOf(registry, group) {
   const mine = registry.filters.filter((f) => f.group === group.name && !f.prominent);
   const partners = new Set(mine.filter((f) => f.kind === "range" && f.pair_with).map((f) => f.pair_with));

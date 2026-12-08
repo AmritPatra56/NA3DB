@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 import { registry } from "./registry.js";
-import { panelFromParams, withValue, withPill, withPills, filtersOfPanel, fieldsOf, pillsOf } from "../src/panelForm.js";
+import { panelFromParams, withValue, withPill, withPills, filtersOfPanel, fieldsOf, pillsOf, setIn } from "../src/panelForm.js";
 
 const from = (search) => panelFromParams(new URLSearchParams(search), registry);
 const method = registry.filters.find((f) => f.key === "experimental_method");
@@ -82,4 +82,11 @@ test("a pill no entry has is left out unless the link picked it; past first are 
   const before = pillsOf(method, null, []).options;
   expect(before.every((o) => o.count === null)).toBe(true);
   expect(before.findIndex((o) => o.extra)).toBe(4);
+});
+
+test("a group counts its fields that hold a value, a range once", () => {
+  const demo = registry.groups.find((g) => g.name === "Demographics");
+  expect(setIn(registry, demo, panelFromParams(new URLSearchParams(""), registry))).toBe(0);
+  const panel = panelFromParams(new URLSearchParams("entry_id=1A1T&experimental_method=X-RAY+DIFFRACTION&xray_resolution_max=2"), registry);
+  expect(setIn(registry, demo, panel)).toBe(3);
 });

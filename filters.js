@@ -158,14 +158,22 @@ const resolution_range = (prefix, label, methods, [from, to]) => {
 
 export const GROUPS = [
     { name: "Demographics", slug: "demographics" },
+    { name: "Structure Components", slug: "components" },
     {
         name: "3D Features", slug: "features",
         note: "Confal score runs 0 to 96, and NtC assignment is one of 96 " +
               "conformer classes such as AA00. Both come from DNATCO. " +
               "NAPASCO score runs 0 to 100 and rates the base pairs; it comes from NApair."
     },
-    { name: "Structure Components", slug: "components" }
+    { name: "Sequence search", slug: "sequence" }
 ];
+
+// The Full search panel's order inside Structure Components: what it is, where it came from, its chemistry,
+// then what is bound. FILTERS keeps its own order; only the panel reads this.
+const COMPONENTS_ORDER = ["polymer_type", "has_dna", "has_rna", "has_protein", "entity_name",
+                          "source_organism", "taxonomy_id", "source_kind", "synthetic", "expression_host",
+                          "modification", "analog", "nonstandard_residue", "monomer_flag",
+                          "has_ligand", "ligand", "has_water"];
 
 export const MODIFICATIONS = [
     { value: "Nm",            label: "2′-O-methyl (Nm)",         codes: ["OMG", "OMC", "OMU", "A2M"] },
@@ -561,7 +569,7 @@ export const FILTERS = [
     // A piece of one nucleic-acid chain, like NAKB's "NA sequence", but U = T and IUPAC codes work (13.9).
     {
         key: "na_sequence", label: "Nucleic-acid sequence",
-        group: "Structure Components", kind: "text", placeholder: "e.g. GGAUCC or GNRA",
+        group: "Sequence search", kind: "text", placeholder: "e.g. GGAUCC or GNRA",
         hint: "Part of one RNA or DNA chain, at least 4 letters. U and T count the same. " +
               "N is any base, R is A or G, Y is C or U.",
         pattern: sequence_pattern,
@@ -1115,6 +1123,12 @@ export function columns_answering(query) {
 }
 
 // A whitelist: a field added later stays on the server unless named here.
+function in_panel_order(filters) {
+    let place = (f) => (f.group === "Structure Components" ? COMPONENTS_ORDER.indexOf(f.key) : -1);
+    let parts = GROUPS.map((g) => filters.filter((f) => f.group === g.name).sort((a, b) => place(a) - place(b)));
+    return parts.flat();
+}
+
 export function public_registry() {
     return {
         groups: GROUPS,
@@ -1128,7 +1142,7 @@ export function public_registry() {
         default_page_size: DEFAULT_PAGE_SIZE,
         max_page_size: MAX_PAGE_SIZE,
 
-        filters: FILTERS.map(({ key, label, group, kind, prominent, options, any, first,
+        filters: in_panel_order(FILTERS).map(({ key, label, group, kind, prominent, options, any, first,
                                placeholder, hint, pair_with, revealed_by, suggest }) =>
             ({ key, label, group, kind, prominent, options, any, first,
                placeholder, hint, pair_with, revealed_by, suggest })),
