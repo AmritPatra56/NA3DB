@@ -22,5 +22,18 @@ class Row(unittest.TestCase):
             row({**GOOD, "points": [[2, 248.2]]})
 
 
+class GroupRow(unittest.TestCase):
+    def test_a_group_keeps_each_point_s_strand(self):
+        d = {"entry_id": "1LCD", "asym_id": "A+B", "layout": "R2R", "r2dt": "x", "width": 1, "height": 2,
+             "points": [["A", 1, 0, 0], ["B", 1, 1, 2]]}
+        self.assertEqual(json.loads(row(d)[6]), [["A", 1, 0, 0], ["B", 1, 1, 2]])
+
+    def test_a_group_point_without_its_strand_is_refused(self):
+        d = {"entry_id": "1LCD", "asym_id": "A+B", "layout": "R2R", "r2dt": "x", "width": 1, "height": 2,
+             "points": [[1, 0, 0]]}
+        with self.assertRaises(ValueError):
+            row(d)
+
+
 if __name__ == "__main__":
     unittest.main()

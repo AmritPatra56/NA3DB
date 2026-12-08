@@ -3,7 +3,7 @@ import { useTwoD } from "../hooks/useTwoD.js";
 import { usePanZoom } from "../hooks/usePanZoom.js";
 import { counted, number } from "../format.js";
 import { HINT, KEYS_TIP, columnWords } from "../lbn.js";
-import { awayNote, boxAround, focusIn, residueKey, twoDInfo } from "../twoD.js";
+import { awayNote, boxAround, focusIn, keyAt, twoDInfo } from "../twoD.js";
 import { SIDE } from "../reading.js";
 import { useMedia } from "../hooks/useMedia.js";
 import LbnInfo from "./LbnInfo.jsx";
@@ -23,9 +23,12 @@ function TwoD({ pdbId, colourBy, glow, active, link, model, onModel, table }) {
   const found = useRef(null);
   const onFit = zoom.onFit;
   useEffect(() => {
-    if (!glow?.find || !d || found.current === glow.find || glow.chain !== two.chain) return;
+    if (!glow?.find || !d || found.current === glow.find) return;
+    // Wait until the drawing shown holds the lit nucleotides (a group holds several chains, 16.5).
+    const lit = d.residues.filter((r) => glow.ends.has(keyAt(two.chain, r.pos)));
+    if (!lit.length) return;
     found.current = glow.find;
-    const box = boxAround(d.residues.filter((r) => glow.ends.has(residueKey(two.chain, r.pos))), two.full, d.step);
+    const box = boxAround(lit, two.full, d.step);
     if (box && onFit) onFit(box);
   }, [glow, d, two.chain, two.full, onFit]);
 
@@ -39,7 +42,7 @@ function TwoD({ pdbId, colourBy, glow, active, link, model, onModel, table }) {
     return <p className="section_none">No 2D diagram for this structure.</p>;
   }
 
-  const name = (k) => two.names[k] ?? k;
+  const name = (k) => k.split("+").map((s) => two.names[s] ?? s).join(" + ");
   const kept = d ? focusIn(d, two.chain, link.pinned)?.pos ?? null : null;
   const away = awayNote(two.keys, two.chain, d, link.pinned, two.names);
   const info = table && d ? twoDInfo(two.map, link.key, table.pin) : null;
@@ -77,7 +80,8 @@ function TwoD({ pdbId, colourBy, glow, active, link, model, onModel, table }) {
       <div className="two_d_stage">
         {!d && <p className="seqmap_wait">Reading the 2D layout…</p>}
         {d && <TwoDDrawing svgRef={svg} d={d} pairs={two.pairs} chain={two.chain} label={name(two.chain)}
-                           zoom={zoom} link={link} kept={kept} banded={banded} glow={glow} />}
+          strandName={(pos) => name(keyAt(two.chain, pos).split(" ")[0])}
+          zoom={zoom} link={link} kept={kept} banded={banded} glow={glow} />}
         {away && <p className="two_d_away">{away}</p>}
         {kept !== null && <p className="lbn_keys">{KEYS_TIP}</p>}
       </div>

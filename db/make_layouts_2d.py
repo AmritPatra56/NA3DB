@@ -36,14 +36,14 @@ SELECT entry_id, asym_id, id, auth_seq_id_1, auth_seq_id_2
           FROM ndb_base_pair_list l {where}) p
  WHERE model = first_model AND inside"""
 
-# RNA and hybrid chains with such pairs; R2DT draws nothing for the rest.
+# RNA, DNA and hybrid chains with such pairs; R2DT draws nothing for the rest.
 CHAINS = """
 WITH inside AS (SELECT DISTINCT entry_id, asym_id FROM (""" + INSIDE.format(where="") + """) i)
 SELECT s.entry_id, s.asym_id, min(s.pdb_strand_id)
   FROM pdbx_poly_seq_scheme s
   JOIN inside USING (entry_id, asym_id)
   JOIN entity_poly ep ON ep.entry_id = s.entry_id AND ep.entity_id = s.entity_id
- WHERE ep.type IN ('polyribonucleotide', 'polydeoxyribonucleotide/polyribonucleotide hybrid')
+ WHERE ep.type IN ('polyribonucleotide', 'polydeoxyribonucleotide', 'polydeoxyribonucleotide/polyribonucleotide hybrid')
  GROUP BY 1, 2 ORDER BY 1, 2"""
 
 PAIRS = """

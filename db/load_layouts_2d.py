@@ -1,4 +1,4 @@
-"""Loads the 2D layouts made by db/make_layouts_2d.py into layout_2d (migration 017).
+"""Loads the 2D layouts made by db/make_layouts_2d.py and db/make_group_layouts_2d.py into layout_2d (migration 017).
 
 Each file replaces that chain's row, so it is safe to run again. Files for an
 entry or chain the database does not hold are reported and left out. --replace
@@ -24,10 +24,14 @@ ON CONFLICT (entry_id, asym_id) DO UPDATE
 
 
 def row(d: dict) -> tuple:
-    """The table row for one layout file; raises if the file is not a layout."""
+    """The table row for one layout file; raises if the file is not a layout.
+
+    A chain's points are [label_seq_id, x, y]; a group of strands drawn together
+    (make_group_layouts_2d.py, asym_id like "A+B") has [asym_id, label_seq_id, x, y]."""
     points = d["points"]
-    if not points or not all(len(p) == 3 for p in points):
-        raise ValueError("points must be [label_seq_id, x, y]")
+    size = 4 if "+" in d["asym_id"] else 3
+    if not points or not all(len(p) == size for p in points):
+        raise ValueError("points must be [label_seq_id, x, y], or [asym_id, label_seq_id, x, y] for a group")
     return (d["entry_id"], d["asym_id"], d["layout"], d["r2dt"],
             d["width"], d["height"], json.dumps(points))
 
@@ -50,7 +54,7 @@ def main() -> None:
             conn.execute("DELETE FROM layout_2d")
         for f in files:
             r = row(json.load(open(f)))
-            if r[:2] not in chains:
+            if any((r[0], a.split(":")[0]) not in chains for a in r[1].split("+")):  # "A:2" is a crystal copy of A
                 missing.append(f.stem)
                 continue
             conn.execute(UPSERT, r)

@@ -1,6 +1,8 @@
 import { columnOf } from "./lbn.js";
 // The 2D diagram: R2DT's layout (where each residue sits) joined to the 1D map
 // (letters, numbers and base pairs), both keyed by label_seq_id.
+// A group of strands drawn together (16.5) has a key like "A+B": there a nucleotide's pos is
+// its strand's place in the key times SPAN plus its label_seq_id, so every pos stays a number.
 
 const CANONICAL = new Set(["AU", "CG", "AT"]);
 
@@ -44,16 +46,45 @@ export function pairGroups(pairs, hidden) {
   return PAIR_GROUPS.map((key) => ({ key, label: label[key], count: count[key], on: !hidden.includes(key) }));
 }
 
-export function drawing(layout, map) {
+export const SPAN = 1e6;
+export const strandsIn = (chain) => (chain ? chain.split("+") : []);
+const isGroup = (chain) => strandsIn(chain).length > 1;
+
+// The 1D's key of a drawn nucleotide ("B 7"), in a chain's drawing or a group's.
+export function keyAt(chain, pos) {
+  if (!isGroup(chain)) return residueKey(chain, pos);
+  return residueKey(strandsIn(chain)[Math.floor(pos / SPAN)], pos % SPAN);
+}
+
+// The pos of a key in this drawing, or null when its strand is not drawn here.
+export function posAt(chain, key) {
+  if (!key) return null;
+  const cut = key.lastIndexOf(" ");
+  const k = strandsIn(chain).indexOf(key.slice(0, cut));
+  return k < 0 ? null : k * SPAN + Number(key.slice(cut + 1));
+}
+
+const sameStrand = (a, b) => Math.floor(a.pos / SPAN) === Math.floor(b.pos / SPAN);
+
+export function drawing(layout, map, chain = null) {
+  const group = isGroup(chain);
+  const strands = strandsIn(chain);
   const col = new Map();
   const gone = new Set();
+  let strand = 0;
   map.cols.forEach((c, i) => {
+    if (map.seq?.[i] === "&") strand++;
     if (!c) return;
-    col.set(c[4], { i, letter: c[0], num: c[1], gone: !c[2] });
-    if (!c[2]) gone.add(c[4]);
+    const k = group ? strands.indexOf(map.shown[strand]) : 0;
+    if (k < 0) return;
+    const pos = k * SPAN + c[4];
+    col.set(pos, { i, letter: c[0], num: c[1], gone: !c[2] });
+    if (!c[2]) gone.add(pos);
   });
 
-  const residues = layout.points
+  // A group's points say their strand: [asym_id, label_seq_id, x, y].
+  const points = group ? layout.points.map(([a, n, x, y]) => [strands.indexOf(a) * SPAN + n, x, y]) : layout.points;
+  const residues = points
     .filter(([pos]) => col.has(pos))
     .map(([pos, x, y]) => ({ pos, x, y, ...col.get(pos) }));
   const at = new Map(residues.map((r) => [r.i, r]));
@@ -62,11 +93,13 @@ export function drawing(layout, map) {
 
   // Each link between neighbours carries its NtC step (13.6).
   const steps = new Map((map.steps ?? []).map((st) => [st.i, st]));
-  const backbone = residues.slice(1).map((r, n) => {
+  // Where one strand of a group ends and the next begins, the backbone stops.
+  const backbone = residues.slice(1).flatMap((r, n) => {
     const a = residues[n];
+    if (!sameStrand(a, r)) return [];
     const g = { a, b: r, gap: r.pos - a.pos > 1, from: a.pos + 1, to: r.pos - 1 };
-    if (g.gap) return { ...g, ghosts: between(g, col, step) };
-    return { ...g, step: r.i === a.i + 1 ? steps.get(a.i) ?? null : null };
+    if (g.gap) return [{ ...g, ghosts: between(g, col, step) }];
+    return [{ ...g, step: r.i === a.i + 1 ? steps.get(a.i) ?? null : null }];
   });
   const stubs = endStubs(residues, col, step);
   const ghosts = [...backbone.filter((g) => g.gap), ...stubs].flatMap((g) => g.ghosts);
@@ -130,8 +163,8 @@ function endStubs(residues, col, step) {
 
 // The gap line (backbone gap or end stub) where an undrawn kept nucleotide would be.
 export function gapOf(d, chain, key) {
-  if (!key || !key.startsWith(`${chain} `)) return null;
-  const pos = Number(key.slice(chain.length + 1));
+  const pos = posAt(chain, key);
+  if (pos === null) return null;
   return [...d.backbone.filter((b) => b.gap), ...d.stubs].find((g) => g.from <= pos && pos <= g.to) ?? null;
 }
 
@@ -171,24 +204,31 @@ export const isWhole = (box, full) => box.w >= full.w - 1e-6;
 // The 1D names a nucleotide by strand and label_seq_id, so the two views can share it.
 export const residueKey = (chain, pos) => `${chain} ${pos}`;
 
-// The chain to show for a kept nucleotide ("chain pos"): its own if drawn, else the one shown now.
+// The drawing a strand is in: its own if it has one, else the first group holding it.
+export function drawingOf(keys, strand) {
+  if (keys.includes(strand)) return strand;
+  return keys.find((k) => strandsIn(k).includes(strand)) ?? null;
+}
+
+// The chain to show for a kept nucleotide ("chain pos"): the one shown now if it holds it, else its own drawing.
 export function chainToFollow(keys, shown, key) {
-  const chain = key ? key.slice(0, key.lastIndexOf(" ")) : null;
-  return keys.includes(chain) ? chain : shown;
+  const strand = key ? key.slice(0, key.lastIndexOf(" ")) : null;
+  if (!strand || strandsIn(shown).includes(strand)) return shown;
+  return drawingOf(keys, strand) ?? shown;
 }
 
 // Why a kept nucleotide has no ring here: it is on a chain with no 2D drawing, or not in this drawing.
 export function awayNote(keys, chain, d, key, names) {
   if (!key || !d || focusIn(d, chain, key)) return null;
   const its = key.slice(0, key.lastIndexOf(" "));
-  if (its === chain) {
-    const pos = Number(key.slice(chain.length + 1));
+  if (strandsIn(chain).includes(its)) {
+    const pos = posAt(chain, key);
     if (d.ghosts.some((g) => g.pos === pos)) return "This nucleotide has no atoms in the file. It is drawn in grey where it would be.";
     return d.gone.has(pos) && gapOf(d, chain, key)
       ? "This nucleotide has no atoms in the file. The dashed line marks where it would be."
       : "The picked nucleotide is not in this drawing.";
   }
-  if (keys.includes(its)) return null;
+  if (drawingOf(keys, its)) return null;
   return `The picked nucleotide is on chain ${names[its] ?? its}, which has no 2D drawing.`;
 }
 
@@ -205,7 +245,7 @@ export function nearest(residues, x, y, reach) {
 
 // The nucleotide in focus and its partners, as drawn in this chain.
 export function focusIn(d, chain, key) {
-  const r = key && d.residues.find((s) => residueKey(chain, s.pos) === key);
+  const r = key && d.residues.find((s) => keyAt(chain, s.pos) === key);
   if (!r) return null;
   const partners = new Set();
   for (const p of d.pairs) {

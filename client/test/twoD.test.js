@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { pairKind, pairGroup, pairGroups, readHidden, toggleHidden, drawing, trim, fullBox, zoomAt, clampBox, isWhole, residueKey, nearest, focusIn, stepResidue, showIn, chainToFollow, twoDInfo, awayNote, gapOf } from "../src/twoD.js";
+import { pairKind, pairGroup, pairGroups, readHidden, toggleHidden, drawing, trim, fullBox, zoomAt, clampBox, isWhole, residueKey, nearest, focusIn, stepResidue, showIn, chainToFollow, twoDInfo, awayNote, gapOf, keyAt, posAt, drawingOf, SPAN } from "../src/twoD.js";
 
 // A hairpin GGAAACC... in short: G1 C5 pair, A3 left out of the drawing.
 const MAP = {
@@ -198,4 +198,43 @@ test("each joined backbone link carries its NtC step; a gap has none", () => {
   const steps = [{ i: 0, ntc: "AA00", cana: "AAA", confal: 90 }, { i: 3, ntc: null, cana: "NAN", confal: null }];
   expect(drawing(LAYOUT, { ...MAP, steps }).backbone.map((b) => b.step?.cana ?? null)).toEqual(["AAA", null, "NAN"]);
   expect(drawing(LAYOUT, MAP).backbone.map((b) => b.step ?? null)).toEqual([null, null, null]);
+});
+
+// A two-strand duplex drawn as one group "A+B" (16.5): A = GC, B = GC, A1-B2 and A2-B1 pair.
+const GROUP_MAP = {
+  shown: ["A", "B"],
+  seq: "GC&GC",
+  cols: [["G", "1", 1, "DG", 1], ["C", "2", 1, "DC", 2], null, ["G", "1", 1, "DG", 1], ["C", "2", 1, "DC", 2]],
+  rows: [{ name: "WC", family: "cWW", pairs: [[0, 4], [1, 3]] }],
+};
+const GROUP_LAYOUT = { width: 10, height: 10, points: [["A", 1, 0, 0], ["A", 2, 0, 10], ["B", 1, 10, 10], ["B", 2, 10, 0]] };
+
+test("a group drawing places both strands and pairs across them", () => {
+  const d = drawing(GROUP_LAYOUT, GROUP_MAP, "A+B");
+  expect(d.residues.map((r) => r.pos)).toEqual([1, 2, SPAN + 1, SPAN + 2]);
+  expect(d.pairs.map((p) => [p.a.pos, p.b.pos])).toEqual([[1, SPAN + 2], [2, SPAN + 1]]);
+});
+
+test("the backbone stops where one strand ends and the next begins", () => {
+  const d = drawing(GROUP_LAYOUT, GROUP_MAP, "A+B");
+  expect(d.backbone.map((b) => [b.a.pos, b.b.pos])).toEqual([[1, 2], [SPAN + 1, SPAN + 2]]);
+});
+
+test("keys in a group name the strand, and turn back into the same place", () => {
+  expect(keyAt("A+B", SPAN + 2)).toBe("B 2");
+  expect(keyAt("A", 7)).toBe("A 7");
+  expect(posAt("A+B", "B 2")).toBe(SPAN + 2);
+  expect(posAt("A+B", "C 2")).toBe(null);
+});
+
+test("a strand with no drawing of its own is followed to its group", () => {
+  expect(drawingOf(["C", "A+B"], "B")).toBe("A+B");
+  expect(drawingOf(["C", "A+B"], "D")).toBe(null);
+  expect(chainToFollow(["C", "A+B"], "C", "B 4")).toBe("A+B");
+  expect(chainToFollow(["C", "A+B"], "A+B", "A 4")).toBe("A+B");
+});
+
+test("a picked nucleotide in the shown group is found there", () => {
+  const d = drawing(GROUP_LAYOUT, GROUP_MAP, "A+B");
+  expect(focusIn(d, "A+B", "B 1").pos).toBe(SPAN + 1);
 });

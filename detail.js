@@ -917,6 +917,31 @@ function map_strands(entities, by_chain, pairs) {
 
 export const MAP_STRANDS = 8;
 
+// The copies made by a crystal 2-fold (16.5): applied twice, the operator gives back the chain.
+// opers: Map of struct_oper_id to [m11, m12, m13, v1, m21, ..., v3] (entry_assemblies).
+export function two_fold_copies(opers) {
+    let near = (a, b, tol) => Math.abs(a - b) <= tol;
+    let found = new Set();
+    for (const [id, m] of opers) {
+        if (id === IDENTITY) continue;
+        let r = (i, j) => m[i * 4 + j];
+        let ok = [0, 1, 2].every((i) => [0, 1, 2].every((j) =>
+            near([0, 1, 2].reduce((s, k) => s + r(i, k) * r(k, j), 0), i === j ? 1 : 0, 1e-3)))
+            && [0, 1, 2].every((i) => near([0, 1, 2].reduce((s, k) => s + r(i, k) * m[k * 4 + 3], 0) + m[i * 4 + 3], 0, 0.05));
+        if (ok) found.add(id);
+    }
+    return found;
+}
+
+// A chain paired with its 2-fold copy is stored once per pair (A1 with A'10); the same
+// pair seen from the copy (A10 with A'1) is added so the duplex shows all its pairs.
+function mirror(p, two_folds) {
+    let c1 = String(p.copy_1 ?? IDENTITY), c2 = String(p.copy_2 ?? IDENTITY);
+    if (p.label_1 !== p.label_2 || (c1 === IDENTITY) === (c2 === IDENTITY)) return null;
+    if (!two_folds.has(c1 === IDENTITY ? c2 : c1)) return null;
+    return { ...p, copy_1: c2, copy_2: c1 };
+}
+
 function linked_strands(strands) {
     let by_key = new Map(strands.map((s) => [s.key, s]));
     let first = strands.find((s) => s.partners.size) ?? strands[0];
@@ -929,7 +954,8 @@ function linked_strands(strands) {
     return reached;
 }
 
-export function sequence_map(entities, tracks, pairs, wanted = []) {
+export function sequence_map(entities, tracks, pairs, wanted = [], two_folds = new Set()) {
+    pairs = pairs.flatMap((p) => [p, mirror(p, two_folds)].filter(Boolean));
     let by_chain = new Map();
     for (const r of tracks.residues) {
         if (!by_chain.has(r.label)) by_chain.set(r.label, []);

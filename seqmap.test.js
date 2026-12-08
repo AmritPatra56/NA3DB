@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert";
-import { sequence_map, sequence_map_text, MAP_STRANDS, base_pair_section, napasco_band } from "./detail.js";
+import { sequence_map, sequence_map_text, two_fold_copies, MAP_STRANDS, base_pair_section, napasco_band } from "./detail.js";
 import { columnKey as column_key } from "./client/src/lbn.js";
 
 const rna = (labels) => [{ id: "1", kind: "RNA", chains: labels.map((label) => ({ label, auth: label })) },
@@ -185,4 +185,23 @@ test("NApair's map rows carry each pair's band beside its pairs, for 1D and 2D; 
     assert.equal(sequence_map_text("9CFN", map), sequence_map_text("9CFN", sequence_map(rna(["A"]), TRACKS, PAIRS)),
                  "the notation file is the same with bands");
     assert.ok(sequence_map(rna(["A"]), TRACKS, PAIRS).rows.every((r) => !("bands" in r)), "no rating: no bands");
+});
+
+// 1EN3: one strand in the file; the crystal 2-fold makes its partner (16.5).
+const TWO_FOLD = [-1, 0, 0, 10, 0, 1, 0, 0, 0, 0, -1, 4];
+const SCREW = [0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 5];
+
+test("a copy made by a 2-fold is told apart from other copies", () => {
+    assert.deepEqual([...two_fold_copies(new Map([["1", [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]], ["2", TWO_FOLD], ["3", SCREW]]))], ["2"]);
+});
+
+test("a pair with a 2-fold copy also shows from the copy's side, so the duplex is whole", () => {
+    let pairs = [[1, 4], [2, 3]].map(([pos_1, pos_2]) =>
+        ({ label_1: "A", pos_1, label_2: "A", pos_2, family: "cWW", kind: "wc", copy_1: "2", copy_2: "1" }));
+    let tracks = { residues: residues("A", "GGCC"), steps: [] };
+    let map = sequence_map(rna(["A"]), tracks, pairs, [], new Set(["2"]));
+    assert.deepEqual(map.shown, ["A", "A:2"]);
+    assert.equal(map.rows[0].text, "((((&))))");
+    let plain = sequence_map(rna(["A"]), tracks, pairs);
+    assert.equal(plain.rows[0].pairs.length, 2, "without the 2-fold, only the stored pairs");
 });

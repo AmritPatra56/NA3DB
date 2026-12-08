@@ -1,28 +1,28 @@
 import { pairKey, pinKey } from "../lbn.js";
 import { bandColour } from "../napasco.js";
-import { focusIn, gapOf, nearest, residueKey, stepResidue, trim } from "../twoD.js";
+import { focusIn, gapOf, keyAt, nearest, stepResidue, trim } from "../twoD.js";
 import { isStepPick, stepFill, stepMatches, stepText } from "../steps.js";
 
 // The drawing itself. Pointing at a nucleotide, or tapping it, goes up to Views (link).
 // glow: the pairs and bases a count in Base pairs lights up (13.1), or the steps of an NtC or shape (13.6); the rest fades.
-function TwoDDrawing({ svgRef, d, pairs, chain, label, zoom, link, kept, banded, glow }) {
+function TwoDDrawing({ svgRef, d, pairs, chain, label, strandName, zoom, link, kept, banded, glow }) {
   const s = d.step;
   const focus = focusIn(d, chain, link.key);
   const gapOn = focus ? null : gapOf(d, chain, link.key);
   const stepPick = isStepPick(glow?.steps) ? glow.steps : null;
   const stepLit = (g) => Boolean(stepPick && g.step && stepMatches(g.step, stepPick));
   const stepEnds = stepPick ? new Set(d.backbone.filter(stepLit).flatMap((g) => [g.a.pos, g.b.pos])) : null;
-  const lit = (r) => (stepEnds ? stepEnds.has(r.pos) : glow?.ends.has(residueKey(chain, r.pos)));
+  const lit = (r) => (stepEnds ? stepEnds.has(r.pos) : glow?.ends.has(keyAt(chain, r.pos)));
   // The picked steps are drawn over the backbone in their NtC colours.
   const coloured = d.backbone.filter(stepLit);
   const glowing = Boolean(glow && d.residues.some(lit));
-  const litPair = (p) => glowing && glow.pairs.has(pairKey(residueKey(chain, p.a.pos), residueKey(chain, p.b.pos)));
+  const litPair = (p) => glowing && glow.pairs.has(pairKey(keyAt(chain, p.a.pos), keyAt(chain, p.b.pos)));
   const at = (ev) => {
     const p = zoom.toDrawing(ev);
     const r = nearest([...d.residues, ...d.ghosts], p.x, p.y, s * 0.6);
-    return r ? residueKey(chain, r.pos) : null;
+    return r ? keyAt(chain, r.pos) : null;
   };
-  const ghostOn = (g) => link.key === residueKey(chain, g.pos);
+  const ghostOn = (g) => link.key === keyAt(chain, g.pos);
   // A gap's line runs through its faint letters, a piece between each.
   const gaps = [...d.backbone.filter((g) => g.gap), ...d.stubs.map((g) => ({ ...g, b: { x: g.x, y: g.y } }))];
   const pieces = (g) => [g.a, ...g.ghosts, g.b].slice(1).map((b, n, all) => ({ a: n ? all[n - 1] : g.a, b }));
@@ -39,13 +39,13 @@ function TwoDDrawing({ svgRef, d, pairs, chain, label, zoom, link, kept, banded,
     if (act === null || (kept === null && typeof act === "string")) return;
     if (act === "drop") {
       ev.stopPropagation();
-      link.onKeep(residueKey(chain, kept));
+      link.onKeep(keyAt(chain, kept));
       return;
     }
     ev.preventDefault();
     const pos = act === "show" ? kept : stepResidue(d.residues, kept, act);
     if (pos === null) return;
-    if (pos !== kept) link.onKeep(residueKey(chain, pos));
+    if (pos !== kept) link.onKeep(keyAt(chain, pos));
     const r = d.residues.find((s) => s.pos === pos);
     zoom.onShow(r.x, r.y, act === "show");
   };
@@ -124,13 +124,13 @@ function TwoDDrawing({ svgRef, d, pairs, chain, label, zoom, link, kept, banded,
         {d.residues.map((r) => (
           <text key={r.pos} x={r.x} y={r.y}
                 className={[r.letter === r.letter.toLowerCase() && "two_d_mod", r.gone && "two_d_gone", glowing && !lit(r) && "two_d_faded"].filter(Boolean).join(" ") || undefined}>
-            <title>{`${label}:${r.letter}${r.num}`}</title>
+            <title>{`${strandName(r.pos)}:${r.letter}${r.num}`}</title>
             {r.letter}
           </text>
         ))}
         {d.ghosts.map((g) => (
           <text key={`x${g.pos}`} x={g.x} y={g.y} className="two_d_gone">
-            <title>{`${label}:${g.letter}${g.num}, not modelled`}</title>
+            <title>{`${strandName(g.pos)}:${g.letter}${g.num}, not modelled`}</title>
             {g.letter}
           </text>
         ))}

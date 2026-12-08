@@ -16,7 +16,7 @@ import { citation_ris, citation_bibtex, citation_text, unpublished, short_name, 
 import { did_you_mean, box_suggestions, warm_box_names } from "./suggest.js";
 import { public_registry, columns_answering, POLYMER_TYPE_ALIASES, ID_MAX } from "./filters.js";
 import { detail_rows, molecule_groups, base_pair_section, fasta_of,
-         entry_fasta, base_pair_export, base_pairs_csv, sequence_map, sequence_map_text, arc_summary,
+         entry_fasta, base_pair_export, base_pairs_csv, sequence_map, sequence_map_text, two_fold_copies, arc_summary,
          arc_views, ntc_section, napasco_section } from "./detail.js";
 
 const app = express();
@@ -424,11 +424,12 @@ app.get("/api/entries/:id/sequence_map", async (req, res) => {
     let models = await entry_pair_models(entry.pdb_id);
     let asked = Number(req.query.model);
     let model = models.includes(asked) ? asked : null;
-    let [contents, tracks, pairs] = await Promise.all([entry_contents(entry.pdb_id),
+    let [contents, tracks, pairs, { opers }] = await Promise.all([entry_contents(entry.pdb_id),
                                                        entry_sequence_tracks(entry.pdb_id),
-                                                       entry_base_pairs(entry.pdb_id, undefined, model)]);
+                                                       entry_base_pairs(entry.pdb_id, undefined, model),
+                                                       entry_assemblies(entry.pdb_id)]);
     let wanted = String(req.query.strands ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-    let map = sequence_map(contents.entities, tracks, pairs, wanted);
+    let map = sequence_map(contents.entities, tracks, pairs, wanted, two_fold_copies(opers));
 
     if (!map) {
         res.status(404).json({ error: `${entry.pdb_id} has no nucleic-acid chain` });
