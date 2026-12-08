@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
-import { BROWSE } from "./filters.js";
+import { BROWSE, OTHER_METHODS } from "./filters.js";
+import { shown_rows, by_count } from "./search.js";
 
 test("every landing link asks one filter, which the script reads", () => {
     let one = (url, values, label) => {
@@ -25,4 +26,20 @@ test("style.css keeps the picking parts hidden until they are wanted", () => {
               "the Search button's style must name the submit, or Clear takes it too");
     assert.match(css, /\n\.browse_tick \{ display: none; \}/, "no box shows until the page is picking");
     assert.match(css, /\n\.browse_options\[hidden\] \{ display: none; \}/, "the shelf's display would show it while hidden");
+});
+
+test("Other methods lists the rarer methods, never X-ray, EM or NMR (16.2)", () => {
+    let row = BROWSE.find((g) => g.area === "method").rows.find((r) => r.label === "Other methods");
+    assert.deepEqual(row.params.experimental_method, OTHER_METHODS.map((m) => m.value));
+    for (const m of ["X-RAY DIFFRACTION", "ELECTRON MICROSCOPY", "SOLUTION NMR", "SOLID-STATE NMR"])
+        assert.ok(!row.params.experimental_method.includes(m), m);
+    assert.ok(row.by_count && row.hide_empty);
+});
+
+test("an empty Other methods row is hidden; its empty methods too (16.2)", () => {
+    let rows = [{ label: "X-ray", count: 0 }, { label: "Other methods", hide_empty: true, count: 0 }];
+    assert.deepEqual(shown_rows(rows).map((r) => r.label), ["X-ray"]);
+    assert.equal(shown_rows([{ label: "Other methods", hide_empty: true, count: 1 }]).length, 1);
+    let options = [{ label: "Neutron diffraction", count: 0 }, { label: "Theoretical model", count: 1 }];
+    assert.deepEqual(by_count({ by_count: true }, options).map((o) => o.label), ["Theoretical model"]);
 });

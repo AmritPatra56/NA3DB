@@ -476,16 +476,19 @@ async function options_of(row) {
 export const by_count = (row, options) =>
     row.by_count ? options.filter((o) => o.count > 0).sort((a, b) => b.count - a.count) : options;
 
+// A row that only lists what the archive holds (Other methods) is left out while it holds nothing.
+export const shown_rows = (rows) => rows.filter((r) => !(r.hide_empty && r.count === 0));
+
 export async function browse_counts() {
     if (browse_cache && Date.now() - browse_cache.at < BROWSE_TTL_MS) return browse_cache.groups;
 
     let groups = await Promise.all(BROWSE.map(async (group) => ({
         ...group,
-        rows: with_share(await Promise.all(group.rows.map(async (row) => ({
+        rows: with_share(shown_rows(await Promise.all(group.rows.map(async (row) => ({
             ...row,
             count: await count_entries(row.params),
             options: with_share(by_count(row, await counted(await options_of(row))))
-        }))))
+        })))))
     })));
     browse_cache = { at: Date.now(), groups };
     return groups;

@@ -218,6 +218,19 @@ const browse_ask = (label, key, yes, more = {}) => {
 const band_choices = (method) => RESOLUTION_BANDS[method].map((b) =>
     browse_row(b.short, "experimental_method", [b.value], null, b.label));
 
+// The rarer methods (16.2), named in full; the landing shows only those with entries.
+export const OTHER_METHODS = [
+    { value: "NEUTRON DIFFRACTION",      label: "Neutron diffraction" },
+    { value: "FIBER DIFFRACTION",        label: "Fiber diffraction" },
+    { value: "ELECTRON CRYSTALLOGRAPHY", label: "Electron crystallography" },
+    { value: "POWDER DIFFRACTION",       label: "Powder diffraction" },
+    { value: "SOLUTION SCATTERING",      label: "Solution scattering" },
+    { value: "FLUORESCENCE TRANSFER",    label: "Fluorescence transfer (FRET)" },
+    { value: "INFRARED SPECTROSCOPY",    label: "Infrared spectroscopy" },
+    { value: "EPR",                      label: "EPR" },
+    { value: "THEORETICAL MODEL",        label: "Theoretical model" }
+];
+
 export const BROWSE = [
     { area: "made", question: "What is it made of?", hint: "The molecules in the entry", rows: [
         // Three questions, not six groups: picks on different keys must all match (10.11).
@@ -240,7 +253,12 @@ export const BROWSE = [
         browse_ask("NMR", "experimental_method", ["SOLUTION NMR", "SOLID-STATE NMR"], { choices: [
             browse_row("Solution", "experimental_method", ["SOLUTION NMR"], null, "Solution NMR"),
             browse_row("Solid-state", "experimental_method", ["SOLID-STATE NMR"], null, "Solid-state NMR")
-        ], options_name: "Kind" })
+        ], options_name: "Kind" }),
+        browse_ask("Other methods", "experimental_method", OTHER_METHODS.map((m) => m.value), {
+            choices: OTHER_METHODS.map((m) => browse_row(m.label, "experimental_method", [m.value])),
+            options_name: "Method", by_count: true, hide_empty: true,
+            say_yes: "other methods", say_no: "not other methods"
+        })
     ] },
     { area: "modified", question: "Is it modified?", hint: "Chemically modified nucleotides", rows: [
         browse_ask("Modified nucleotides", "monomer_flag", ["Non-Standard"],
