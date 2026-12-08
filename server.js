@@ -5,7 +5,7 @@ import { search_entries, export_entries, export_molecules, export_ligands, expor
          count_entries, entry_citation, entry_contents, entry_base_pairs, entry_sequence_tracks,
          entry_residues, ligand_suggestions, nonstandard_suggestions, organism_suggestions, pill_counts, database_stats, browse_counts,
          same_sequence, same_sequence_count, compare_same_sequence, entry_ntc_classes, entry_assemblies, entry_napasco,
-         entry_layouts_2d } from "./search.js";
+         entry_layouts_2d, ids_not_found } from "./search.js";
 import { query, DatabaseUnavailable } from "./db.js";
 import { gate } from "./gate.js";
 import { client_error_line, log_budget } from "./client_error.js";
@@ -14,7 +14,7 @@ import { gzipped } from "./viewer_gzip.js";
 import help from "./help_texts.js";
 import { citation_ris, citation_bibtex, citation_text, unpublished, short_name, full_name } from "./cite.js";
 import { did_you_mean, box_suggestions, warm_box_names } from "./suggest.js";
-import { public_registry, columns_answering, POLYMER_TYPE_ALIASES } from "./filters.js";
+import { public_registry, columns_answering, POLYMER_TYPE_ALIASES, ID_MAX } from "./filters.js";
 import { detail_rows, molecule_groups, base_pair_section, fasta_of,
          entry_fasta, base_pair_export, base_pairs_csv, sequence_map, sequence_map_text, arc_summary,
          arc_views, ntc_section, napasco_section } from "./detail.js";
@@ -300,6 +300,14 @@ app.get("/api/count", async (req, res) => {
 
     let total = await count_entries(req.query);
     res.json(total === 0 ? { total, suggestions: await did_you_mean(req.query) } : { total });
+});
+
+// Which IDs of a pasted list NA3DB holds, so the paste box can mark them before searching (13.10).
+app.get("/api/ids", async (req, res) => {
+    let asked = String(req.query.ids ?? "").split(",").map((p) => p.trim().toUpperCase())
+        .filter((p) => /^[0-9][A-Z0-9]{3}$/.test(p));
+    let ids = [...new Set(asked)].slice(0, ID_MAX);
+    res.json({ not_found: ids.length ? await ids_not_found(ids) : [] });
 });
 
 app.get("/api/entries/:id", async (req, res) => {

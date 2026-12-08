@@ -13,10 +13,13 @@ import { pickSummary, pickUrl, pickWords } from "../pick.js";
 import { searchable } from "../query.js";
 import { go } from "../address.js";
 import { COUNT_SETTLE_MS } from "../constants.js";
+import PasteBox from "./paste/PasteBox.jsx";
 
 function Landing() {
   const [text, setText] = useState("");
   const [answers, setAnswers] = useState({});
+  // The paste box under the main box (13.10): null when shut, else the text it opens with.
+  const [paste, setPaste] = useState(null);
   const cards = useApi("/api/browse");
   const stats = useApi("/api/stats");
   const error = cards.error ?? stats.error;
@@ -66,11 +69,18 @@ function Landing() {
       <div className="landing">
         <div className="landing_inner">
           <Hero />
-          <SearchBox text={text} onText={setText} summary={summary} blocked={pickTotal === 0}
-                     onClear={() => setAnswers({})} onSearch={search} onPick={pickName} />
+          {/* A pasted list turns the box into the list box (13.10). */}
+          {paste !== null
+            ? <PasteBox key={paste} start={paste} onClose={() => setPaste(null)} />
+            : <SearchBox text={text} onText={setText} summary={summary} blocked={pickTotal === 0}
+                         onClear={() => setAnswers({})} onSearch={search} onPick={pickName} onPasteList={setPaste} />}
           {/* Under the box, not beside Search, so Search stays the one main button (10.12, as RCSB does).
               Full search carries the text and picks; the count of either sits on the right. */}
           <div className="landing_under">
+            <button type="button" className="link_button landing_paste" aria-expanded={paste !== null}
+                    onClick={() => setPaste(paste === null ? "" : null)}>
+              {paste === null ? "Paste a list of IDs" : "Back to search"}
+            </button>
             <Link className="download download_quiet landing_advanced"
                   to={"/search?" + pickUrl("panel=open", typed, picks)}>Full search</Link>
             {picks.length

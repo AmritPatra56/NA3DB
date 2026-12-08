@@ -12,6 +12,15 @@ const IUPAC = { A: "A", C: "C", G: "G", U: "[UT]", N: "[A-Z]", R: "[AG]", Y: "[C
                 K: "[GUT]", M: "[AC]", B: "[CGUT]", D: "[AGUT]", H: "[ACUT]", V: "[ACG]" };
 export const SEQUENCE_MIN = 4;
 
+// A pasted list of PDB IDs (13.10): two or more, each a digit and three letters or digits, any separators.
+export const ID_MAX = 1000;
+const PDB_ID = /^[0-9][A-Za-z0-9]{3}$/;
+export function id_list(text) {
+    let parts = String(text ?? "").split(/[\s,;]+/).filter(Boolean);
+    if (parts.length < 2 || !parts.every((p) => PDB_ID.test(p))) return null;
+    return [...new Set(parts.map((p) => p.toUpperCase()))].slice(0, ID_MAX);
+}
+
 // The typed piece as a regular expression over the stored sequence, or null when it cannot be one:
 // a letter that is not a nucleotide, or fewer than 4 (nearly everything has GAA).
 // The stored sequence wraps lines, so \s* lets a match cross a break. Matching the column as it is,
@@ -285,7 +294,8 @@ export const FILTERS = [
     // ILIKE: LIKE is case-sensitive in PostgreSQL.
     {
         key: "entry_id", label: "Entry ID", group: "Demographics", kind: "text",
-        where: `AND e.id ILIKE ?`
+        where: `AND e.id ILIKE ?`,
+        id_list: true
     },
 
     {

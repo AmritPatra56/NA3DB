@@ -1089,3 +1089,9 @@ test("the organism boxes have suggestions, each with its common names and count"
         assert.ok(rows.every((r) => typeof r.code === "string" && typeof r.entries === "number"), path);
     }
 });
+
+test("/api/ids names the pasted IDs NA3DB does not hold", async () => {
+    const res = await fetch(`${base}/api/ids?ids=10rr,9ZZZ,bad,9ZZZ`);
+    assert.strictEqual(res.status, 200);
+    assert.deepStrictEqual(await res.json(), { not_found: ["9ZZZ"] });
+});

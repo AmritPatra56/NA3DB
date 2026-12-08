@@ -4,6 +4,7 @@ import { dot_bracket_record } from "./detail.js";
 import { clean_title, pdb_author } from "./cite.js";
 import { sequence_key, compare_chains, best_rank } from "./sameseq.js";
 import { sequence_matches } from "./seq_match.js";
+import { id_list } from "./filters.js";
 import { taxa_named, taxa_exactly_named, taxon, is_common_name, lineage_of, name_key } from "./taxonomy.js";
 import { FILTERS, COLUMNS, TEXT_FILTERS, PILL_FILTERS, SOURCES_SQL, sort_by,
          page_size_from, match_mode, RESOLUTION_SQL, BROWSE, browse_row,
@@ -250,6 +251,12 @@ export function build_where(query_params) {
         if (not) turning = tests.length;
         let value = asked_value;
 
+        // A pasted list of IDs, in the box or in Entry ID: exactly those entries (13.10).
+        if ((filter.words || filter.id_list) && id_list(value)) {
+            add("AND e.id = ANY(?)", id_list(value));
+            continue;
+        }
+
         if (filter.words) {
             let clauses = search_units(value).map((unit) => {
                 if (is_exact(unit)) return exact_clause(unit[0]);
@@ -372,7 +379,9 @@ export async function search_entries(query_params) {
     let seq = as_text(query_params.na_sequence) || (plain_sequence(as_text(query_params.q)) ? as_text(query_params.q) : "");
     let matches = await sequence_matches(rows.rows.map((r) => r.pdb_id), seq);
 
+    let ids = id_list(as_text(query_params.entry_id)) ?? id_list(as_text(query_params.q));
     return {
+        ...(ids ? { not_found: await ids_not_found(ids) } : {}),
         results:   rows.rows.map((r) => (matches[r.pdb_id] ? { ...r, seq_match: matches[r.pdb_id] } : r)),
         total:     total,
         page:      page,
@@ -380,6 +389,12 @@ export async function search_entries(query_params) {
         page_size: page_size,
         ...await how_read(query_params)
     };
+}
+
+// The IDs of a pasted list that NA3DB does not hold, in the order they were pasted.
+export async function ids_not_found(ids, q = query) {
+    let held = new Set((await q("SELECT id FROM entry WHERE id = ANY($1)", [ids])).rows.map((r) => r.id));
+    return ids.filter((id) => !held.has(id));
 }
 
 async function how_read(query_params) {

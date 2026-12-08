@@ -8,6 +8,7 @@ import ResultsList from "./ResultsList.jsx";
 import ResultsState from "./ResultsState.jsx";
 import Pagination from "./Pagination.jsx";
 import SearchNote from "./SearchNote.jsx";
+import NotFound from "./NotFound.jsx";
 import { useSearch } from "../hooks/useSearch.js";
 import { useListPlace } from "../hooks/useListPlace.js";
 import { withValue } from "../panelForm.js";
@@ -43,6 +44,7 @@ function SearchPage() {
                                    onSort={(sort) => search({ sort, page: 1 })}
                                    onPerPage={(perPage) => search({ perPage, page: 1 })}
                                    onView={(view) => search({ view, page: results.page }, panel, true)} />}
+          {results.not_found?.length > 0 && <NotFound ids={results.not_found} />}
           <SearchNote reply={s.note} onPhrase={(phrase) => search({ page: 1 }, withValue(panel, "q", phrase))} />
           <div className="results_area_body" ref={list}>
             <ResultsList entries={results.results} view={query?.view ?? "cards"} hidden={s.busy} />

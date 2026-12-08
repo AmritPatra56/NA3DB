@@ -1333,3 +1333,21 @@ test("the box searches a plain sequence as a sequence, and as text", () => {
     assert.ok(built.values.includes(sequence_pattern("gaatc")));
     assert.doesNotMatch(build_where({ q: "tna" }).where, /pdbx_seq_one_letter_code_can/);
 });
+
+test("id_list: two or more PDB IDs, any separators, upper case, once each", async () => {
+    const { id_list } = await import("./filters.js");
+    assert.deepStrictEqual(id_list("10rr, 10WP\n11fs;10RR"), ["10RR", "10WP", "11FS"]);
+    assert.strictEqual(id_list("10RR"), null);
+    assert.strictEqual(id_list("10RR tRNA"), null);
+});
+
+test("a pasted list in the box or in Entry ID finds exactly those entries and names the missing", async () => {
+    for (const params of [{ q: "10rr 10WP 9ZZZ" }, { entry_id: "10RR,10wp,9ZZZ" }]) {
+        const r = await search_entries(params);
+        assert.deepStrictEqual(r.results.map((x) => x.pdb_id).sort(), ["10RR", "10WP"]);
+        assert.strictEqual(r.total, 2);
+        assert.deepStrictEqual(r.not_found, ["9ZZZ"]);
+    }
+    const one = await search_entries({ q: "10RR" });
+    assert.strictEqual(one.not_found, undefined);
+});
