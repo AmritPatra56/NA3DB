@@ -1,9 +1,15 @@
+import { useState } from "react";
 import BrowseOption from "./BrowseOption.jsx";
+import { optionsShown, moreLabel } from "../browseMore.js";
+import { BROWSE_STEP } from "../constants.js";
 import { press } from "../press.js";
 import { number } from "../format.js";
 
 function BrowseRow({ row, answer, ticked, onAnswer, onTick }) {
   const hasOptions = row.options.length > 0;
+  const [shown, setShown] = useState(BROWSE_STEP);
+  const options = row.more ? optionsShown(row.options, shown, ticked) : row.options;
+  const more = row.more ? moreLabel(row.options.length, shown, BROWSE_STEP) : null;
 
   return (
     <li className="browse_row">
@@ -24,14 +30,19 @@ function BrowseRow({ row, answer, ticked, onAnswer, onTick }) {
       {hasOptions && (
         <div className="browse_options" hidden={answer !== "yes"}>
           <p className="browse_options_name">
-            {row.options_name ?? `${row.options.length} most frequent`} <small>Tick any to narrow it down</small>
+            {row.options_name ?? `${options.length} most frequent`} <small>Tick any to narrow it down</small>
           </p>
           <ul aria-label={`${row.label}, ${(row.options_name ?? "most frequent").toLowerCase()}`}>
-            {row.options.map((option) => (
+            {options.map((option) => (
               <BrowseOption key={option.label} option={option}
                             on={ticked.includes(option.label)} onToggle={() => onTick(option.label)} />
             ))}
           </ul>
+          {more && (
+            <button type="button" className="link_button browse_more" onClick={() => setShown(shown + BROWSE_STEP)}>
+              {more}
+            </button>
+          )}
         </div>
       )}
     </li>

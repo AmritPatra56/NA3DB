@@ -28,3 +28,6 @@ export const VIEWS_WIDE_KEY = "views_wide";
 
 // The 1D shows every strand up to this many; more start from the linked ones (detail.js MAP_STRANDS).
 export const MAP_STRANDS = 8;
+
+// Landing lists that grow with the archive (modified nucleotides) show this many at a time (search.js BROWSE_TOP).
+export const BROWSE_STEP = 10;

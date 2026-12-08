@@ -262,7 +262,8 @@ export const BROWSE = [
     ] },
     { area: "modified", question: "Is it modified?", hint: "Chemically modified nucleotides", rows: [
         browse_ask("Modified nucleotides", "monomer_flag", ["Non-Standard"],
-                   { no: ["Standard"], say_yes: "modified", say_no: "not modified", top: "nonstandard_residue" }),
+                   { no: ["Standard"], say_yes: "modified", say_no: "not modified", top: "nonstandard_residue",
+                     more: true }),
         browse_ask("Chemically modified nucleic acid analogs", "analog", ANALOG_VALUES, {
             choices: ANALOGS.map((a) => browse_row(a.label, "analog", [a.value])),
             options_name: "Kind", by_count: true,

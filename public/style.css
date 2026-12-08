@@ -4610,3 +4610,4 @@ html:has(.seqmap_dialog[open]) { overflow: hidden; }
     .page_section td a:not(.pair_show) { margin-block: -8px; }
     .card_id a { display: inline-block; padding-block: 4px; }
 }
+.browse_more { margin: 2px 0 4px; font-size: 13px; }

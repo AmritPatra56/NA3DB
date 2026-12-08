@@ -110,7 +110,7 @@ app.get("/api/browse", async (req, res) => {
         rows: g.rows.map((r) => ({
             label: r.label, count: r.count, share: r.share, url: r.url, no_url: r.no_url,
             say_yes: r.say_yes, say_no: r.say_no, options_name: r.options_name ?? null,
-            options: r.options.map(option)
+            more: Boolean(r.more), options: r.options.map(option)
         }))
     })));
 });

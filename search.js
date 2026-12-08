@@ -466,7 +466,9 @@ async function options_of(row) {
         return chosen.map((o) => browse_row(o.code, "source_organism", [o.code], o.name.split(", ")[0] || null));
     }
     if (row.top) {
-        let codes = (await TOP_SOURCES[row.top]()).slice(0, BROWSE_TOP);
+        // A row with more (16.3) sends them all; the page shows BROWSE_TOP at a time.
+        let codes = await TOP_SOURCES[row.top]();
+        if (!row.more) codes = codes.slice(0, BROWSE_TOP);
         return codes.map((c) => browse_row(c.code, row.top, [c.code], c.name));
     }
     return row.choices ?? [];
