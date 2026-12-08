@@ -3,6 +3,9 @@ import PairTable from "./PairTable.jsx";
 import Napasco from "./Napasco.jsx";
 import CountPick from "./CountPick.jsx";
 import GroupLine from "./GroupLine.jsx";
+import BaseGroups from "./BaseGroups.jsx";
+import { useMemo, useState } from "react";
+import { baseGroups } from "../baseGroups.js";
 import { number, counted } from "../format.js";
 
 // Two parts in one box: what pairs are there, then how good they are (NAPASCO), then the table.
@@ -10,6 +13,8 @@ import { number, counted } from "../format.js";
 function BasePairs({ pdbId, colourBy, bp, napasco, view, expanded, onExpand, onCollapse, rowOn, find, onShowPair, onFindRow, group }) {
   const extra = bp.links.slice(bp.links_shown);
   const pickProps = { lit: group.pick, onPick: group.onPick };
+  const [groupsOpen, setGroupsOpen] = useState(false);
+  const groups = useMemo(() => baseGroups(bp.rows, Boolean(bp.sentence)), [bp.rows, bp.sentence]);
   const line = (part) => group.line && (part === "rating") === (group.pick.by === "rating") && (
     <GroupLine line={group.line} onFindRow={onFindRow} onClear={group.onClear} />
   );
@@ -20,6 +25,7 @@ function BasePairs({ pdbId, colourBy, bp, napasco, view, expanded, onExpand, onC
         Jump to: <a href="#bp-counts">Counts</a>
         {napasco && <> · <a href="#bp-napasco">NAPASCO</a></>}
         {bp.families.length > 0 && <> · <a href="#bp-families">Families</a></>}
+        {groups.length > 0 && <> · <a href="#bp-groups" onClick={() => setGroupsOpen(true)}>Base groups</a></>}
         {bp.rows.length > 0 && <> · <a href="#bp-all">All pairs</a></>}
       </div>
       <div className="bp_box">
@@ -55,6 +61,7 @@ function BasePairs({ pdbId, colourBy, bp, napasco, view, expanded, onExpand, onC
             ))}
           </div>
         )}
+        <BaseGroups groups={groups} open={groupsOpen} onToggle={setGroupsOpen} pickProps={pickProps} />
         {line("bar")}
         {bp.sentence ? <p className="bp_note">{bp.sentence}</p> : (
           <>

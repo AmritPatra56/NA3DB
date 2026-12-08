@@ -10,12 +10,19 @@ const FREE = { point: null, pinned: null, other: null, back: null, n: null, miss
 // With a link, the nucleotide in focus belongs to Views and is shared with the 2D.
 // Without, the 1D keeps its own, follows the page's kept nucleotide (13.2) and reports its taps to it.
 // sel.n changes when the 1D should scroll to its pin; pn and kn are the last pin and kept change taken.
-export function useOneD(pdbId, pin, link, kept) {
+// want: the one chain a lit group is on (13.4); if the 1D shows other strands, it switches to that one.
+export function useOneD(pdbId, pin, link, kept, want = null) {
   const [strands, setStrands] = useState({ list: [], n: null });
+  const [sought, setSought] = useState(null);
   const [sel, setSel] = useState(FREE);
   const ask = strands.list.length ? `?strands=${encodeURIComponent(strands.list.join(","))}` : "";
   const res = useApi(`/api/entries/${encodeURIComponent(pdbId)}/sequence_map${ask}`);
   const map = res.data;
+
+  if (want !== sought && map) {
+    setSought(want);
+    if (want && !map.shown.includes(want) && map.strands.some((s) => s.key === want)) setStrands({ list: [want], n: `w${want}` });
+  }
 
   // Adjusted during render when pin changes, so no effect and no extra paint.
   if (pin && pin.n !== sel.pn && map) {

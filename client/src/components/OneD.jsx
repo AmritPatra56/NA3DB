@@ -31,7 +31,7 @@ function follow(pre, map, i, middle) {
 
 // kept: the page's kept nucleotide; not linked, the 1D follows it and reports its own taps (13.2).
 function OneD({ pdbId, colourBy, glow, pin, kept: pageKept, link, tableRows, onFindRow }) {
-  const { map, error, sel, shown, kept, onPoint, onKeep } = useOneD(pdbId, pin, link, pageKept);
+  const { map, error, sel, shown, kept, onPoint, onKeep } = useOneD(pdbId, pin, link, pageKept, glow?.chain ?? null);
   const side = useMedia(SIDE);
   const pre = useRef(null);
   const info = useRef(null);
