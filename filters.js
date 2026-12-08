@@ -173,7 +173,7 @@ export const GROUPS = [
 const COMPONENTS_ORDER = ["polymer_type", "has_dna", "has_rna", "has_protein", "entity_name",
                           "source_organism", "taxonomy_id", "source_kind", "synthetic", "expression_host",
                           "modification", "analog", "nonstandard_residue", "monomer_flag",
-                          "has_ligand", "ligand", "has_water"];
+                          "has_ion", "has_ligand", "ligand", "has_water"];
 
 export const MODIFICATIONS = [
     { value: "Nm",            label: "2′-O-methyl (Nm)",         codes: ["OMG", "OMC", "OMU", "A2M"] },
@@ -271,12 +271,17 @@ export const BROWSE = [
         })
     ], foot: { text: "An entry with several modifications counts under each." } },
     { area: "bound", question: "What is bound to it?", hint: "Ions, small molecules and water", rows: [
+        browse_ask("Ions", "has_ion", ["With ions"],
+                   { no: ["Without ions"], say_yes: "with ions", say_no: "without ions", top: "ion" }),
         browse_ask("Ligands", "has_ligand", ["With ligands"],
                    { no: ["Without ligands"], say_yes: "with ligands", say_no: "without ligands", top: "ligand" }),
         browse_ask("Water", "has_water", ["With water"],
                    { no: ["Without water"], say_yes: "with water", say_no: "without water" })
     ], foot: { text: "Manganese, spermine and more from the search box. An entry with several counts under each." } }
 ];
+
+// An ion is a bound molecule with no carbon (MG, ZN, SO4, CL): needs chem_comp as cc.
+export const IS_ION = `coalesce(cc.formula !~ '(^| )C[0-9 ]|(^| )C$', false)`;
 
 // Never rename a key: bookmarks use it.
 const normalised = (column) =>
@@ -523,13 +528,28 @@ export const FILTERS = [
     },
 
     {
+        key: "has_ion", label: "Ions",
+        group: "Structure Components", kind: "pills", any: false,
+        options: ["With ions", "Without ions"].map(option),
+        clause: (v) => {
+            if (v.length !== 1) return null;
+            let any = `EXISTS (SELECT 1 FROM pdbx_entity_nonpoly n LEFT JOIN chem_comp cc ON cc.id = n.comp_id
+                               WHERE n.entry_id = e.id AND n.comp_id <> 'HOH' AND ${IS_ION})`;
+            if (v[0] === "With ions")    return `AND ${any}`;
+            if (v[0] === "Without ions") return `AND NOT ${any}`;
+            return null;
+        }
+    },
+
+    // Ligands are the molecules with carbon; a code with no formula stays a ligand.
+    {
         key: "has_ligand", label: "Ligands",
         group: "Structure Components", kind: "pills", any: false,
         options: ["With ligands", "Without ligands"].map(option),
         clause: (v) => {
             if (v.length !== 1) return null;
-            let any = `EXISTS (SELECT 1 FROM pdbx_entity_nonpoly n
-                               WHERE n.entry_id = e.id AND n.comp_id <> 'HOH')`;
+            let any = `EXISTS (SELECT 1 FROM pdbx_entity_nonpoly n LEFT JOIN chem_comp cc ON cc.id = n.comp_id
+                               WHERE n.entry_id = e.id AND n.comp_id <> 'HOH' AND NOT ${IS_ION})`;
             if (v[0] === "With ligands")    return `AND ${any}`;
             if (v[0] === "Without ligands") return `AND NOT ${any}`;
             return null;

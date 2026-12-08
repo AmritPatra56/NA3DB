@@ -29,7 +29,9 @@ const TAXA = {
 let body = [];
 let chem_comps = new Map();          // code → 'y' or 'n', collected as we go
 
-const NONPOLY = { MG: "MAGNESIUM ION", ZN: "ZINC ION", K: "POTASSIUM ION", HOH: "WATER" };
+// Code → name and formula: the formula splits ions (no carbon) from ligands.
+const NONPOLY = { MG: ["MAGNESIUM ION", "Mg"], ZN: ["ZINC ION", "Zn"], K: ["POTASSIUM ION", "K"],
+                  GOL: ["GLYCEROL", "C3 H8 O3"], HOH: ["WATER", "H2 O"] };
 let xray = 0;                        // X-ray entries seen so far
 
 entries.forEach((e, n) => {
@@ -99,11 +101,12 @@ entries.forEach((e, n) => {
     if (n % 7 === 0)  nonpoly.push(["ZN", 1]);
     if (n % 11 === 0) nonpoly.push(["K", 2]);
     if (e.method === "X-RAY DIFFRACTION" && xray++ % 4 !== 3) nonpoly.push(["HOH", 10 + (n * 37) % 300]);
+    if (n % 5 === 2)  nonpoly.push(["GOL", 1]);
 
     nonpoly.forEach(([code, copies], i) => {
         const ent = q(String(types.length + i + 1));
         const kind = code === "HOH" ? "water" : "non-polymer";
-        const name = code === "HOH" ? "water" : NONPOLY[code];
+        const name = code === "HOH" ? "water" : NONPOLY[code][0];
         body.push(`INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules)`
                 + ` VALUES (${ent}, ${id}, '${kind}', ${q(name)}, ${copies});`);
         body.push(`INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id)`
@@ -114,8 +117,9 @@ entries.forEach((e, n) => {
 const comps = [...chem_comps].map(([code, flag]) =>
     `INSERT INTO chem_comp (id, name, mon_nstd_flag)`
   + ` VALUES (${q(code)}, NULL, ${q(flag)}) ON CONFLICT (id) DO NOTHING;`)
-  .concat(Object.entries(NONPOLY).map(([code, name]) =>
-    `INSERT INTO chem_comp (id, name) VALUES (${q(code)}, ${q(name)}) ON CONFLICT (id) DO NOTHING;`));
+  .concat(Object.entries(NONPOLY).map(([code, [name, formula]]) =>
+    `INSERT INTO chem_comp (id, name, formula) VALUES (${q(code)}, ${q(name)}, ${q(formula)})`
+  + ` ON CONFLICT (id) DO NOTHING;`));
 
 // doc is created empty by the migrations; only a load fills it.
 const refresh = `

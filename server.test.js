@@ -1,6 +1,6 @@
 import test, { before, after } from "node:test";
 import assert from "node:assert";
-import { FILTERS, COLUMNS, TEXT_FILTERS, PILL_FILTERS, BROWSE, MODIFICATIONS, ANALOGS, RESOLUTION_BANDS } from "./filters.js";
+import { FILTERS, COLUMNS, TEXT_FILTERS, PILL_FILTERS, BROWSE, MODIFICATIONS, ANALOGS, RESOLUTION_BANDS, IS_ION } from "./filters.js";
 import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import app, { cited_rows, viewer_installed, pairs_reply } from "./server.js";
@@ -352,7 +352,7 @@ test("/api/fields lists the panel's groups, and each group's filters, in the ord
     assert.deepEqual(body.groups.map((g) => g.name),
                      ["Demographics", "Structure Components", "3D Features", "Sequence search"]);
     assert.deepEqual(keys("Structure Components").slice(0, 5), ["polymer_type", "has_dna", "has_rna", "has_protein", "entity_name"]);
-    assert.deepEqual(keys("Structure Components").slice(-3), ["has_ligand", "ligand", "has_water"]);
+    assert.deepEqual(keys("Structure Components").slice(-4), ["has_ion", "has_ligand", "ligand", "has_water"]);
     assert.deepEqual(keys("Sequence search"), ["na_sequence"]);
     assert.deepEqual(body.filters.map((f) => f.group),
                      body.filters.map((f) => f.group).toSorted((a, b) =>
@@ -631,7 +631,7 @@ test("every row's Yes and No add up to every entry, and the cards send both", as
     let total = await count_of("");
     let rows = BROWSE.flatMap((g) => g.rows);
     let sent = (await shown_rows()).filter((r) => !r.option);
-    assert.equal(rows.length, 16);
+    assert.equal(rows.length, 17);
     // A row that hides when empty (Other methods) is not sent while it finds nothing.
     let kept = [];
     for (const r of rows) if (!r.hide_empty || await count_of(query_of(r.url)) > 0) kept.push(r);
@@ -644,7 +644,8 @@ test("every row's Yes and No add up to every entry, and the cards send both", as
 
 test("the 10 most frequent are the database's own, most entries first, water never a ligand", async () => {
     let rows = (await browse_counts()).flatMap((g) => g.rows.filter((r) => r.top));
-    assert.deepEqual(rows.map((r) => r.params), [{ monomer_flag: ["Non-Standard"] }, { has_ligand: ["With ligands"] }]);
+    assert.deepEqual(rows.map((r) => r.params),
+                     [{ monomer_flag: ["Non-Standard"] }, { has_ion: ["With ions"] }, { has_ligand: ["With ligands"] }]);
     for (const row of rows) {
         // A row with more (modified nucleotides) sends every code; the page shows BROWSE_TOP at a time.
         assert.ok(row.options.length > 0 && (row.more || row.options.length <= BROWSE_TOP));
@@ -652,12 +653,17 @@ test("the 10 most frequent are the database's own, most entries first, water nev
         assert.deepEqual(counts, [...counts].sort((a, b) => b - a), "not most first");
         assert.ok(row.options.every((r) => /^[A-Z0-9]{1,5}$/.test(r.label)), "every row is a code");
     }
-    let ligands = rows[1].options.map((r) => r.label);
-    assert.ok(!ligands.includes("HOH"));
-    let direct = (await query(
-        `SELECT comp_id FROM pdbx_entity_nonpoly WHERE comp_id <> 'HOH'
-          GROUP BY 1 ORDER BY count(DISTINCT entry_id) DESC, 1 LIMIT 1`)).rows[0].comp_id;
-    assert.equal(ligands[0], direct, "the first ligand is the most common one");
+    let top = async (ion) => (await query(
+        `SELECT n.comp_id FROM pdbx_entity_nonpoly n LEFT JOIN chem_comp cc ON cc.id = n.comp_id
+          WHERE n.comp_id <> 'HOH' AND ${ion ? "" : "NOT"} ${IS_ION}
+          GROUP BY 1 ORDER BY count(DISTINCT n.entry_id) DESC, 1 LIMIT 1`)).rows[0].comp_id;
+    let [ions, ligands] = [rows[1], rows[2]].map((r) => r.options.map((o) => o.label));
+    assert.ok(!ions.includes("HOH") && !ligands.includes("HOH"));
+    assert.ok(!ions.some((c) => ligands.includes(c)), "a code is an ion or a ligand, never both");
+    assert.equal(ions[0], await top(true), "the first ion is the most common one");
+    assert.equal(ligands[0], await top(false), "the first ligand is the most common one");
+    assert.ok([rows[1], rows[2]].every((r) => r.options.every((o) => o.url.startsWith("/search?ligand="))),
+              "an ion or ligand chip searches by its code");
 });
 
 test("a list of codes finds entries with any of them; a name with a comma stays one name", async () => {
@@ -823,9 +829,27 @@ test("with and without ligands add up to every entry, water not counted", async 
     let with_ = await count("With ligands");
     assert.equal(with_ + await count("Without ligands"), total);
     let direct = Number((await query(
-        `SELECT count(DISTINCT entry_id) FROM pdbx_entity_nonpoly WHERE comp_id <> 'HOH'`)).rows[0].count);
+        `SELECT count(DISTINCT n.entry_id) FROM pdbx_entity_nonpoly n LEFT JOIN chem_comp cc ON cc.id = n.comp_id
+          WHERE n.comp_id <> 'HOH' AND NOT ${IS_ION}`)).rows[0].count);
     assert.ok(direct > 0 && direct < total, "the seed has entries with and without ligands");
     assert.equal(with_, direct);
+});
+
+test("with and without ions add up to every entry, and an ion has no carbon", async () => {
+    let total = (await (await fetch(base + "/api/stats")).json()).total;
+    let count = async (v) => (await (await fetch(base + "/api/count?has_ion=" + encodeURIComponent(v))).json()).total;
+    let with_ = await count("With ions");
+    assert.equal(with_ + await count("Without ions"), total);
+    let direct = Number((await query(
+        `SELECT count(DISTINCT n.entry_id) FROM pdbx_entity_nonpoly n JOIN chem_comp cc ON cc.id = n.comp_id
+          WHERE n.comp_id <> 'HOH' AND cc.formula !~ '(^| )C[0-9 ]|(^| )C$'`)).rows[0].count);
+    assert.ok(direct > 0 && direct < total, "the seed has entries with and without ions");
+    assert.equal(with_, direct);
+    // Real formulas: MG, SO4, CL and Fe4 S4 are ions; Cl, Ca and Co are not carbon; no formula stays a ligand.
+    let ion = async (formula) => (await query(`SELECT ${IS_ION} AS ion FROM (SELECT $1::text AS formula) cc`,
+                                              [formula])).rows[0].ion;
+    for (const f of ["Mg", "O4 S", "Cl", "Ca", "Co H18 N6", "Fe4 S4"]) assert.equal(await ion(f), true, f);
+    for (const f of ["C3 H8 O3", "C10 H16 N5 O13 P3", "C", null]) assert.equal(await ion(f), false, String(f));
 });
 
 test("with and without water add up to every entry, and with is every entry that models HOH", async () => {

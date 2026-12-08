@@ -4,7 +4,7 @@ import { dot_bracket_record } from "./detail.js";
 import { clean_title, pdb_author } from "./cite.js";
 import { sequence_key, compare_chains, best_rank } from "./sameseq.js";
 import { sequence_matches } from "./seq_match.js";
-import { id_list } from "./filters.js";
+import { id_list, IS_ION } from "./filters.js";
 import { taxa_named, taxa_exactly_named, taxon, is_common_name, lineage_of, name_key } from "./taxonomy.js";
 import { FILTERS, COLUMNS, TEXT_FILTERS, PILL_FILTERS, SOURCES_SQL, sort_by,
          page_size_from, match_mode, RESOLUTION_SQL, BROWSE, browse_row,
@@ -438,7 +438,12 @@ export async function count_entries(query_params) {
 
 const BROWSE_TTL_MS = 10 * 60 * 1000;
 export const BROWSE_TOP = 10;
-const TOP_SOURCES = { ligand: ligand_suggestions, nonstandard_residue: nonstandard_suggestions };
+// Each top list and the filter its chips set: ions and ligands both search by ligand code.
+const TOP_SOURCES = {
+    ion: { key: "ligand", list: () => ligand_suggestions(query, "ion") },
+    ligand: { key: "ligand", list: () => ligand_suggestions(query, "ligand") },
+    nonstandard_residue: { key: "nonstandard_residue", list: () => nonstandard_suggestions() }
+};
 let browse_cache = null;
 
 const counted = (rows) => Promise.all(rows.map(async (row) => ({ ...row, count: await count_entries(row.params) })));
@@ -467,9 +472,10 @@ async function options_of(row) {
     }
     if (row.top) {
         // A row with more (16.3) sends them all; the page shows BROWSE_TOP at a time.
-        let codes = await TOP_SOURCES[row.top]();
+        let source = TOP_SOURCES[row.top];
+        let codes = await source.list();
         if (!row.more) codes = codes.slice(0, BROWSE_TOP);
-        return codes.map((c) => browse_row(c.code, row.top, [c.code], c.name));
+        return codes.map((c) => browse_row(c.code, source.key, [c.code], c.name));
     }
     return row.choices ?? [];
 }
@@ -1192,12 +1198,14 @@ export function query_problem(query) {
 
     return null;
 }
-export async function ligand_suggestions(q = query) {
+// kind "ion" or "ligand" keeps only that side of the carbon split; none keeps both.
+export async function ligand_suggestions(q = query, kind = null) {
+    let only = kind === "ion" ? `AND ${IS_ION}` : kind === "ligand" ? `AND NOT ${IS_ION}` : "";
     let result = await q(
         `SELECT n.comp_id AS code, cc.name, count(DISTINCT n.entry_id)::int AS entries
            FROM pdbx_entity_nonpoly n
            LEFT JOIN chem_comp cc ON cc.id = n.comp_id
-          WHERE n.comp_id <> 'HOH'
+          WHERE n.comp_id <> 'HOH' ${only}
           GROUP BY n.comp_id, cc.name
           ORDER BY entries DESC, n.comp_id`);
     return result.rows;

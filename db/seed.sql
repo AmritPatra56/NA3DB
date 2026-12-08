@@ -27,10 +27,11 @@ INSERT INTO chem_comp (id, name, mon_nstd_flag) VALUES ('UR3', NULL, 'n') ON CON
 INSERT INTO chem_comp (id, name, mon_nstd_flag) VALUES ('2MA', NULL, 'n') ON CONFLICT (id) DO NOTHING;
 INSERT INTO chem_comp (id, name, mon_nstd_flag) VALUES ('6MZ', NULL, 'n') ON CONFLICT (id) DO NOTHING;
 INSERT INTO chem_comp (id, name, mon_nstd_flag) VALUES ('OMU', NULL, 'n') ON CONFLICT (id) DO NOTHING;
-INSERT INTO chem_comp (id, name) VALUES ('MG', 'MAGNESIUM ION') ON CONFLICT (id) DO NOTHING;
-INSERT INTO chem_comp (id, name) VALUES ('ZN', 'ZINC ION') ON CONFLICT (id) DO NOTHING;
-INSERT INTO chem_comp (id, name) VALUES ('K', 'POTASSIUM ION') ON CONFLICT (id) DO NOTHING;
-INSERT INTO chem_comp (id, name) VALUES ('HOH', 'WATER') ON CONFLICT (id) DO NOTHING;
+INSERT INTO chem_comp (id, name, formula) VALUES ('MG', 'MAGNESIUM ION', 'Mg') ON CONFLICT (id) DO NOTHING;
+INSERT INTO chem_comp (id, name, formula) VALUES ('ZN', 'ZINC ION', 'Zn') ON CONFLICT (id) DO NOTHING;
+INSERT INTO chem_comp (id, name, formula) VALUES ('K', 'POTASSIUM ION', 'K') ON CONFLICT (id) DO NOTHING;
+INSERT INTO chem_comp (id, name, formula) VALUES ('GOL', 'GLYCEROL', 'C3 H8 O3') ON CONFLICT (id) DO NOTHING;
+INSERT INTO chem_comp (id, name, formula) VALUES ('HOH', 'WATER', 'H2 O') ON CONFLICT (id) DO NOTHING;
 INSERT INTO entry (id) VALUES ('4TNA');
 INSERT INTO struct (entry_id, title) VALUES ('4TNA', 'FURTHER REFINEMENT OF THE STRUCTURE OF YEAST T-RNA-PHE');
 INSERT INTO exptl (entry_id, method) VALUES ('4TNA', 'X-RAY DIFFRACTION');
@@ -98,6 +99,8 @@ INSERT INTO pdbx_entity_src_syn (entity_id, entry_id, organism_scientific, ncbi_
 INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ('1', '1ZNA', 1, 'A');
 INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('2', '1ZNA', 'water', 'water', 84);
 INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('2', '1ZNA', 'water', 'HOH');
+INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('3', '1ZNA', 'non-polymer', 'GLYCEROL', 1);
+INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('3', '1ZNA', 'GLYCEROL', 'GOL');
 INSERT INTO entry (id) VALUES ('1BNA');
 INSERT INTO struct (entry_id, title) VALUES ('1BNA', 'STRUCTURE OF A B-DNA DODECAMER. CONFORMATION AND DYNAMICS');
 INSERT INTO exptl (entry_id, method) VALUES ('1BNA', 'X-RAY DIFFRACTION');
@@ -168,6 +171,8 @@ INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ('1', '1AN
 INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ('1', '1ANA', 2, 'C38');
 INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('2', '1ANA', 'non-polymer', 'ZINC ION', 1);
 INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('2', '1ANA', 'ZINC ION', 'ZN');
+INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('3', '1ANA', 'non-polymer', 'GLYCEROL', 1);
+INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('3', '1ANA', 'GLYCEROL', 'GOL');
 INSERT INTO entry (id) VALUES ('5BNA');
 INSERT INTO struct (entry_id, title) VALUES ('5BNA', 'THE PRIMARY MODE OF BINDING OF CISPLATIN TO A B-DNA DODECAMER: C-G-C-G-A-A-T-T-C-G-C-G');
 INSERT INTO exptl (entry_id, method) VALUES ('5BNA', 'X-RAY DIFFRACTION');
@@ -249,6 +254,8 @@ INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecul
 INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('2', '1TRA', 'MAGNESIUM ION', 'MG');
 INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('3', '1TRA', 'water', 'water', 154);
 INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('3', '1TRA', 'water', 'HOH');
+INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('4', '1TRA', 'non-polymer', 'GLYCEROL', 1);
+INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('4', '1TRA', 'GLYCEROL', 'GOL');
 INSERT INTO entry (id) VALUES ('1TN2');
 INSERT INTO struct (entry_id, title) VALUES ('1TN2', 'CRYSTALLOGRAPHIC AND BIOCHEMICAL INVESTIGATION OF THE LEAD(II)-CATALYZED HYDROLYSIS OF YEAST PHENYLALANINE T-RNA');
 INSERT INTO exptl (entry_id, method) VALUES ('1TN2', 'X-RAY DIFFRACTION');
@@ -340,6 +347,8 @@ INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ('1', '1DN
 INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ('1', '1DN5', 2, 'CBR');
 INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('2', '1DN5', 'water', 'water', 39);
 INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('2', '1DN5', 'water', 'HOH');
+INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('3', '1DN5', 'non-polymer', 'GLYCEROL', 1);
+INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('3', '1DN5', 'GLYCEROL', 'GOL');
 INSERT INTO entry (id) VALUES ('2TRA');
 INSERT INTO struct (entry_id, title) VALUES ('2TRA', 'RESTRAINED REFINEMENT OF TWO CRYSTALLINE FORMS OF YEAST ASPARTIC ACID AND PHENYLALANINE TRANSFER RNA CRYSTALS');
 INSERT INTO exptl (entry_id, method) VALUES ('2TRA', 'X-RAY DIFFRACTION');
@@ -432,6 +441,8 @@ INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecul
 INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('2', '9DNA', 'POTASSIUM ION', 'K');
 INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('3', '9DNA', 'water', 'water', 224);
 INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('3', '9DNA', 'water', 'HOH');
+INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('4', '9DNA', 'non-polymer', 'GLYCEROL', 1);
+INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('4', '9DNA', 'GLYCEROL', 'GOL');
 INSERT INTO entry (id) VALUES ('1DN8');
 INSERT INTO struct (entry_id, title) VALUES ('1DN8', 'STRUCTURE OF A Z-DNA WITH TWO DIFFERENT BACKBONE CHAIN CONFORMATIONS. STABILIZATION OF THE DECADEOXYOLIGONUCLEOTIDE D(CGTACGTACG) BY (CO(NH3)6)3+ BINDING TO THE GUANINE');
 INSERT INTO exptl (entry_id, method) VALUES ('1DN8', 'X-RAY DIFFRACTION');
@@ -497,6 +508,8 @@ INSERT INTO pdbx_entity_src_syn (entity_id, entry_id, organism_scientific, ncbi_
 INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ('1', '1DNH', 1, 'A');
 INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('2', '1DNH', 'non-polymer', 'MAGNESIUM ION', 4);
 INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('2', '1DNH', 'MAGNESIUM ION', 'MG');
+INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('3', '1DNH', 'non-polymer', 'GLYCEROL', 1);
+INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('3', '1DNH', 'GLYCEROL', 'GOL');
 INSERT INTO entry (id) VALUES ('2DCG');
 INSERT INTO struct (entry_id, title) VALUES ('2DCG', 'MOLECULAR STRUCTURE OF A LEFT-HANDED DOUBLE HELICAL DNA FRAGMENT AT ATOMIC RESOLUTION');
 INSERT INTO exptl (entry_id, method) VALUES ('2DCG', 'X-RAY DIFFRACTION');
@@ -565,6 +578,8 @@ INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ('1', '4DN
 INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ('1', '4DNB', 2, '6MA');
 INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('2', '4DNB', 'water', 'water', 294);
 INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('2', '4DNB', 'water', 'HOH');
+INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('3', '4DNB', 'non-polymer', 'GLYCEROL', 1);
+INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('3', '4DNB', 'GLYCEROL', 'GOL');
 INSERT INTO entry (id) VALUES ('1VJ4');
 INSERT INTO struct (entry_id, title) VALUES ('1VJ4', 'SEQUENCE-DEPENDENT CONFORMATION OF AN A-DNA DOUBLE HELIX: THE CRYSTAL STRUCTURE OF THE OCTAMER D(G-G-T-A-T-A-C-C)');
 INSERT INTO exptl (entry_id, method) VALUES ('1VJ4', 'X-RAY DIFFRACTION');
@@ -636,6 +651,8 @@ INSERT INTO pdbx_entity_src_syn (entity_id, entry_id, organism_scientific, ncbi_
 INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ('1', '5ANA', 1, 'A');
 INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('2', '5ANA', 'water', 'water', 179);
 INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('2', '5ANA', 'water', 'HOH');
+INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('3', '5ANA', 'non-polymer', 'GLYCEROL', 1);
+INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('3', '5ANA', 'GLYCEROL', 'GOL');
 INSERT INTO entry (id) VALUES ('1D10');
 INSERT INTO struct (entry_id, title) VALUES ('1D10', 'STRUCTURAL COMPARISON OF ANTICANCER DRUG-DNA COMPLEXES. ADRIAMYCIN AND DAUNOMYCIN');
 INSERT INTO exptl (entry_id, method) VALUES ('1D10', 'X-RAY DIFFRACTION');
@@ -706,6 +723,8 @@ INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecul
 INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('3', '1D14', 'ZINC ION', 'ZN');
 INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('4', '1D14', 'water', 'water', 64);
 INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('4', '1D14', 'water', 'HOH');
+INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('5', '1D14', 'non-polymer', 'GLYCEROL', 1);
+INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('5', '1D14', 'GLYCEROL', 'GOL');
 INSERT INTO entry (id) VALUES ('1DNF');
 INSERT INTO struct (entry_id, title) VALUES ('1DNF', 'EFFECTS OF 5-FLUOROURACIL/GUANINE WOBBLE BASE PAIRS IN Z-DNA. MOLECULAR AND CRYSTAL STRUCTURE OF D(CGCGFG)');
 INSERT INTO exptl (entry_id, method) VALUES ('1DNF', 'X-RAY DIFFRACTION');
@@ -773,6 +792,8 @@ INSERT INTO entity_poly (entity_id, entry_id, type) VALUES ('1', '2D25', 'polyri
 INSERT INTO pdbx_entity_src_syn (entity_id, entry_id, organism_scientific, ncbi_taxonomy_id) VALUES ('1', '2D25', 'synthetic construct', 32630);
 INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ('1', '2D25', 1, 'A');
 INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ('1', '2D25', 2, '5CM');
+INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('2', '2D25', 'non-polymer', 'GLYCEROL', 1);
+INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('2', '2D25', 'GLYCEROL', 'GOL');
 INSERT INTO entry (id) VALUES ('1D15');
 INSERT INTO struct (entry_id, title) VALUES ('1D15', 'TERNARY INTERACTIONS OF SPERMINE WITH DNA: 4''-EPIADRIAMYCIN AND OTHER DNA: ANTHRACYCLINE COMPLEXES');
 INSERT INTO exptl (entry_id, method) VALUES ('1D15', 'X-RAY DIFFRACTION');
@@ -836,6 +857,8 @@ INSERT INTO entity (id, entry_id, type, pdbx_description) VALUES ('1', '1D20', '
 INSERT INTO entity_poly (entity_id, entry_id, type) VALUES ('1', '1D20', 'polyribonucleotide');
 INSERT INTO pdbx_entity_src_syn (entity_id, entry_id, organism_scientific, ncbi_taxonomy_id) VALUES ('1', '1D20', 'synthetic construct', 32630);
 INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ('1', '1D20', 1, 'A');
+INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('2', '1D20', 'non-polymer', 'GLYCEROL', 1);
+INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('2', '1D20', 'GLYCEROL', 'GOL');
 INSERT INTO entry (id) VALUES ('1D21');
 INSERT INTO struct (entry_id, title) VALUES ('1D21', 'BINDING OF THE ANTITUMOR DRUG NOGALAMYCIN AND ITS DERIVATIVES TO DNA: STRUCTURAL COMPARISON');
 INSERT INTO exptl (entry_id, method) VALUES ('1D21', 'X-RAY DIFFRACTION');
@@ -911,6 +934,8 @@ INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecul
 INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('2', '2DBE', 'MAGNESIUM ION', 'MG');
 INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('3', '2DBE', 'water', 'water', 19);
 INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('3', '2DBE', 'water', 'HOH');
+INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('4', '2DBE', 'non-polymer', 'GLYCEROL', 1);
+INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('4', '2DBE', 'GLYCEROL', 'GOL');
 INSERT INTO entry (id) VALUES ('2D47');
 INSERT INTO struct (entry_id, title) VALUES ('2D47', 'MOLECULAR STRUCTURE OF A COMPLETE TURN OF A-DNA');
 INSERT INTO exptl (entry_id, method) VALUES ('2D47', 'X-RAY DIFFRACTION');
@@ -976,6 +1001,8 @@ INSERT INTO entity (id, entry_id, type, pdbx_description) VALUES ('2', '11HG', '
 INSERT INTO entity_poly (entity_id, entry_id, type) VALUES ('2', '11HG', 'polyribonucleotide');
 INSERT INTO entity_src_gen (entity_id, entry_id, pdbx_gene_src_scientific_name, pdbx_gene_src_ncbi_taxonomy_id, pdbx_host_org_scientific_name, pdbx_host_org_ncbi_taxonomy_id) VALUES ('1', '11HG', 'Oryctolagus cuniculus', 9986, 'Escherichia coli', 562);
 INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ('2', '11HG', 1, 'A');
+INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('3', '11HG', 'non-polymer', 'GLYCEROL', 1);
+INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('3', '11HG', 'GLYCEROL', 'GOL');
 INSERT INTO entry (id) VALUES ('11HV');
 INSERT INTO struct (entry_id, title) VALUES ('11HV', 'Rabbit 60S ribosomal subunit with eEF2 domain IV open');
 INSERT INTO exptl (entry_id, method) VALUES ('11HV', 'ELECTRON MICROSCOPY');
@@ -1049,6 +1076,8 @@ INSERT INTO entity (id, entry_id, type, pdbx_description) VALUES ('2', '11WZ', '
 INSERT INTO entity_poly (entity_id, entry_id, type) VALUES ('2', '11WZ', 'polyribonucleotide');
 INSERT INTO entity_src_gen (entity_id, entry_id, pdbx_gene_src_scientific_name, pdbx_gene_src_ncbi_taxonomy_id, pdbx_host_org_scientific_name, pdbx_host_org_ncbi_taxonomy_id) VALUES ('1', '11WZ', 'Monkeypox virus', NULL, 'Escherichia coli', 562);
 INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ('2', '11WZ', 1, 'A');
+INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('3', '11WZ', 'non-polymer', 'GLYCEROL', 1);
+INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('3', '11WZ', 'GLYCEROL', 'GOL');
 INSERT INTO entry (id) VALUES ('23VU');
 INSERT INTO struct (entry_id, title) VALUES ('23VU', 'Cryo-EM structure of the UnCas12m4a-crRNA-tgDNA ternary complex in the TS-cleaving state');
 INSERT INTO exptl (entry_id, method) VALUES ('23VU', 'ELECTRON MICROSCOPY');
@@ -1125,6 +1154,8 @@ INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecul
 INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('3', '30LN', 'MAGNESIUM ION', 'MG');
 INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('4', '30LN', 'water', 'water', 274);
 INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('4', '30LN', 'water', 'HOH');
+INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('5', '30LN', 'non-polymer', 'GLYCEROL', 1);
+INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('5', '30LN', 'GLYCEROL', 'GOL');
 INSERT INTO entry (id) VALUES ('36BT');
 INSERT INTO struct (entry_id, title) VALUES ('36BT', 'HIV-1 reverse transcriptase in complex with DNAddG Aptamer and unincorporated ISL-triphosphate');
 INSERT INTO exptl (entry_id, method) VALUES ('36BT', 'ELECTRON MICROSCOPY');
@@ -1203,6 +1234,8 @@ INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecul
 INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('3', '36DN', 'ZINC ION', 'ZN');
 INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('4', '36DN', 'non-polymer', 'POTASSIUM ION', 2);
 INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('4', '36DN', 'POTASSIUM ION', 'K');
+INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('5', '36DN', 'non-polymer', 'GLYCEROL', 1);
+INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('5', '36DN', 'GLYCEROL', 'GOL');
 INSERT INTO entry (id) VALUES ('9E16');
 INSERT INTO struct (entry_id, title) VALUES ('9E16', 'Cryo-EM structure of the ribosome-tunnel occluding hibernation factor bound to the Mycobacterium tuberculosis C- 70S ribosome carrying an E-tRNA');
 INSERT INTO exptl (entry_id, method) VALUES ('9E16', 'ELECTRON MICROSCOPY');
@@ -1272,6 +1305,8 @@ INSERT INTO entity (id, entry_id, type, pdbx_description) VALUES ('2', '9IF7', '
 INSERT INTO entity_poly (entity_id, entry_id, type) VALUES ('2', '9IF7', 'polyribonucleotide');
 INSERT INTO entity_src_gen (entity_id, entry_id, pdbx_gene_src_scientific_name, pdbx_gene_src_ncbi_taxonomy_id, pdbx_host_org_scientific_name, pdbx_host_org_ncbi_taxonomy_id) VALUES ('1', '9IF7', 'Leishmania tarentolae', NULL, 'Escherichia coli', 562);
 INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ('2', '9IF7', 1, 'A');
+INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('3', '9IF7', 'non-polymer', 'GLYCEROL', 1);
+INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('3', '9IF7', 'GLYCEROL', 'GOL');
 INSERT INTO entry (id) VALUES ('9IF8');
 INSERT INTO struct (entry_id, title) VALUES ('9IF8', 'Cryo-EM structure of the kinetoplastid post-catalytic trans-spliceosome (P complex)');
 INSERT INTO exptl (entry_id, method) VALUES ('9IF8', 'ELECTRON MICROSCOPY');
@@ -1343,6 +1378,8 @@ INSERT INTO entity_src_gen (entity_id, entry_id, pdbx_gene_src_scientific_name, 
 INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ('2', '9T7T', 1, 'A');
 INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('3', '9T7T', 'non-polymer', 'MAGNESIUM ION', 4);
 INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('3', '9T7T', 'MAGNESIUM ION', 'MG');
+INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('4', '9T7T', 'non-polymer', 'GLYCEROL', 1);
+INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('4', '9T7T', 'GLYCEROL', 'GOL');
 INSERT INTO entry (id) VALUES ('9TWR');
 INSERT INTO struct (entry_id, title) VALUES ('9TWR', 'Complex of E. coli leucyl-tRNA synthetase AN3365-resistant mutant R344H bound to tRNA(leu) and AN3365');
 INSERT INTO exptl (entry_id, method) VALUES ('9TWR', 'X-RAY DIFFRACTION');
@@ -1420,6 +1457,8 @@ INSERT INTO entity (id, entry_id, type, pdbx_description) VALUES ('2', '9TWV', '
 INSERT INTO entity_poly (entity_id, entry_id, type) VALUES ('2', '9TWV', 'polyribonucleotide');
 INSERT INTO entity_src_gen (entity_id, entry_id, pdbx_gene_src_scientific_name, pdbx_gene_src_ncbi_taxonomy_id, pdbx_host_org_scientific_name, pdbx_host_org_ncbi_taxonomy_id) VALUES ('1', '9TWV', 'Escherichia coli', 562, 'Escherichia coli', 562);
 INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ('2', '9TWV', 1, 'A');
+INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('3', '9TWV', 'non-polymer', 'GLYCEROL', 1);
+INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('3', '9TWV', 'GLYCEROL', 'GOL');
 INSERT INTO entry (id) VALUES ('9Y7B');
 INSERT INTO struct (entry_id, title) VALUES ('9Y7B', 'Composite map of IF-3a transposase complex with paired transposon ends');
 INSERT INTO exptl (entry_id, method) VALUES ('9Y7B', 'ELECTRON MICROSCOPY');
@@ -1489,6 +1528,8 @@ INSERT INTO entity (id, entry_id, type, pdbx_description) VALUES ('2', '11HC', '
 INSERT INTO entity_poly (entity_id, entry_id, type) VALUES ('2', '11HC', 'polyribonucleotide');
 INSERT INTO entity_src_gen (entity_id, entry_id, pdbx_gene_src_scientific_name, pdbx_gene_src_ncbi_taxonomy_id, pdbx_host_org_scientific_name, pdbx_host_org_ncbi_taxonomy_id) VALUES ('1', '11HC', 'Pyrococcus abyssi', NULL, 'Escherichia coli', 562);
 INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ('2', '11HC', 1, 'A');
+INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('3', '11HC', 'non-polymer', 'GLYCEROL', 1);
+INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('3', '11HC', 'GLYCEROL', 'GOL');
 INSERT INTO entry (id) VALUES ('11HD');
 INSERT INTO struct (entry_id, title) VALUES ('11HD', 'Effector complex from type IV-C CRISPR-Cas system');
 INSERT INTO exptl (entry_id, method) VALUES ('11HD', 'ELECTRON MICROSCOPY');
@@ -1564,6 +1605,8 @@ INSERT INTO entity_src_gen (entity_id, entry_id, pdbx_gene_src_scientific_name, 
 INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ('2', '25QK', 1, 'A');
 INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('3', '25QK', 'non-polymer', 'MAGNESIUM ION', 3);
 INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('3', '25QK', 'MAGNESIUM ION', 'MG');
+INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('4', '25QK', 'non-polymer', 'GLYCEROL', 1);
+INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('4', '25QK', 'GLYCEROL', 'GOL');
 INSERT INTO entry (id) VALUES ('25QL');
 INSERT INTO struct (entry_id, title) VALUES ('25QL', 'Cryo-EM structure of TasH-tigRNA-MM5 dsDNA complex');
 INSERT INTO exptl (entry_id, method) VALUES ('25QL', 'ELECTRON MICROSCOPY');
@@ -1647,6 +1690,8 @@ INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ('2', '9Q3
 INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ('2', '9Q3R', 6, 'MA6');
 INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ('2', '9Q3R', 7, 'PSU');
 INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ('2', '9Q3R', 8, 'UR3');
+INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('3', '9Q3R', 'non-polymer', 'GLYCEROL', 1);
+INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('3', '9Q3R', 'GLYCEROL', 'GOL');
 INSERT INTO entry (id) VALUES ('9Q40');
 INSERT INTO struct (entry_id, title) VALUES ('9Q40', 'Pseudomonas aeruginosa 50S ribosome bound to RsfS (L1 stalk in ''mid'' conformation)');
 INSERT INTO exptl (entry_id, method) VALUES ('9Q40', 'ELECTRON MICROSCOPY');
@@ -1760,6 +1805,8 @@ INSERT INTO entity_src_gen (entity_id, entry_id, pdbx_gene_src_scientific_name, 
 INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ('2', '9TGD', 1, 'A');
 INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('3', '9TGD', 'non-polymer', 'ZINC ION', 1);
 INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('3', '9TGD', 'ZINC ION', 'ZN');
+INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('4', '9TGD', 'non-polymer', 'GLYCEROL', 1);
+INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('4', '9TGD', 'GLYCEROL', 'GOL');
 INSERT INTO entry (id) VALUES ('9TH8');
 INSERT INTO struct (entry_id, title) VALUES ('9TH8', 'Cryo-EM structure of MCM2-7 DH bound to Sld3-Sld7, Cdc45 and DNA');
 INSERT INTO exptl (entry_id, method) VALUES ('9TH8', 'ELECTRON MICROSCOPY');
@@ -1829,6 +1876,8 @@ INSERT INTO entity_src_gen (entity_id, entry_id, pdbx_gene_src_scientific_name, 
 INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES ('2', '9TUA', 1, 'A');
 INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('3', '9TUA', 'non-polymer', 'MAGNESIUM ION', 2);
 INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('3', '9TUA', 'MAGNESIUM ION', 'MG');
+INSERT INTO entity (id, entry_id, type, pdbx_description, pdbx_number_of_molecules) VALUES ('4', '9TUA', 'non-polymer', 'GLYCEROL', 1);
+INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, name, comp_id) VALUES ('4', '9TUA', 'GLYCEROL', 'GOL');
 INSERT INTO entry (id) VALUES ('9TUB');
 INSERT INTO struct (entry_id, title) VALUES ('9TUB', 'CryoEM structure of DruE:ATPgammaS:DNA from Druantia type III - dimer 4');
 INSERT INTO exptl (entry_id, method) VALUES ('9TUB', 'ELECTRON MICROSCOPY');
