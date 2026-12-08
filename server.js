@@ -546,8 +546,9 @@ app.post("/api/client_error", express.json({ limit: "2kb" }), (req, res) => {
     res.set("Cache-Control", "no-store").status(204).end();
 });
 
+// No-store: a browser must not keep this answer, or an address added later stays missing for five minutes.
 app.use("/api", (req, res) => {
-    res.status(404).json({ error: `No such endpoint: ${req.method} ${req.originalUrl}` });
+    res.status(404).set("Cache-Control", "no-store").json({ error: `No such endpoint: ${req.method} ${req.originalUrl}` });
 });
 
 app.use((req, res) => send_app(res, 404));

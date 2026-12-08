@@ -1095,3 +1095,9 @@ test("/api/ids names the pasted IDs NA3DB does not hold", async () => {
     assert.strictEqual(res.status, 200);
     assert.deepStrictEqual(await res.json(), { not_found: ["9ZZZ"] });
 });
+
+test("an unknown API address is not kept by the browser", async () => {
+    const res = await fetch(`${base}/api/no_such_thing`);
+    assert.strictEqual(res.status, 404);
+    assert.strictEqual(res.headers.get("cache-control"), "no-store");
+});
