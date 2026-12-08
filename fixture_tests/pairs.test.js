@@ -67,7 +67,8 @@ test("the dot-bracket export has NApair's pairs", async () => {
 test("NAPASCO comes with NApair's pairs only: totals as NApair counts them, every model of an ensemble", async () => {
     let one = await get("/api/entries/ZZP1/pairs");
     assert.deepEqual(one.napasco, { score: 46.76, pairs: 4, preferred: 2, of_concern: 2, not_applicable: 1,
-                                    unpaired: 1, models: [] }, "4 pairs, 5 annotations");
+                                    unpaired: 1, unpaired_at: [{ at: "A 9", chain: "R", res: "A108A" }], models: [] },
+                     "4 pairs, 5 annotations; the unpaired one is the insertion code, keyed so the views can light it (13.1)");
     let two = (await get("/api/entries/ZZP2/pairs")).napasco;
     assert.deepEqual(two.models.map((m) => [m.model, m.score, m.pairs, m.preferred, m.of_concern]),
                      [[1, 80.75, 2, 2, 0], [2, 25.1, 1, 0, 1]]);
@@ -95,5 +96,6 @@ test("the arcs and the sequence map carry NApair's bands, from the same scores a
     assert.deepEqual(page.each.map((e) => e.band).sort(), ["band1", "band1", "band4", "unscored"]);
     let map = await get("/api/entries/ZZP1/sequence_map");
     assert.deepEqual(map.rows.flatMap((r) => r.pairs.map((p, k) => `${p} ${r.bands[k]}`)).sort(),
-                     ["0,7 band4", "1,6 band1", "2,5 unscored", "3,14 band1"], "A104 pairs with the copy R′");
+                     ["0,7 band4", "1,6 band1", "2,5 unscored", "3,14 band1", "4,13 band1"],
+                     "A104 pairs with the copy R′, and the 2-fold copy's A104 with PSU105 (16.5)");
 });
