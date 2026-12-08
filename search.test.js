@@ -8,7 +8,7 @@ import { taxa_exactly_named } from "./taxonomy.js";
 import { SORTS, DEFAULT_SORT, sort_by,
          columns_answering, columns_for,
          PAGE_SIZE_SUGGESTIONS, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE,
-         page_size_from, MATCH_MODES, DEFAULT_MATCH, match_mode, RESOLUTION_SQL } from "./filters.js";
+         page_size_from, MATCH_MODES, DEFAULT_MATCH, match_mode, RESOLUTION_SQL, sequence_pattern, plain_sequence } from "./filters.js";
 import { query, transaction, close as close_db } from "./db.js";
 
 after(() => close_db());
@@ -1257,4 +1257,79 @@ test("every suggested ligand finds as many entries as it says", async () => {
         let total = (await search_entries({ ligand: r.code })).total;
         assert.equal(total, r.entries, `${r.code}: suggestion says ${r.entries}, filter finds ${total}`);
     }
+});
+
+test("a sequence piece becomes a pattern that takes U for T and IUPAC codes", () => {
+    assert.equal(sequence_pattern("ggatcc"), sequence_pattern("GGAUCC"));
+    assert.equal(sequence_pattern("GGA UCC"), sequence_pattern("GGAUCC"));
+    assert.equal(sequence_pattern("GNRA"), "G\\s*[A-Z]\\s*[AG]\\s*A");
+    assert.equal(sequence_pattern("GAA"), null, "fewer than 4 letters matches nearly everything");
+    assert.equal(sequence_pattern("GGXCC"), null, "X is not a nucleotide code");
+    assert.equal(sequence_pattern("GG.*CC"), null, "regex text never reaches the SQL");
+});
+
+test("NA sequence finds a piece across a line break, reading T as U", async () => {
+    const ROLLBACK = new Error("rollback");
+    let found;
+    await transaction(async (q) => {
+        // The seed has no sequences, so one RNA chain gets one here, wrapped as mmCIF wraps it.
+        let { entry_id } = (await q(`SELECT entry_id FROM entity_poly WHERE type = 'polyribonucleotide' ORDER BY 1 LIMIT 1`)).rows[0];
+        await q(`UPDATE entity_poly SET pdbx_seq_one_letter_code_can = $2 WHERE entry_id = $1`, [entry_id, "GCGGAT\nTTAGCTCAG"]);
+        let ids = async (params) => {
+            let { where, values } = build_where(params);
+            return (await q(`SELECT e.id FROM entry e WHERE ${where}`, values)).rows.map((r) => r.id);
+        };
+        found = { entry_id, u: await ids({ na_sequence: "GAUUUAG" }), codes: await ids({ na_sequence: "RGCY" }),
+                  none: await ids({ na_sequence: "CCCCCC" }), bad: await ids({ na_sequence: "GAA" }) };
+        throw ROLLBACK;
+    }).catch((err) => { if (err !== ROLLBACK) throw err; });
+    assert.deepEqual(found.u, [found.entry_id]);
+    assert.deepEqual(found.codes, [found.entry_id], "RGCY is AGCT here");
+    assert.deepEqual(found.none, []);
+    assert.deepEqual(found.bad, [], "a piece too short finds nothing, not everything");
+});
+
+test("find_hits finds every start, overlapping ones too", async () => {
+    const { find_hits } = await import("./seq_match.js");
+    assert.deepEqual(find_hits("GAGAGA", sequence_pattern("GAGA")), [{ at: 0, length: 4 }, { at: 2, length: 4 }]);
+    assert.deepEqual(find_hits("CCCC", sequence_pattern("GAGA")), []);
+});
+
+test("a sequence search tells each result where it matched, in residue numbers", async () => {
+    const ROLLBACK = new Error("rollback");
+    let found;
+    await transaction(async (q) => {
+        // The seed has no sequences or chains, so one RNA entity gets both here: chain R, numbered from 10.
+        let { entry_id, entity_id } = (await q(`SELECT entry_id, entity_id FROM entity_poly
+                                                 WHERE type = 'polyribonucleotide' ORDER BY 1, 2 LIMIT 1`)).rows[0];
+        await q(`UPDATE entity_poly SET pdbx_seq_one_letter_code_can = 'GCGGAT\nTTAGCTCAG' WHERE entry_id = $1 AND entity_id = $2`, [entry_id, entity_id]);
+        await q(`INSERT INTO struct_asym (id, entry_id, entity_id) VALUES ('Q', $1, $2)`, [entry_id, entity_id]);
+        await q(`INSERT INTO pdbx_poly_seq_scheme (asym_id, entry_id, entity_id, seq_id, pdb_strand_id, auth_seq_num)
+                 SELECT 'Q', $1, $2, i, 'R', (i + 9)::text FROM generate_series(1, 15) i`, [entry_id, entity_id]);
+        const { sequence_matches } = await import("./seq_match.js");
+        found = { entry_id, m: (await sequence_matches([entry_id], "gauuuag", (t, v) => q(t, v)))[entry_id] };
+        throw ROLLBACK;
+    }).catch((err) => { if (err !== ROLLBACK) throw err; });
+    let h = found.m.hits[0];
+    assert.equal(h.hit, "GATTTAG");
+    assert.equal(h.at, 4);
+    assert.equal(h.length, 7);
+    assert.equal(h.before, "GCG");
+    assert.equal(h.after, "CTC…");
+    assert.deepEqual([h.chains, h.asym, h.from, h.to], [["R"], "Q", "13", "19"]);
+});
+
+test("box text of only A, C, G, U and T is a sequence too; IUPAC words stay words", () => {
+    assert.ok(plain_sequence("gaatc"));
+    assert.ok(plain_sequence("GGA UCC"));
+    assert.ok(!plain_sequence("GAA"), "too short");
+    assert.ok(!plain_sequence("BAND"), "IUPAC letters but a word");
+    assert.ok(!plain_sequence("4TNA"));
+});
+
+test("the box searches a plain sequence as a sequence, and as text", () => {
+    let built = build_where({ q: "gaatc" });
+    assert.match(built.where, /pdbx_seq_one_letter_code_can ~/);
+    assert.ok(built.values.includes(sequence_pattern("gaatc")));
+    assert.doesNotMatch(build_where({ q: "tna" }).where, /pdbx_seq_one_letter_code_can/);
 });

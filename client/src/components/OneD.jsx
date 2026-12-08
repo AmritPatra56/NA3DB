@@ -59,6 +59,30 @@ function OneD({ pdbId, colourBy, glow, pin, kept: pageKept, link, tableRows, onF
     keepRuler(follow(pre.current, map, kept, false));
   }, [kept, map]);
 
+  // A sequence hit opened from a search result is scrolled into the middle, once (13.9).
+  const found = useRef(null);
+  useEffect(() => {
+    if (!glow?.find || !map || !pre.current || found.current === glow.find) return undefined;
+    const cols = columnKeys(map).flatMap((k, i) => (k && glow.ends.has(k) ? [i] : []));
+    if (cols.length === 0) return undefined;
+    // After layout: a panel just opened (linked view) has no width at first, so it tries again for up to 3 s.
+    let frame = 0, tries = 0;
+    const go = () => {
+      const el = pre.current;
+      if (!el) return;
+      const at = el.clientWidth > 0 ? measure(el, map) : null;
+      if (!at?.width) {
+        if (tries++ < 60) frame = setTimeout(go, 50);
+        return;
+      }
+      found.current = glow.find;
+      keepRuler(at);
+      el.scrollLeft = scrollFor(cols[0], cols.at(-1), at, el.clientWidth);
+    };
+    frame = setTimeout(go, 0);
+    return () => clearTimeout(frame);
+  }, [glow, map]);
+
   if (error) {
     const say = error.status === 404 ? "No nucleic-acid chain to show." : "The base pairs could not be loaded. Reload the page to try again.";
     return <div className="lbn" data-entry={pdbId}><p className="section_none">{say}</p></div>;

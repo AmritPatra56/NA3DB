@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "react-router";
 import StructureFacts from "./StructureFacts.jsx";
 import Molecules from "./Molecules.jsx";
 import Views from "./Views.jsx";
@@ -16,6 +17,7 @@ import Links from "./Links.jsx";
 import EntryFasta from "./EntryFasta.jsx";
 import Section from "./Section.jsx";
 import ViewsEdge from "./ViewsEdge.jsx";
+import HitLine from "./HitLine.jsx";
 import SectionNav from "./SectionNav.jsx";
 import { SHOWN_ELSEWHERE, CONFORMATION, NUCLEIC_KINDS, groupsBySection, rowCount } from "../structure.js";
 import { NARROW } from "../reading.js";
@@ -31,6 +33,7 @@ import { useKept } from "../hooks/useKept.js";
 import { groupMembers, groupLine, litOf } from "../pairGroup.js";
 import { rowsByPair } from "../lbn.js";
 import { isStepPick, stepTitle } from "../steps.js";
+import { seqPick } from "../seqHit.js";
 import { useViewsShare } from "../hooks/useViewsShare.js";
 import { pushMark, back, backTo } from "../address.js";
 import { shareStyle, SHARE } from "../viewsShare.js";
@@ -51,19 +54,30 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
   const full = choice.linked && expanded?.views === "full";
   // The 2D can show the pair too, so it stays open; from the 3D, the 1D shows it.
   // A count picked in Base pairs lights its pairs or bases up in the 1D and 2D (13.1).
-  const group = useLitGroup(full);
+  // A sequence search hit opened from a result card starts lit (13.9).
+  const location = useLocation();
+  const group = useLitGroup(full, seqPick(location.search));
   const bp = pairs.base_pairs;
   // An NtC or CANA picked in Conformation lights its steps instead; each view finds them in its own steps (13.6).
   const stepPick = isStepPick(group.pick) ? group.pick : null;
   // A difference picked in Same sequence lights its nucleotides (13.7).
-  const diffPick = group.pick?.by === "diff" ? group.pick : null;
-  const members = useMemo(() => (group.pick && bp && !isStepPick(group.pick) && group.pick.by !== "diff" ? groupMembers(group.pick, bp.rows, pairs.napasco?.unpaired_at ?? []) : null),
-                          [group.pick, bp, pairs.napasco]);
+  const diffPick = group.pick?.by === "diff" || group.pick?.by === "seq" ? group.pick : null;
+  const seqHit = group.pick?.by === "seq" ? group.pick : null;
+  const members = useMemo(() => (group.pick && bp && !isStepPick(group.pick) && !diffPick ? groupMembers(group.pick, bp.rows, pairs.napasco?.unpaired_at ?? []) : null),
+                          [group.pick, bp, pairs.napasco, diffPick]);
   const glow = useMemo(() => {
     if (stepPick) return { ends: new Set(), pairs: new Set(), steps: stepPick };
-    if (diffPick) return { ends: new Set(diffPick.ends), pairs: new Set(diffPick.pairs), chain: diffPick.chain };
+    if (diffPick) return { ends: new Set(diffPick.ends), pairs: new Set(diffPick.pairs), chain: diffPick.chain,
+                           find: diffPick.by === "seq" ? diffPick.key : null };
     return members ? litOf(members) : null;
   }, [members, stepPick, diffPick]);
+  // A sequence hit needs the 1D or 2D: from a remembered 3D, the 1D opens.
+  const seqShown = useRef(false);
+  useEffect(() => {
+    if (seqShown.current || group.pick?.by !== "seq") return;
+    seqShown.current = true;
+    if (!choice.linked && choice.open === "3d") choice.onShow("1d");
+  }, [group.pick, choice]);
   const stepLine = stepPick ? { title: stepTitle(stepPick, pairs.ntc), items: [] } : null;
   const ensemble = pairs.napasco?.models.length > 1;
   const line = members ? groupLine(group.pick, members, bp.bar, Boolean(bp.sentence), ensemble ? bp.model : null) : null;
@@ -121,9 +135,9 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
           )}
         </>
       ),
-      body: nucleicChains > 0 && <Views pdbId={entry.pdb_id} colourBy={colourBy("views")} viewer={entry.viewer} choice={choice} pin={link.pin} kept={kept}
+      body: nucleicChains > 0 && <>{seqHit && <HitLine pdbId={entry.pdb_id} pick={seqHit} onClear={group.onClear} />}<Views pdbId={entry.pdb_id} colourBy={colourBy("views")} viewer={entry.viewer} choice={choice} pin={link.pin} kept={kept}
                                          full={full} onFull={() => pushMark({ views: "full" })} onLeave={back}
-                                         tableRows={rowsByPair(pairs.base_pairs?.rows ?? [])} onFindRow={link.onFindRow} glow={glow} /> },
+                                         tableRows={rowsByPair(pairs.base_pairs?.rows ?? [])} onFindRow={link.onFindRow} glow={glow} /></> },
     { id: "overview", title: "Overview", group: "overview",
       body: <StructureFacts rows={shown.filter((row) => !CONFORMATION.has(row.key))} pdbId={entry.pdb_id} cited={Boolean(entry.citation)} /> },
     { id: "molecules", title: "Molecules", group: "composition", empty: rowCount(groups.molecules) === 0,

@@ -2,7 +2,7 @@ export const COUNT_SETTLE_MS = 250;
 export const SUGGEST_MS = 150;
 // The server turns longer search text away (search.js TEXT_LIMIT).
 export const TEXT_LIMIT = 500;
-export const BOX_PLACEHOLDER = "Search an id, molecule, author or organism";
+export const BOX_PLACEHOLDER = "Search an id, molecule, author, organism or sequence";
 export const POLYMER_TYPE_ALIASES = {
   "Nucleic acid": ["DNA", "RNA", "DNA/RNA"],
   "Protein/NA": ["Protein/DNA", "Protein/RNA", "Protein/DNA/RNA"],

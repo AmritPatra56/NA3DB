@@ -1,5 +1,6 @@
 export const GROUP_LABELS = { entries: "Entries", authors: "Authors", organisms: "Organisms",
-                              residues: "Modified residues", ligands: "Ligands", molecules: "Molecules" };
+                              residues: "Modified residues", ligands: "Ligands", molecules: "Molecules",
+                              sequence: "Nucleic-acid sequence" };
 
 export const LIST_ID = "q_box_options";
 export const optionId = (i) => `${LIST_ID}_${i}`;

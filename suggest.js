@@ -1,4 +1,5 @@
 import { query } from "./db.js";
+import { sequence_pattern } from "./filters.js";
 import { clean_text, singular, count_entries, organism_suggestions, ligand_suggestions, nonstandard_suggestions } from "./search.js";
 import { taxa_named, name_key, lineage_of } from "./taxonomy.js";
 
@@ -335,6 +336,13 @@ export async function box_suggestions(query_params, q = query) {
     let rows = { authors: held.authors, organisms, residues: held.residues, ligands: held.ligands, molecules: held.molecules };
 
     let groups = await counted_groups(query_params, rows, ranks);
+
+    // Letters that read as a nucleic-acid sequence (13.9) are offered as one, first, so a sequence is never
+    // answered with close spellings.
+    if (sequence_pattern(text)) {
+        let total = await count_entries({ ...query_params, q: "", na_sequence: text });
+        if (total > 0) groups.unshift({ kind: "sequence", items: [{ filter: "na_sequence", value: text, label: text.toUpperCase(), also: "U and T match each other", total }] });
+    }
 
     let near_miss = false;
     if (groups.length === 0 && /^[a-z0-9]+$/.test(lower) && lower.length >= MIN_LENGTH) {

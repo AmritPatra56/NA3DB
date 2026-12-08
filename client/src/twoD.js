@@ -241,3 +241,18 @@ export function twoDInfo(map, key, pin) {
   }
   return { shown, back: pin.row, missing: null };
 }
+
+// A view box around some nucleotides (a sequence hit, 13.9), with room for their neighbours,
+// in the drawing's own shape; null when none is drawn or the box would be the whole drawing anyway.
+export function boxAround(points, full, step) {
+  if (points.length === 0) return null;
+  const xs = points.map((p) => p.x), ys = points.map((p) => p.y);
+  const room = step * 6;
+  let w = Math.max(...xs) - Math.min(...xs) + 2 * room;
+  let h = Math.max(...ys) - Math.min(...ys) + 2 * room;
+  const shape = full.w / full.h;
+  if (w / h < shape) w = h * shape; else h = w / shape;
+  if (w >= full.w) return null;
+  const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+  return clampBox({ x: cx - w / 2, y: cy - h / 2, w, h }, full);
+}

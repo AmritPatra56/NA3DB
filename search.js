@@ -3,13 +3,16 @@ import { query } from "./db.js";
 import { dot_bracket_record } from "./detail.js";
 import { clean_title, pdb_author } from "./cite.js";
 import { sequence_key, compare_chains, best_rank } from "./sameseq.js";
+import { sequence_matches } from "./seq_match.js";
 import { taxa_named, taxa_exactly_named, taxon, is_common_name, lineage_of, name_key } from "./taxonomy.js";
 import { FILTERS, COLUMNS, TEXT_FILTERS, PILL_FILTERS, SOURCES_SQL, sort_by,
          page_size_from, match_mode, RESOLUTION_SQL, BROWSE, browse_row,
          REPORT_TABLES, report_fields, MOLECULE_COLUMNS, LIGAND_COLUMNS,
-         modified_sql } from "./filters.js";
+         modified_sql, plain_sequence, sequence_pattern } from "./filters.js";
 
 // PostgreSQL refuses NUL in text.
+const SEQUENCE_FILTER = FILTERS.find((f) => f.key === "na_sequence");
+
 function as_text(value) {
     if (value === undefined) return "";
     if (Array.isArray(value)) return as_text(value[0]);
@@ -259,7 +262,10 @@ export function build_where(query_params) {
 
             let name = value.includes("\"") ? null : author_form(value);
             let all = clauses.join("\n     AND ");
-            tests.push(name ? `AND ((${all})\n     OR ${author_clause(name)})` : `AND ${all}`);
+            let also = [name ? author_clause(name) : null,
+                        plain_sequence(value) ? bind(SEQUENCE_FILTER.where, sequence_pattern(value)).replace(/^\s*AND\s+/, "") : null]
+                .filter(Boolean);
+            tests.push(also.length ? `AND ((${all})\n     OR ${also.join("\n     OR ")})` : `AND ${all}`);
             continue;
         }
 
@@ -271,6 +277,13 @@ export function build_where(query_params) {
 
         let rule = KINDS[filter.kind];
         if (!rule.active(value)) continue;
+
+        if (filter.pattern) {
+            let pattern = filter.pattern(value);
+            if (pattern === null) tests.push("AND FALSE");
+            else add(filter.where, pattern);
+            continue;
+        }
 
         if (filter.expand) value = filter.expand(value);
 
@@ -356,9 +369,11 @@ export async function search_entries(query_params) {
     ]);
 
     let total = Number(counted.rows[0].n);
+    let seq = as_text(query_params.na_sequence) || (plain_sequence(as_text(query_params.q)) ? as_text(query_params.q) : "");
+    let matches = await sequence_matches(rows.rows.map((r) => r.pdb_id), seq);
 
     return {
-        results:   rows.rows,
+        results:   rows.rows.map((r) => (matches[r.pdb_id] ? { ...r, seq_match: matches[r.pdb_id] } : r)),
         total:     total,
         page:      page,
         pages:     Math.ceil(total / page_size),

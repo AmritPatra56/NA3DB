@@ -3,8 +3,9 @@ import { samePick } from "../pairGroup.js";
 
 // The count picked in Base pairs. A second click on it, Clear, or Esc lets it go;
 // in full screen Esc leaves full screen first.
-export function useLitGroup(full) {
-  const [pick, setPick] = useState(null);
+// first: a pick the page opens with, e.g. a sequence search hit (13.9).
+export function useLitGroup(full, first = null) {
+  const [pick, setPick] = useState(first);
 
   useEffect(() => {
     if (!pick || full) return undefined;

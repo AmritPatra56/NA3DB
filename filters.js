@@ -7,6 +7,28 @@ const POLY_TEST = {
     rna:     `(ep.type = 'polyribonucleotide' OR ep.type ILIKE '%hybrid%')`
 };
 
+// IUPAC codes, so "GNRA" finds every GNRA. U and T are one letter (13.9).
+const IUPAC = { A: "A", C: "C", G: "G", U: "[UT]", N: "[A-Z]", R: "[AG]", Y: "[CUT]", S: "[CG]", W: "[AUT]",
+                K: "[GUT]", M: "[AC]", B: "[CGUT]", D: "[AGUT]", H: "[ACUT]", V: "[ACG]" };
+export const SEQUENCE_MIN = 4;
+
+// The typed piece as a regular expression over the stored sequence, or null when it cannot be one:
+// a letter that is not a nucleotide, or fewer than 4 (nearly everything has GAA).
+// The stored sequence wraps lines, so \s* lets a match cross a break. Matching the column as it is,
+// not a translate()d copy, is about 4x faster.
+// Box text that is only A, C, G, U and T is searched as a sequence too (13.9), so "gaatc" finds its 317 and not
+// only the 1 entry whose text says gaatc. IUPAC codes stay for the field: "BAND" or "HYDRA" are words.
+export function plain_sequence(text) {
+    let letters = String(text).replace(/\s/g, "");
+    return letters.length >= SEQUENCE_MIN && /^[ACGUT]+$/i.test(letters);
+}
+
+export function sequence_pattern(text) {
+    let letters = String(text).toUpperCase().replace(/[\s-]/g, "").replaceAll("T", "U");
+    if (letters.length < SEQUENCE_MIN || [...letters].some((c) => !IUPAC[c])) return null;
+    return [...letters].map((c) => IUPAC[c]).join("\\s*");
+}
+
 // Never rename a key or a value: bookmarks use them.
 export const CONTAINS = [
     { key: "has_dna",     label: "DNA",     says: "DNA",     test: POLY_TEST.dna },
@@ -524,6 +546,18 @@ export const FILTERS = [
         expand: (values) => values.flatMap((v) => POLYMER_TYPE_ALIASES[v] || [v]),
         where: `AND (${POLYMER_TYPE_SQL}) = ANY(?)`,
         count_by: POLYMER_TYPE_SQL
+    },
+
+    // A piece of one nucleic-acid chain, like NAKB's "NA sequence", but U = T and IUPAC codes work (13.9).
+    {
+        key: "na_sequence", label: "Nucleic-acid sequence",
+        group: "Structure Components", kind: "text", placeholder: "e.g. GGAUCC or GNRA",
+        hint: "Part of one RNA or DNA chain, at least 4 letters. U and T count the same. " +
+              "N is any base, R is A or G, Y is C or U.",
+        pattern: sequence_pattern,
+        where: `AND e.id IN (SELECT ep.entry_id FROM entity_poly ep
+                             WHERE (${POLY_TEST.dna} OR ${POLY_TEST.rna})
+                               AND ep.pdbx_seq_one_letter_code_can ~ ?)`
     },
 
     {
@@ -1085,9 +1119,9 @@ export function public_registry() {
         max_page_size: MAX_PAGE_SIZE,
 
         filters: FILTERS.map(({ key, label, group, kind, prominent, options, any, first,
-                               placeholder, pair_with, revealed_by, suggest }) =>
+                               placeholder, hint, pair_with, revealed_by, suggest }) =>
             ({ key, label, group, kind, prominent, options, any, first,
-               placeholder, pair_with, revealed_by, suggest })),
+               placeholder, hint, pair_with, revealed_by, suggest })),
 
         columns: COLUMNS.map(({ key, label, group, scope, show }) =>
             ({ key, label, group, scope, show })),

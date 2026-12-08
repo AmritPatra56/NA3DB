@@ -45,6 +45,7 @@ export function usePanZoom(svgRef, key, full, step) {
     onZoomIn: () => { const c = centre(); set(zoomAt(box, STEP, c.x, c.y, full, step)); },
     onZoomOut: () => { const c = centre(); set(zoomAt(box, 1 / STEP, c.x, c.y, full, step)); },
     onReset: () => set(full),
+    onFit: (next) => set(next),
     // A kept nucleotide at (x, y) brought into sight; zoomed out, it already is.
     onShow: (x, y, middle) => { if (!isWhole(box, full)) set(showIn(box, x, y, middle, full, step)); },
     // A press that moved is a drag, not a click on a nucleotide.

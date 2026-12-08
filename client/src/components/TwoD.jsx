@@ -1,9 +1,9 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useTwoD } from "../hooks/useTwoD.js";
 import { usePanZoom } from "../hooks/usePanZoom.js";
 import { counted, number } from "../format.js";
 import { HINT, KEYS_TIP, columnWords } from "../lbn.js";
-import { awayNote, focusIn, twoDInfo } from "../twoD.js";
+import { awayNote, boxAround, focusIn, residueKey, twoDInfo } from "../twoD.js";
 import { SIDE } from "../reading.js";
 import { useMedia } from "../hooks/useMedia.js";
 import LbnInfo from "./LbnInfo.jsx";
@@ -18,6 +18,16 @@ function TwoD({ pdbId, colourBy, glow, active, link, table }) {
   const svg = useRef(null);
   const d = two.drawing;
   const zoom = usePanZoom(svg, d && `${pdbId}:${two.chain}`, two.full, d?.step);
+
+  // A sequence hit opened from a search result: zoomed to once, so a few bases in a big drawing can be seen (13.9).
+  const found = useRef(null);
+  const onFit = zoom.onFit;
+  useEffect(() => {
+    if (!glow?.find || !d || found.current === glow.find || glow.chain !== two.chain) return;
+    found.current = glow.find;
+    const box = boxAround(d.residues.filter((r) => glow.ends.has(residueKey(two.chain, r.pos))), two.full, d.step);
+    if (box && onFit) onFit(box);
+  }, [glow, d, two.chain, two.full, onFit]);
 
   if (two.error) {
     return <p className="section_none">The 2D diagram could not be loaded. Reload the page to try again.</p>;

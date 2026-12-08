@@ -2048,8 +2048,8 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 
     display: grid;
     grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
-    grid-template-areas: "picture head" "picture facts" "picture rest";
-    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "picture head" "picture facts" "picture rest" "seq seq";
+    grid-template-rows: auto auto 1fr auto;
     gap: 0 28px;
     align-items: start;
 
@@ -2158,8 +2158,8 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 @container results (max-width: 1099px) {
     .result_card {
         grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
-        grid-template-areas: "picture head" "picture facts" "rest rest";
-        grid-template-rows: auto 1fr auto;
+        grid-template-areas: "picture head" "picture facts" "rest rest" "seq seq";
+        grid-template-rows: auto 1fr auto auto;
         gap: 0 22px;
     }
     .card_facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; }
@@ -2168,7 +2168,7 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 @container results (max-width: 759px) {
     .result_card {
         grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
-        grid-template-areas: "picture head" "facts facts" "rest rest";
+        grid-template-areas: "picture head" "facts facts" "rest rest" "seq seq";
         grid-template-rows: auto;
         gap: 0 18px;
     }
@@ -2180,11 +2180,36 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 }
 
 .card_when, .card_brief { display: none; }
+/* A sequence match (13.9): its own strip across the card, under the facts. */
+.card_seq {
+    grid-area: seq;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    margin-top: 14px;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: var(--text-muted);
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+.card_seq_label { font-weight: 600; color: var(--text); }
+.card_seq_hits { min-width: 0; flex: 1 1 260px; }
+.card_seq p { margin: 2px 0; overflow-wrap: anywhere; }
+.card_seq code, .grid_tile_seq code, .result_seq code { font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; color: var(--text); letter-spacing: 0.5px; }
+.card_seq mark, .grid_tile_seq mark, .result_seq mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: inherit; padding: 0 1px; border-radius: 2px; }
+.card_seq a { margin-left: 4px; }
+.grid_tile_seq { font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
+.result_text { flex: 1 1 auto; min-width: 0; }
+.result_seq { margin-top: 2px; font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
+.result_seq a { margin-left: 4px; }
 
 @container results (max-width: 489px) {
     .result_card {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "head" "picture" "brief" "rest";
+        grid-template-areas: "head" "picture" "seq" "brief" "rest";
         grid-template-rows: auto;
         gap: 0;
     }

@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { useState } from "react";
 import { cardParts, entryHref } from "../resultCard.js";
 import { go } from "../address.js";
+import SeqMatch from "./SeqMatch.jsx";
 
 function ResultCard({ entry }) {
   const [more, setMore] = useState(false);
@@ -32,6 +33,7 @@ function ResultCard({ entry }) {
           </div>
         ))}
       </dl>
+      {entry.seq_match && <SeqMatch pdbId={entry.pdb_id} match={entry.seq_match} />}
       <div className="card_brief">
         {p.nums.length > 0 && (
           <div className="card_nums">

@@ -353,7 +353,7 @@ test("/api/fields describes every filter and column", async () => {
     assert.deepEqual(body.pill_filters, PILL_FILTERS);
 
     const FILTER_FIELDS = ["key", "label", "group", "kind", "prominent", "options", "any", "first",
-                           "placeholder", "pair_with", "revealed_by", "suggest"];
+                           "placeholder", "hint", "pair_with", "revealed_by", "suggest"];
     const COLUMN_FIELDS = ["key", "label", "group", "scope", "show"];
 
     for (const filter of body.filters) {
