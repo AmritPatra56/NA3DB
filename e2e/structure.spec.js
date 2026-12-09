@@ -78,3 +78,14 @@ test.describe("on phone", () => {
     }
   });
 });
+
+test("the overview: title alone, two columns beside Views, R-work for X-ray", async ({ page, isMobile }) => {
+  await page.goto("/structure/4OPJ");
+  const overview = page.locator(".overview");
+  await expect(overview.locator(".overview_column").first()).toContainText("R-work");
+  const [left, right] = await overview.locator(".overview_column").all();
+  const a = await left.boundingBox();
+  const b = await right.boundingBox();
+  if (isMobile) expect(b.y).toBeGreaterThan(a.y + a.height - 1);
+  else expect(Math.abs(a.y - b.y)).toBeLessThan(2);
+});

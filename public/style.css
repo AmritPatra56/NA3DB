@@ -923,7 +923,8 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 .detail_label {
     margin-bottom: 3px;
     font-size: 11px;
-    letter-spacing: 0.05em;
+    font-weight: 600;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--text-dim);
 }
@@ -3196,6 +3197,14 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 }
 
 .page_section:first-of-type { margin-top: 0; }
+
+/* The overview: the title alone, then two columns once there is room (visual identity, section 6).
+   520 px, not the guide's 720: beside the Views panel the section is about 600 px wide. */
+.overview { container: overview / inline-size; }
+.overview_columns { display: grid; grid-template-columns: minmax(0, 1fr); }
+@container overview (min-width: 520px) {
+    .overview_columns { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 36px; }
+}
 
 .structure_lead .detail_value {
     font-size: 15px;
