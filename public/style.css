@@ -1771,23 +1771,10 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 
 .landing_under .landing_count { margin: 0; text-align: right; }
 
-.landing_paste {
-    justify-self: start;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13px;
-    text-decoration: none;
-    cursor: pointer;
-}
-.landing_paste:hover { text-decoration: underline; }
+/* An outlined button like Full search, with a clipboard instead of the arrow: it opens a panel. */
+.landing_paste { justify-self: start; }
 .landing_paste::before {
-    content: "";
-    width: 15px;
-    height: 15px;
-    flex-shrink: 0;
-    background-color: currentColor;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='4' width='12' height='17' rx='2'/%3E%3Cpath d='M9 4V3h6v1M9 10h6M9 14h6M9 18h3'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='4' width='12' height='17' rx='2'/%3E%3Cpath d='M9 4V3h6v1M9 10h6M9 14h6M9 18h3'/%3E%3C/svg%3E");
 }
 
 /* The paste box (13.10): the main box turned into a list box. */
@@ -3086,7 +3073,7 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     .landing_search input { font-size: 16px; }
     .landing_search > button[type="submit"] { min-height: 48px; }
 
-    .landing_advanced { min-height: 44px; }
+    .landing_advanced, .landing_paste { min-height: 44px; }
     .landing_under { grid-template-columns: auto auto; justify-content: space-between; }
     .landing_under .landing_count { grid-column: 1 / -1; text-align: center; }
 
@@ -3358,14 +3345,9 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 
 .page_section.empty .section_band { opacity: 0.7; }
 
-.link_list {
-    list-style: none;
-    font-size: 13px;
-    line-height: 2;
-}
-
-.link_list a { color: var(--accent); }
-.link_files { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+/* Downloads: two filled, two outlined under them (visual identity, section 7). */
+.link_files { display: grid; grid-template-columns: repeat(2, max-content); gap: 8px; margin: 4px 0 10px; }
+@media (max-width: 480px) { .link_files { grid-template-columns: 1fr; } }
 
 @media (max-width: 1023px) {
     .structure_page { display: block; }
@@ -4600,8 +4582,7 @@ html:has(.seqmap_dialog[open]) { overflow: hidden; }
     .jump_to a,
     .molecule_table a,
     .page_section td a:not(.pair_show),
-    .citation_actions .detail_link,
-    .link_list a { display: inline-block; padding-block: 8px; }
+    .citation_actions .detail_link { display: inline-block; padding-block: 8px; }
     .jump_to a,
     .page_section td a:not(.pair_show) { padding-inline: 4px; }
     /* In tables the bigger area overlaps the cell padding, so the text stays level with its row. */

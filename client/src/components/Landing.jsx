@@ -77,7 +77,7 @@ function Landing() {
           {/* Under the box, not beside Search, so Search stays the one main button (10.12, as RCSB does).
               Full search carries the text and picks; the count of either sits on the right. */}
           <div className="landing_under">
-            <button type="button" className="link_button landing_paste" aria-expanded={paste !== null}
+            <button type="button" className="download download_quiet landing_paste" aria-expanded={paste !== null}
                     onClick={() => setPaste(paste === null ? "" : null)}>
               {paste === null ? "Paste a list of IDs" : "Back to search"}
             </button>

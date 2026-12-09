@@ -176,7 +176,7 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
     { id: "citations", title: "Citation", group: "references", empty: !entry.citation,
       body: entry.citation && <Citation pdbId={entry.pdb_id} c={entry.citation} text={entry.cite_text}
                                         unpublished={entry.cite_unpublished} authors={entry.cite_authors} /> },
-    { id: "links", title: "Links and downloads", group: "references",
+    { id: "links", title: "Downloads", group: "references",
       body: <Links pdbId={entry.pdb_id} fasta={molecules.fasta.all} pairs={Boolean(pairs.base_pairs)} /> },
   ];
 

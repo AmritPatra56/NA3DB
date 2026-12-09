@@ -41,7 +41,7 @@ test("structure: every section of 4OPJ, in page order", async () => {
   renderAt("/structure/4OPJ");
   await waitFor(() => expect(headings(2)).toHaveLength(12));
   expect(headings(2)).toEqual(["Views", "Overview", "Molecules", "Sources", "Modified nucleotides", "Ligands",
-    "Base pairs", "Conformation", "Sequence map", "Same sequence", "Citation", "Links and downloads"]);
+    "Base pairs", "Conformation", "Sequence map", "Same sequence", "Citation", "Downloads"]);
   expect(headings(1)).toEqual(["4OPJ"]);
   expect(document.title).toBe("NA3DB · 4OPJ");
   expect(rail()).toEqual(["/search?entry_id=4OPJ*", "#", "/report?entry_id=4OPJ"]);
