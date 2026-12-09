@@ -6,7 +6,9 @@ and our copy of R2DT's cif_basepairs.py (db/r2dt/), mounted over the original,
 reads that file instead of the pair loops in the DNATCO file. Which pairs are drawn
 nested and which as pseudoknots: shortest canonical pairs first (see _crossing_numbers).
 One JSON file per chain goes to --out; a chain already there is skipped, so a
-stopped run can be started again. Load them with load_layouts_2d.py --replace.
+stopped run can be started again, and so is a chain an earlier run could not
+draw (log.tsv; --retry tries those again). Load them with load_layouts_2d.py --replace.
+--cifs holds {id}_annotated.cif (Kuba's files) or {id}.cif.
 
     python3 db/make_layouts_2d.py --env-file ../interface/.env \
         --cifs ~/Documents/1500_database/dnatco_extended_1500 --out ~/Documents/1500_database/layouts_2d_napair
@@ -112,6 +114,33 @@ def layout(entry: str, chain: str, residues: list, folder: Path):
     }, None
 
 
+def cif_path(cifs, entry: str) -> Path:
+    """Kuba's {id}_annotated.cif, or the older {id}.cif (may not exist)."""
+    for name in (f"{entry.lower()}_annotated.cif", f"{entry.lower()}.cif"):
+        p = Path(cifs) / name
+        if p.exists():
+            return p
+    return p
+
+
+# Skips that come out the same on every try (up to an hour each): a restart
+# does not repeat them, --retry does. "no CIF file" and "R2DT failed" may be
+# passing troubles (a missing mount, a full disk), so those are tried again.
+LASTING = ("letters do not match", "no drawing", "R2DT took over")
+
+
+def remembered_skips(log: Path) -> set:
+    """ENTRY_CHAIN (or ENTRY_A+B for a group) of every lasting skip in an earlier run's log."""
+    if not log.exists():
+        return set()
+    out = set()
+    for line in log.read_text().splitlines():
+        f = line.split("\t")
+        if len(f) >= 4 and f[2] == "skip" and f[3].startswith(LASTING):
+            out.add(f"{f[0]}_{f[1]}")
+    return out
+
+
 def pairs_tsv(rows) -> str:
     """The NA3DB_PAIRS file our cif_basepairs.py reads: author numbers and family per pair."""
     return "".join(f"{a}\t{b}\t{lw}\n" for a, b, lw in rows)
@@ -130,7 +159,7 @@ def one(job, args):
     out = Path(args.out) / f"{entry}_{chain}.json"
     pairs_file = Path(args.work) / f"{entry}_{chain}.pairs.tsv"
     pairs_file.write_text(pairs_tsv(pairs))
-    cif = Path(args.cifs) / f"{entry.lower()}.cif"
+    cif = cif_path(args.cifs, entry)
     t0 = time.time()
     why = "no CIF file" if not cif.exists() else None
     for free in (False, True):
@@ -158,6 +187,7 @@ def main():
     p.add_argument("--out", required=True)
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--only", help="comma-separated ENTRY_CHAIN, e.g. 9CFN_A")
+    p.add_argument("--retry", action="store_true", help="try again the chains an earlier run could not draw")
     args = p.parse_args()
     load_env_file(args.env_file)
     os.makedirs(args.out, exist_ok=True)
@@ -169,9 +199,11 @@ def main():
             want = set(args.only.split(","))
             chains = [c for c in chains if f"{c[0]}_{c[1]}" in want]
         done = {f.stem for f in Path(args.out).glob("*.json")}
+        failed = set() if args.retry else remembered_skips(Path(args.out) / "log.tsv") - done
         jobs = [(e, c, a, conn.execute(RESIDUES, (e, c)).fetchall(), conn.execute(PAIRS, {"e": e, "c": c}).fetchall())
-                for e, c, a in chains if f"{e}_{c}" not in done]
-    print(f"{len(chains)} chains, {len(chains) - len(jobs)} already made, {len(jobs)} to go", flush=True)
+                for e, c, a in chains if f"{e}_{c}" not in done | failed]
+    print(f"{len(chains)} chains, {len(chains) - len(jobs)} already made or could not be drawn before "
+          f"(--retry tries those), {len(jobs)} to go", flush=True)
 
     log = open(Path(args.out) / "log.tsv", "a")
     with ThreadPoolExecutor(args.jobs) as pool:

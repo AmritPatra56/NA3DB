@@ -47,21 +47,38 @@ def main() -> None:
     files = sorted(Path(args.dir).expanduser().glob("*.json"))
     if args.replace and not files:
         sys.exit(f"--replace with no layouts in {args.dir}: nothing changed")
-    loaded, missing = 0, []
     with psycopg.connect(external_uri()) as conn:
-        chains = {(e, a) for e, a in conn.execute("SELECT entry_id, id FROM struct_asym")}
         if args.replace:
             conn.execute("DELETE FROM layout_2d")
-        for f in files:
-            r = row(json.load(open(f)))
-            if any((r[0], a.split(":")[0]) not in chains for a in r[1].split("+")):  # "A:2" is a crystal copy of A
-                missing.append(f.stem)
-                continue
-            conn.execute(UPSERT, r)
-            loaded += 1
+        loaded, missing, refused = load_files(conn, files)
     print(f"{loaded} layouts loaded from {len(files)} files")
     if missing:
         print(f"{len(missing)} left out, no such chain:", " ".join(missing[:20]))
+    if refused:
+        print(f"{len(refused)} refused, the others are loaded:")
+        for name, why in refused:
+            print(f"  {name}: {why}")
+        sys.exit(1)
+
+
+def load_files(conn, files):
+    """Loads each file on its own (a savepoint each), in the caller's transaction:
+    a bad file is refused and listed, the others still load.
+    Returns (loaded, [files with no such chain], [(file, why) refused])."""
+    loaded, missing, refused = 0, [], []
+    chains = {(e, a) for e, a in conn.execute("SELECT entry_id, id FROM struct_asym")}
+    for f in files:
+        try:
+            with conn.transaction():
+                r = row(json.load(open(f)))
+                if any((r[0], a.split(":")[0]) not in chains for a in r[1].split("+")):  # "A:2" is a crystal copy of A
+                    missing.append(f.stem)
+                    continue
+                conn.execute(UPSERT, r)
+                loaded += 1
+        except (ValueError, KeyError, psycopg.Error) as e:
+            refused.append((f.stem, str(e).splitlines()[0] if str(e) else type(e).__name__))
+    return loaded, missing, refused
 
 
 if __name__ == "__main__":

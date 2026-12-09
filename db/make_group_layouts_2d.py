@@ -30,7 +30,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(__file__))
-from make_layouts_2d import IMAGE
+from make_layouts_2d import IMAGE, remembered_skips
 
 R2DT = "R2DT 2.3, pr-219, NApair pairs, strands joined"
 MIN_LINK = 4
@@ -335,6 +335,7 @@ def main():
     p.add_argument("--out", required=True)
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--only", help="comma-separated entries, e.g. 1LCD,3BI3")
+    p.add_argument("--retry", action="store_true", help="try again the groups an earlier run could not draw")
     args = p.parse_args()
     load_env_file(args.env_file)
     os.makedirs(args.out, exist_ok=True)
@@ -365,8 +366,10 @@ def main():
     copy_jobs, copy_left = plan(more, residues, templated)
     jobs, left = jobs + copy_jobs, left + copy_left
     done = {f.stem for f in Path(args.out).glob("*.json")}
-    todo = [j for j in jobs if f"{j[0]}_{'+'.join(j[1])}" not in done]
-    print(f"{len(jobs)} groups, {len(jobs) - len(todo)} already made, {len(todo)} to go, {len(left)} left out", flush=True)
+    failed = set() if args.retry else remembered_skips(Path(args.out) / "log_groups.tsv") - done
+    todo = [j for j in jobs if f"{j[0]}_{'+'.join(j[1])}" not in done | failed]
+    print(f"{len(jobs)} groups, {len(jobs) - len(todo)} already made or could not be drawn before "
+          f"(--retry tries those), {len(todo)} to go, {len(left)} left out", flush=True)
 
     log = open(Path(args.out) / "log_groups.tsv", "a")
     for name, why in left:
