@@ -194,14 +194,25 @@ def mark_loaded(conn, cur, entry_id, path):
     conn.commit()
 
 
+# Tables the structure pages cannot do without. If one fails, the entry is
+# not saved, so the next run tries it again. Other tables may be skipped.
+MUST = {"entry", "entity", "entity_poly", "entity_poly_seq", "struct_asym",
+        "pdbx_poly_seq_scheme", "atom_site"}
+
+# (table, reason) for each table the entry being loaded lost; load_one resets it.
+SKIPS = []
+
+
 def load_one(conn, path, entry_id, reload=False):
     """Loads one file as a single transaction and returns the row counts, or {}
-    if the entry could not be loaded (then nothing is saved).
+    if the entry could not be loaded (then nothing is saved). SKIPS says
+    which tables it lost and why.
 
     With reload, the old copy is removed in the same transaction (or rows
     would double in the tables with generated ids), so readers keep seeing it
     until the new one is complete. An exception rolls everything back.
     """
+    SKIPS.clear()
     try:
         with conn.cursor() as cur:
             if reload:
@@ -209,6 +220,10 @@ def load_one(conn, path, entry_id, reload=False):
                 cur.execute("DELETE FROM entry WHERE id = %s", (entry_id,))
             text = Path(path).read_text(encoding="utf-8", errors="replace")
             S = process_cif(cur, conn, path, text)
+            lost = [t for t, _ in SKIPS if t in MUST]
+            if S and lost:
+                log.error("  ✗ %s not saved: %s failed", entry_id, ", ".join(lost))
+                S = {}
             if S:
                 S.update(load_pairs(conn, entry_id, text))
                 mark_loaded(conn, cur, entry_id, path)
@@ -337,10 +352,12 @@ def run_table(cur, name, fn, *args):
     except psycopg.Error as e:
         _rb(cur, name)
         log.warning("    ⚠  %-38s skipped (PG): %s", name, str(e).split('\n')[0])
+        SKIPS.append((name, str(e).split('\n')[0]))
         return 0
     except Exception as e:
         _rb(cur, name)
         log.warning("    ⚠  %-38s skipped: %s", name, e)
+        SKIPS.append((name, str(e).split('\n')[0]))
         return 0
 
 
@@ -1158,6 +1175,7 @@ def process_cif(cur, conn, filepath: str, text: str = None) -> dict:
             log.info("    atom_site: %d atoms", n)
         except Exception as e:
             log.warning("    ⚠  atom_site failed: %s", e)
+            SKIPS.append(("atom_site", str(e).split('\n')[0]))
             S["atom_site"] = 0
     else:
         S["atom_site"] = 0
@@ -1168,6 +1186,7 @@ def process_cif(cur, conn, filepath: str, text: str = None) -> dict:
         S["struct_conf_type"] = load_struct_conf_type(cur, text); _rel(cur, "struct_conf_type")
     except Exception as e:
         _rb(cur, "struct_conf_type"); S["struct_conf_type"] = 0
+        SKIPS.append(("struct_conf_type", str(e).split('\n')[0]))
 
     S["struct_conf"]  = run_table(cur, "struct_conf",  load_struct_conf,  cur, eid, text)
     S["struct_sheet"] = run_table(cur, "struct_sheet", load_struct_sheet, cur, eid, text)
@@ -1294,6 +1313,9 @@ def main():
                         "Required for a real server unless --no-backup is given.")
     p.add_argument("--no-backup", action="store_true",
                    help="Load without a backup (test or scratch databases only)")
+    p.add_argument("--report", default=f"load-report-{time.strftime('%Y-%m-%d-%H%M%S')}.tsv",
+                   help="Where to list every skipped table and entry not loaded "
+                        "(written only if there is something to list)")
     args = p.parse_args()
 
     pgdata = Path(args.pgdata)
@@ -1374,6 +1396,7 @@ def main():
     # Load files
     totals = {t: 0 for t in ALL_TABLES}
     errors = []
+    report = []          # (entry, table, what happened)
 
     for fp in pending:
         eid = entry_id_from(fp)
@@ -1383,12 +1406,16 @@ def main():
 
                 if not S:
                     errors.append(fp)
+                    report += [(eid, t, f"not loaded: {why}") for t, why in SKIPS] or [(eid, "-", "not loaded")]
+                else:
+                    report += [(eid, t, f"skipped: {why}") for t, why in SKIPS]
                 for t, n in S.items():
                     totals[t] = totals.get(t, 0) + (n or 0)
         except Exception as e:
             log.error("  ✗ Crash on %s: %s", fp, e)
             log.debug(traceback.format_exc())
             errors.append(fp)
+            report.append((eid, "-", f"not loaded: {str(e).splitlines()[0] if str(e) else type(e).__name__}"))
 
     # Summary
     log.info("")
@@ -1424,6 +1451,19 @@ def main():
 
     if errors:
         log.warning("Files with errors: %s", errors)
+
+    # Over thousands of files nobody reads the warnings above: one list at the end.
+    if report:
+        with open(args.report, "w") as f:
+            f.write("entry\ttable\twhat happened\n")
+            f.writelines(f"{e}\t{t}\t{w}\n" for e, t, w in report)
+        log.warning("%d skipped table(s) or entries not loaded, listed in %s:", len(report), args.report)
+        for e, t, w in report[:30]:
+            log.warning("  %-6s %-32s %s", e, t, w)
+        if len(report) > 30:
+            log.warning("  ... and %d more in the file", len(report) - 30)
+    else:
+        log.info("Nothing skipped: every table of every file was loaded.")
 
 
 if __name__ == "__main__":

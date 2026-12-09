@@ -231,6 +231,42 @@ _exptl.crystals_number
             self.assertEqual(lc.load_one(c, str(path), ID), {})
         self.assertEqual(self.seen(), (None, 0, 0, 0))
 
+    def test_a_lost_small_table_is_listed_and_the_entry_still_loads(self):
+        with mock.patch.object(lc, "load_struct", side_effect=ValueError("odd title")):
+            S = self.load(self.file("Old title", 5))
+        self.assertTrue(S)
+        self.assertEqual(self.seen(), (None, 5, 1, 1))
+        self.assertEqual(lc.SKIPS, [("struct", "odd title")])
+
+    def test_a_lost_atom_table_keeps_the_entry_out(self):
+        with mock.patch.object(lc, "load_atom_site", side_effect=ValueError("bad coordinate")):
+            self.assertEqual(self.load(self.file("Old title", 5)), {})
+        self.assertEqual(self.seen(), (None, 0, 0, 0))
+        self.assertEqual(lc.SKIPS, [("atom_site", "bad coordinate")])
+
+    def test_a_lost_chain_table_keeps_the_entry_out(self):
+        with mock.patch.object(lc, "load_struct_asym", side_effect=ValueError("bad chain")):
+            self.assertEqual(self.load(self.file("Old title", 5)), {})
+        self.assertEqual(self.seen(), (None, 0, 0, 0))
+
+    def test_the_run_writes_a_report_of_every_loss(self):
+        report = Path(self.dir.name) / "report.tsv"
+        argv = ["load_cif.py", "--cif", self.file("Old title", 5), "--env-file", str(ENV),
+                "--no-backup", "--report", str(report)]
+        with mock.patch.object(lc, "load_struct", side_effect=ValueError("odd title")), \
+             mock.patch.object(lc.sys, "argv", argv):
+            lc.main()
+        self.assertEqual(report.read_text().splitlines(),
+                         ["entry\ttable\twhat happened", f"{ID}\tstruct\tskipped: odd title"])
+
+    def test_a_clean_run_writes_no_report(self):
+        report = Path(self.dir.name) / "clean.tsv"
+        argv = ["load_cif.py", "--cif", self.file("Old title", 5), "--env-file", str(ENV),
+                "--no-backup", "--report", str(report)]
+        with mock.patch.object(lc.sys, "argv", argv):
+            lc.main()
+        self.assertFalse(report.exists())
+
     def test_backup_writes_a_whole_dump_and_no_part_file(self):
         out = Path(self.dir.name) / "backups"
         dump = lc.backup_before_load(out)
