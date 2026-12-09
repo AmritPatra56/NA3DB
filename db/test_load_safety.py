@@ -9,6 +9,7 @@ there is no .env.test.
 """
 import os
 import tempfile
+import time
 import importlib.util
 import unittest
 from pathlib import Path
@@ -266,6 +267,40 @@ _exptl.crystals_number
         with mock.patch.object(lc.sys, "argv", argv):
             lc.main()
         self.assertFalse(report.exists())
+
+    def run_main(self, path, *extra):
+        argv = ["load_cif.py", "--cif", path, "--env-file", str(ENV),
+                "--report", str(Path(self.dir.name) / "report.tsv"), *extra]
+        with mock.patch.object(lc.sys, "argv", argv):
+            lc.main()
+
+    def test_a_restart_reuses_the_backup_of_the_unfinished_load(self):
+        out = Path(self.dir.name) / "restart-backups"
+        path = self.file("Old title", 5)
+        with mock.patch.object(lc, "load_atom_site", side_effect=ValueError("power cut")):
+            self.run_main(path, "--backup", str(out))       # stops with the entry not loaded
+        self.run_main(path, "--backup", str(out))           # the restart finishes it
+        self.assertEqual(len(list(out.glob("*.dump"))), 1)
+        self.assertEqual(self.seen()[2:], (1, 1))
+        time.sleep(1.1)                                     # dump names are per second
+        self.remove()
+        self.run_main(path, "--backup", str(out))           # a new load gets its own backup
+        self.assertEqual(len(list(out.glob("*.dump"))), 2)
+
+    def test_a_run_with_nothing_left_still_refreshes_search(self):
+        path = self.file("Old title", 5)
+        self.load(path)
+        with mock.patch.object(lc, "refresh_doc") as refresh:
+            self.run_main(path, "--no-backup")
+        refresh.assert_called_once()
+
+    def test_the_end_check_finds_what_a_page_would_miss(self):
+        self.load(self.file("Old title", 5))
+        with lc.psycopg.connect(self.uri) as c:
+            self.assertEqual(lc.check_loaded(c, [ID], set()), [])
+            self.assertEqual(lc.check_loaded(c, [ID], {ID}), [(ID, "no NApair pairs")])
+            c.execute("DELETE FROM atom_site WHERE entry_id = %s", (ID,))
+            self.assertEqual(lc.check_loaded(c, [ID], set()), [(ID, "no atoms")])
 
     def test_backup_writes_a_whole_dump_and_no_part_file(self):
         out = Path(self.dir.name) / "backups"

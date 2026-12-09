@@ -102,6 +102,68 @@ def backup_before_load(folder):
     return target
 
 
+def _marker(folder):
+    return Path(folder) / f"{os.environ.get('DB_NAME', 'na3db')}-load-in-progress"
+
+
+def backup_once(folder):
+    """One backup per load. A restart of an unfinished load (a marker file
+    names its backup) keeps that backup instead of dumping the half-loaded
+    database again. A marker older than 3 days is ignored: that is a new load.
+    """
+    marker = _marker(folder)
+    if marker.exists() and time.time() - marker.stat().st_mtime < 3 * 86400:
+        dump = Path(folder) / marker.read_text().strip()
+        if dump.exists():
+            log.info("Restart of an unfinished load: keeping its backup %s", dump)
+            return dump
+    dump = backup_before_load(folder)
+    marker.write_text(dump.name + "\n")
+    return dump
+
+
+def load_finished(folder):
+    _marker(folder).unlink(missing_ok=True)
+
+
+def refresh_doc(db_uri):
+    """Rebuilds the search document; CONCURRENTLY keeps it readable meanwhile."""
+    log.info("Rebuilding the search document ...")
+    try:
+        with psycopg.connect(db_uri) as conn:
+            conn.autocommit = True          # REFRESH CONCURRENTLY cannot run in a transaction
+            with conn.cursor() as cur:
+                cur.execute("REFRESH MATERIALIZED VIEW CONCURRENTLY doc")
+        log.info("  doc rebuilt")
+    except Exception as e:
+        log.error("  could not rebuild doc: %s", e)
+        log.error("  the search box will be stale until you run:")
+        log.error("    psql -d $DB_NAME -c 'REFRESH MATERIALIZED VIEW CONCURRENTLY doc'")
+
+
+def check_loaded(conn, ids, with_pairs):
+    """What a structure page would miss, for every entry given: [(id, problem)]."""
+    with conn.cursor() as cur:
+        cur.execute("""
+            SELECT u.id,
+                   EXISTS (SELECT 1 FROM entity_poly p WHERE p.entry_id = u.id),
+                   EXISTS (SELECT 1 FROM struct_asym s WHERE s.entry_id = u.id),
+                   EXISTS (SELECT 1 FROM atom_site a WHERE a.entry_id = u.id),
+                   EXISTS (SELECT 1 FROM ndb_base_pair_overall b WHERE b.entry_id = u.id)
+            FROM unnest(%s::text[]) AS u(id) ORDER BY u.id""", (list(ids),))
+        problems = []
+        for eid, poly, chains, atoms, pairs in cur.fetchall():
+            if not poly:
+                problems.append((eid, "no polymer"))
+            if not chains:
+                problems.append((eid, "no chains"))
+            if not atoms:
+                problems.append((eid, "no atoms"))
+            if eid in with_pairs and not pairs:
+                problems.append((eid, "no NApair pairs"))
+        return problems
+
+
 def entry_id_from(path):
     """The PDB id a file holds, taken from its name: 1b23.cif and
     1b23_annotated.cif are both 1B23. Checked against all 1,489 old files and
@@ -1377,7 +1439,11 @@ def main():
     if skipped:
         log.info("Skipping %d file(s) already loaded. %d to do.", skipped, len(pending))
     if not pending:
-        log.info("Nothing to do — every file is already loaded.")
+        log.info("Nothing to do: every file is already loaded.")
+        # A run stopped before its end left the search box stale.
+        refresh_doc(db_uri)
+        if args.backup:
+            load_finished(args.backup)
         return
 
     # A real server keeps real data: never load into it without a way back.
@@ -1386,7 +1452,7 @@ def main():
             log.error("Give --backup FOLDER to dump the database first, "
                       "or --no-backup for a test database.")
             sys.exit(1)
-        backup_before_load(args.backup)
+        backup_once(args.backup)
 
     # Repair what a previous run left half-written (only possible from runs
     # before each entry became one transaction).
@@ -1397,6 +1463,8 @@ def main():
     totals = {t: 0 for t in ALL_TABLES}
     errors = []
     report = []          # (entry, table, what happened)
+    loaded = []          # entries this run saved
+    with_pairs = set()   # ... whose file had NApair pairs
 
     for fp in pending:
         eid = entry_id_from(fp)
@@ -1409,6 +1477,9 @@ def main():
                     report += [(eid, t, f"not loaded: {why}") for t, why in SKIPS] or [(eid, "-", "not loaded")]
                 else:
                     report += [(eid, t, f"skipped: {why}") for t, why in SKIPS]
+                    loaded.append(eid)
+                    if S.get("ndb_base_pair_overall"):
+                        with_pairs.add(eid)
                 for t, n in S.items():
                     totals[t] = totals.get(t, 0) + (n or 0)
         except Exception as e:
@@ -1427,30 +1498,29 @@ def main():
     for t in ALL_TABLES + ln.TABLES:
         log.info("  %-40s  %d", t, totals.get(t, 0))
 
-    # Refresh the search view; CONCURRENTLY keeps it readable meanwhile.
-    log.info("Rebuilding the search document ...")
-    try:
-        with psycopg.connect(db_uri) as conn:
-            conn.autocommit = True          # REFRESH CONCURRENTLY cannot run in a transaction
-            with conn.cursor() as cur:
-                cur.execute("REFRESH MATERIALIZED VIEW CONCURRENTLY doc")
-        log.info("  doc rebuilt")
-    except Exception as e:
-        log.error("  could not rebuild doc: %s", e)
-        log.error("  the search box will be stale until you run:")
-        log.error("    psql -d $DB_NAME -c 'REFRESH MATERIALIZED VIEW CONCURRENTLY doc'")
+    refresh_doc(db_uri)
 
-    # Verify last loaded entry
-    if cif_files and not errors:
-        last = cif_files[-1]
-        text = open(last, encoding="utf-8", errors="replace").read()
-        m = re.search(r"^data_(\S+)", text, re.MULTILINE)
-        if m:
+    # Every entry this run saved, not only the last one.
+    if loaded:
+        with psycopg.connect(db_uri) as conn:
+            problems = check_loaded(conn, loaded, with_pairs)
+        report += [(e, "-", f"check: {why}") for e, why in problems]
+        log.info("Checked %d new entr%s: %s", len(loaded), "y" if len(loaded) == 1 else "ies",
+                 f"{len(problems)} problem(s)" if problems else "all have chains, atoms and their pairs")
+        # One file: the long printout, as before.
+        if args.cif:
             with psycopg.connect(db_uri) as conn:
-                verify(conn, m.group(1).strip())
+                verify(conn, loaded[0])
 
     if errors:
         log.warning("Files with errors: %s", errors)
+
+    # The load is finished when nothing is left to retry; then a new load gets a new backup.
+    if args.backup:
+        if errors:
+            log.warning("Load not finished: a restart keeps using this load's backup.")
+        else:
+            load_finished(args.backup)
 
     # Over thousands of files nobody reads the warnings above: one list at the end.
     if report:
