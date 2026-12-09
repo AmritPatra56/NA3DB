@@ -51,3 +51,10 @@ export function withParam(search, key, value) {
 }
 
 export const cellText = (value) => (value === null || value === undefined ? "" : String(value));
+
+// A column of numbers only (empty cells aside) is set right-aligned in mono, like every table's numbers.
+const NUMBER = /^-?\d[\d,]*(\.\d+)?$/;
+export const numericField = (rows, key) => {
+  const filled = rows.map((r) => cellText(r[key])).filter(Boolean);
+  return filled.length > 0 && filled.every((v) => NUMBER.test(v));
+};

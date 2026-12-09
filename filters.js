@@ -107,7 +107,7 @@ export const RESOLUTION_SQL =
               (SELECT rf.d_resolution_high FROM reflns rf WHERE rf.entry_id = e.id))`;
 
 const band = (method, short, lo, hi) => {
-    let words = hi === null ? `${lo} Å or worse` : lo === 0 ? `better than ${hi} Å` : `${lo} to ${hi} Å`;
+    let words = hi === null ? `${lo}\u00a0Å or worse` : lo === 0 ? `better than ${hi}\u00a0Å` : `${lo} to ${hi}\u00a0Å`;
     return {
         value: `${method}:${hi === null ? `${lo} and over` : lo === 0 ? `under ${hi}` : `${lo}-${hi}`}`,
         label: `${short} ${words}`, short: words[0].toUpperCase() + words.slice(1),

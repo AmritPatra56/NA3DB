@@ -23,12 +23,12 @@ function ArcSide({ pdbId, d, bands, L, on, fam, listRef, onHover, onPick, onFami
       </div>
       <div className="av_list" ref={listRef}>
         <table>
-          <thead><tr><th>#</th><th>Base 1</th><th>Base 2</th><th>Family</th><th>Type</th></tr></thead>
+          <thead><tr><th className="num">#</th><th>Base 1</th><th>Base 2</th><th>Family</th><th>Type</th></tr></thead>
           <tbody className="av_rows" onMouseLeave={() => onHover(null)}>
             {d && L && d.pairs.map(([a, b, kind, , f, nameA, nameB], i) => (
               <tr key={i} data-i={i} hidden={Boolean(fam) && f !== fam} className={i === on ? "av_row_on" : undefined}
                   onMouseOver={() => onHover(i)} onClick={() => onPick(i)}>
-                <td>{number(i + 1)}</td>
+                <td className="num">{number(i + 1)}</td>
                 <td className={rowClass(a)}>{nameA}</td>
                 <td className={rowClass(b)}>{nameB}</td>
                 <td><GlyphIcon fam={f} /> {f}</td>

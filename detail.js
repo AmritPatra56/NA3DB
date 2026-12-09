@@ -12,7 +12,7 @@ function display(value, column) {
     else if (column.species)           text = String(value).split("; ").map(species_case).join("; ");
     else                               text = String(value);
 
-    return column.unit ? `${text} ${column.unit}` : text;
+    return column.unit ? `${text}\u00a0${column.unit}` : text;   // a unit never wraps away from its number
 }
 
 export function detail_rows(entry, view = "page", also = []) {

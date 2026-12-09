@@ -4,8 +4,8 @@ import { cardParts, lineParts, tileFacts, methodLabel, resolutionText, yearOf, e
 
 test("the 1TTT card says what :4000's card says", () => {
   const p = cardParts(entry);
-  expect(p.when).toBe("X-ray 2.70 Å · 1995");
-  expect(p.facts).toEqual([["Method", "X-ray · 2.70 Å"], ["Deposited", "1995"], ["Nucleotides", "228"],
+  expect(p.when).toBe("X-ray 2.70 Å · 1995");
+  expect(p.facts).toEqual([["Method", "X-ray · 2.70 Å"], ["Deposited", "1995"], ["Nucleotides", "228"],
     ["Base pairs", { n: "82", wc: "59" }], ["Modified", "42"], ["Strands", "3"]]);
   expect(p.brief).toBe("Nissen et al. · Science 1995 · Thermus aquaticus");
   expect(p.residues).toEqual(["1MA", "2MG", "5MC", "5MU", "7MG", "H2U", "M2G", "OMC", "OMG", "PSU", "YYG"]);
@@ -24,7 +24,7 @@ test("a card with no pairs annotated and one ligand", () => {
 test("the confal score ends the facts and the numbers up front, not a row under More (10.15)", () => {
   const card = [...entry.card, { key: "confal_score", label: "Overall confal score", value: "43.6" }];
   const p = cardParts({ ...entry, card });
-  expect(p.when).toBe("X-ray 2.70 Å · 1995");
+  expect(p.when).toBe("X-ray 2.70 Å · 1995");
   expect(p.facts.at(-1)).toEqual(["Confal score", "43.6"]);
   expect(p.nums).toEqual([["nt", "228"], ["pairs", "82"], ["WC", "59"], ["modified", "42"], ["confal", "43.6"]]);
   expect(p.rows.some((r) => r.key === "confal_score")).toBe(false);
@@ -44,9 +44,9 @@ test("the NAPASCO score sits after confal, up front, and is left out when NApair
 });
 
 test("lines, tiles and the short forms", () => {
-  expect(lineParts(entry)).toEqual({ method: "X-ray", resolution: "2.70 Å", date: "1995-11-16" });
-  expect(tileFacts(entry)).toBe("X-ray · 2.70 Å · 1995");
+  expect(lineParts(entry)).toEqual({ method: "X-ray", resolution: "2.70 Å", date: "1995-11-16" });
+  expect(tileFacts(entry)).toBe("X-ray · 2.70 Å · 1995");
   expect(tileFacts({ method: "SOLUTION NMR", resolution: null, deposition_date: null })).toBe("NMR");
   expect([methodLabel("SOLUTION NMR"), methodLabel("SOMETHING NEW")]).toEqual(["NMR", "SOMETHING NEW"]);
-  expect([resolutionText(3), resolutionText(null), yearOf(""), entryHref("1 A")]).toEqual(["3.00 Å", null, "", "/structure/1%20A"]);
+  expect([resolutionText(3), resolutionText(null), yearOf(""), entryHref("1 A")]).toEqual(["3.00 Å", null, "", "/structure/1%20A"]);
 });

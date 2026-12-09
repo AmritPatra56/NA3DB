@@ -11,7 +11,7 @@ const group = { kind: "RNA", length: 76, ref: "A", entries: [
 ] };
 
 test("numbers and methods as the old sameseq.js writes them", () => {
-  expect([resolution(1.934), resolution(12.34), resolution(null)]).toEqual(["1.93 Å", "12.3 Å", null]);
+  expect([resolution(1.934), resolution(12.34), resolution(null)]).toEqual(["1.93 Å", "12.3 Å", null]);
   expect([methodShort("X-RAY DIFFRACTION"), methodShort("SOLUTION NMR"), methodShort(null)]).toEqual(["x-ray", "nmr", "unknown method"]);
 });
 

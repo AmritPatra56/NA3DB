@@ -52,13 +52,13 @@ function Napasco({ napasco, shownModel, rows, oneChain, onFindRow, pickProps, li
           <div className="molecule_scroll">
             <table className="molecule_table napasco_table">
               <tbody>
-                <tr><th>Model</th><th>Score</th><th>Pairs</th>{RATINGS.map((r) => <th key={r.key}>{r.label}</th>)}</tr>
+                <tr><th>Model</th><th className="num">Score</th><th className="num">Pairs</th>{RATINGS.map((r) => <th key={r.key} className="num">{r.label}</th>)}</tr>
                 {/* The model whose pairs the rest of the page shows. */}
                 {models.map((m) => (
                   <tr key={m.model} className={m.model === shownModel ? "model_shown" : undefined}
                       title={m.model === shownModel ? "The model shown on this page" : undefined}>
-                    <td>{m.model}</td><td>{scoreText(m.score)}</td><td>{number(m.pairs)}</td>
-                    {RATINGS.map((r) => <td key={r.key}>{number(m[r.key])}</td>)}
+                    <td>{m.model}</td><td className="num">{scoreText(m.score)}</td><td className="num">{number(m.pairs)}</td>
+                    {RATINGS.map((r) => <td key={r.key} className="num">{number(m[r.key])}</td>)}
                   </tr>
                 ))}
               </tbody>

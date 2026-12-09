@@ -17,7 +17,7 @@ export const METHOD_LABELS = {
 };
 
 export const methodLabel = (method) => METHOD_LABELS[method] || method;
-export const resolutionText = (r) => (r == null ? null : Number(r).toFixed(2) + " Å");
+export const resolutionText = (r) => (r == null ? null : Number(r).toFixed(2) + "\u00a0Å");
 export const yearOf = (date) => (date ? String(date).slice(0, 4) : "");
 
 const CARD_HEAD = new Set(["title", "method", "deposition_date", "resolution", "polymer_type", "confal_score", "napasco_score"]);

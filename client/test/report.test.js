@@ -63,3 +63,10 @@ test("README: counts, options, and the lists only when there is something to lis
   expect(more).toContain("  No base-pair annotation yet, so no record: 1ABC 2DEF\r\n");
   expect(more).toContain("  Ids in this download that are affected: 3E42\r\n");
 });
+
+test("a preview column of numbers only is a number column; IDs and dates are not", async () => {
+  const { numericField } = await import("../src/report.js");
+  const rows = [{ id: "1TTT", res: 2.7, n: "1,234", d: "1995-11-16" }, { id: "4OPJ", res: null, n: "12", d: "2014-02-05" }];
+  expect(["id", "res", "n", "d"].map((k) => numericField(rows, k))).toEqual([false, true, true, false]);
+  expect(numericField([{ x: null }], "x")).toBe(false);
+});

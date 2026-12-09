@@ -126,3 +126,20 @@ test("a symmetry copy is explained under the 1D and on its name", async ({ page 
   await expect(page.locator("#view-1d .lbn_lines")).toBeVisible();
   await expect(page.locator("#view-1d .lbn_copynote")).toHaveCount(0);
 });
+
+test("every table head is a field label and number columns sit right in mono", async ({ page }) => {
+  await page.goto("/structure/1ANR");
+  await page.locator("#bp-all summary").click();
+  const look = await page.evaluate(() => {
+    const heads = [...document.querySelectorAll(".molecule_table th")].filter((th) => th.offsetParent);
+    const nums = [...document.querySelectorAll(".pair_table td.num, .napasco_table td.num")].filter((td) => td.offsetParent);
+    return {
+      heads: [...new Set(heads.map((th) => { const s = getComputedStyle(th); return `${s.fontSize} ${s.fontWeight} ${s.textTransform}`; }))],
+      nums: nums.length,
+      numLook: [...new Set(nums.map((td) => { const s = getComputedStyle(td); return `${s.textAlign} ${s.fontFamily.includes("Mono")}`; }))],
+    };
+  });
+  expect(look.heads).toEqual(["11px 600 uppercase"]);
+  expect(look.nums).toBeGreaterThan(0);
+  expect(look.numLook).toEqual(["right true"]);
+});

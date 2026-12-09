@@ -39,7 +39,7 @@ function SameSeqGroup({ group, many, pdbId, light, expanded, onExpand, onCollaps
         <p className="ss_lead">{lead.head && <><b>{lead.head}</b>{" "}</>}{lead.text}</p>
         <div className="ss_table_wrap">
           <table className="ss_table">
-            <thead><tr><th scope="col">Entry</th><th scope="col">What it is</th><th scope="col">Resolution</th>
+            <thead><tr><th scope="col">Entry</th><th scope="col">What it is</th><th scope="col" className="num">Resolution</th>
               <th scope="col">Chain</th><th scope="col">Compared with {refName(group)}</th><th scope="col"><span className="visually_hidden">Compare</span></th></tr></thead>
             {entries.map((e, k) => (
               <SameSeqEntry key={e.entry} e={e} refId={group.ref} best={group.best}

@@ -510,14 +510,14 @@ test("the raw fields survive beside the formatted rows", async () => {
     let api = await (await fetch(base + "/api/entries/4TNA")).json();
 
     assert.equal(typeof api.resolution, "number", "2.5, not the string 2.50 Å");
-    assert.ok(api.rows.some((r) => r.value === "2.50 \u00C5"),
+    assert.ok(api.rows.some((r) => r.value === "2.50\u00A0\u00C5"),
               "the formatted value belongs in rows, not in the field");
 });
 
 test("a whole-number resolution still prints two decimals", async () => {
     let api = await (await fetch(base + "/api/entries/3BNA")).json();
 
-    assert.ok(api.rows.some((r) => r.value === "3.00 \u00C5"));
+    assert.ok(api.rows.some((r) => r.value === "3.00\u00A0\u00C5"));
 });
 
 test("a column marked in_detail: false is fetched but is not a row", async () => {

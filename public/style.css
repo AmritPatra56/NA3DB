@@ -989,8 +989,8 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     padding: 4px 8px 4px 0;
     border-bottom: 1px solid var(--border);
     font-size: 11px;
-    font-weight: normal;
-    letter-spacing: 0.05em;
+    font-weight: 600;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     text-align: left;
     color: var(--text-dim);
@@ -2387,7 +2387,11 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     text-align: left;
     white-space: nowrap;
 
-    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
     background-color: var(--bg-primary);
     border-bottom: 1px solid var(--border-dark);
 
@@ -2487,6 +2491,10 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     vertical-align: top;
 }
 
+/* Seven columns: below this width the label-style heads and words like "Not recorded" broke mid-word,
+   so a narrow section scrolls the table sideways instead (.molecule_scroll). */
+.molecule_table.source_table { min-width: 680px; }
+
 .source_table tr.segment_continues td {
     border-bottom: none;
 }
@@ -2571,6 +2579,7 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 .pair_list { margin-top: 12px; }
 .pair_list summary { cursor: pointer; color: var(--accent); }
 .pair_list .molecule_table { width: auto; min-width: 380px; }
+.napasco_table th { white-space: nowrap; }
 .pair_list .pair_scroll { max-height: min(600px, 70vh); overflow-y: auto; }
 .pair_table tr:first-child th { position: sticky; top: 0; z-index: 1; background: var(--bg-primary); }
 .pair_list .molecule_table td, .pair_list .molecule_table th { padding-right: 32px; }
@@ -3749,7 +3758,7 @@ path.arc_nc { stroke: var(--pair-nc); }
     text-align: left;
     font-size: 11px;
     font-weight: 600;
-    letter-spacing: .06em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--text-dim);
     background: var(--bg-secondary);
@@ -3950,7 +3959,7 @@ html:has(.seqmap_dialog[open]) { overflow: hidden; }
 .ss_table_wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-secondary); }
 .ss_table { width: 100%; border-collapse: collapse; }
 .ss_table th, .ss_table td { padding: 8px 10px; text-align: left; vertical-align: top; border-top: 1px solid var(--border); }
-.ss_table thead th { border-top: 0; font-size: 12px; font-weight: 600; color: var(--text-muted); background: var(--bg-primary); white-space: nowrap; }
+.ss_table thead th { border-top: 0; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); background: var(--bg-primary); white-space: nowrap; }
 .ss_table tbody:first-of-type tr:first-child > * { border-top: 0; }
 .ss_table tbody + tbody tr:first-child > * { border-top: 1px solid var(--border-dark); }
 .ss_id { white-space: nowrap; font-weight: 400; }
@@ -4491,7 +4500,13 @@ html:has(.seqmap_dialog[open]) { overflow: hidden; }
 .pair_show:hover { text-decoration: underline; }
 .pair_table tr.pair_on td { background: var(--accent-wash); }
 .pair_table td { white-space: nowrap; }
-.pair_table td.pair_num { text-align: right; font-variant-numeric: tabular-nums; }
+/* Number columns in every table (visual identity, "Tables generally"): right-aligned, mono, equal-width digits. */
+.molecule_table .num, .preview_table .num, .ss_table .num, .av_list .num {
+    text-align: right;
+    font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+}
+.num .ss_dim { font-family: "IBM Plex Sans", system-ui, sans-serif; }
 .rating_cell { white-space: nowrap; }
 .rating_cell i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; }
 

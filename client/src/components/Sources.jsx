@@ -3,7 +3,7 @@ import SourceRow from "./SourceRow.jsx";
 
 function Sources({ sources }) {
   const { legend, rows, notes } = sources;
-  const widths = notes ? [20, 9, 10, 23, 8, 16, 14] : [24, 10, 11, 27, 9, 19];
+  const widths = notes ? [17, 9, 13, 23, 8, 16, 14] : [21, 10, 14, 27, 9, 19];
   return (
     <>
       <div className="source_legend">

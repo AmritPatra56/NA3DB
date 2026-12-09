@@ -15,7 +15,7 @@ function SameSeqEntry({ e, refId, best, pressed, hidden, onRow }) {
                   : <Link to={`/structure/${encodeURIComponent(e.entry)}`}><strong>{e.entry}</strong></Link>}
               </th>
               <td rowSpan={e.chains.length} className="ss_title" data-th="What it is">{e.title ? <LongTitle text={e.title} /> : <span>No title</span>}</td>
-              <td rowSpan={e.chains.length} className="ss_res" data-th="Resolution">{res ?? <span className="ss_dim">{methodShort(e.method)}</span>}</td>
+              <td rowSpan={e.chains.length} className="ss_res num" data-th="Resolution">{res ?? <span className="ss_dim">{methodShort(e.method)}</span>}</td>
             </>
           )}
           <td className="ss_chain" data-th="Chain">

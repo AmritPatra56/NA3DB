@@ -30,7 +30,7 @@ function PairTable({ pairs, rowOn, find, onShowPair }) {
           <tbody>
             <tr>
               <th>Chain</th><th>Pair</th><th>Family</th>
-              <th>Class</th><th>NAPASCO</th><th>Rating</th><th>RMSD</th><th>Nearest curated pair</th>
+              <th>Class</th><th className="num">NAPASCO</th><th>Rating</th><th className="num">RMSD</th><th>Nearest curated pair</th>
             </tr>
             {pairs.map((p) => (
               <tr key={rowKey(p)} data-a={p.ends[0]} data-b={p.ends[1]}
@@ -40,9 +40,9 @@ function PairTable({ pairs, rowOn, find, onShowPair }) {
                        onClick={(e) => { e.preventDefault(); onShowPair(p.ends[0], p.ends[1], rowKey(p)); }}>{p.pair}</a></td>
                 <td title={p.name}>{p.family}</td>
                 <td title={p.sub_class ?? undefined}>{p.class}</td>
-                <td className="pair_num">{metricCell(p.napasco)}</td>
+                <td className="num">{metricCell(p.napasco)}</td>
                 <td>{p.rating && <span className="rating_cell"><i className={`rating_${p.rating}`}></i>{ratingLabel(p.rating)}</span>}</td>
-                <td className="pair_num">{rmsdCell(p.rmsd)}</td>
+                <td className="num">{rmsdCell(p.rmsd)}</td>
                 <td>{p.nearest}</td>
               </tr>
             ))}
