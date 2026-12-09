@@ -550,6 +550,124 @@ The server is still reached as `root@na3db.org` for ssh.
 
 Passwords live only on the server, never in git.
 
+### The full load (on the server)
+
+Kuba's annotated files are on the server (`/data/cif_files`, 21,553 files,
+113 GB), so the full load runs there. It goes into its own database on the
+big disk while the site keeps running on the old one; the site moves over
+only after the new one is checked.
+
+| what | where |
+| --- | --- |
+| new database | container `na3db-full-db`, files in `/data/na3db/pgdata`, only on `127.0.0.1:5433` |
+| loaders' Python | `/opt/na3db/main/venv` (gemmi, psycopg) |
+| connection | `/opt/na3db/main/env/load.env` (database `na3db`), readable by root only |
+| curated set, lists | `/data/na3db/input/` |
+| backups, 2D drawings | `/data/na3db/backups/`, `/data/na3db/layouts/` |
+| reports, logs | `/data/na3db/` (`load-report-*.tsv`, `cif.log`, `2d.log`) |
+
+Run it inside `tmux`, so it keeps going when the ssh connection drops
+(`tmux new -s load`; come back with `tmux attach -t load`). Every command
+below starts from these names:
+
+```bash
+cd /data/na3db && git -C /opt/na3db/main/app pull --ff-only
+P=/opt/na3db/main/venv/bin/python; A=/opt/na3db/main/app/db; E=/opt/na3db/main/env/load.env
+```
+
+**1. Tables.** Builds every migration in the new database. Safe to run twice.
+
+```bash
+podman run --rm --network host --env-file $E -v $A:/app/db:ro -w /app \
+    localhost/na3db_main_app:latest node db/migrate.mjs
+```
+
+**2. Curated set, then the structures** (structure, DNATCO and NApair pairs
+from each file in one go).
+
+```bash
+$P $A/load_napair_curated.py --file input/ndb-bp-ext-curated.cif --env $E
+$P $A/load_cif.py --env-file $E --backup backups --cif-dir /data/cif_files 2>&1 | tee -a cif.log
+```
+
+To load only some entries (the test run), give `--cif-dir` a folder of links:
+`mkdir some; for i in $(tr A-Z a-z < input/test500.txt); do ln -s /data/cif_files/${i}_annotated.cif some/; done`.
+
+**3. The 2D drawings**, in this order. `--cifs` must be the real folder, not
+a folder of links: R2DT runs in a container that sees only that folder.
+
+```bash
+$P $A/make_layouts_2d.py --env-file $E --cifs /data/cif_files --out layouts --jobs 24 2>&1 | tee -a 2d.log
+$P $A/load_layouts_2d.py --env-file $E --dir layouts
+$P $A/make_group_layouts_2d.py --env-file $E --out layouts --jobs 24 2>&1 | tee -a 2d.log
+$P $A/load_layouts_2d.py --env-file $E --dir layouts
+```
+
+**Watching it.** `tail -f cif.log` or `tail -f 2d.log`; the loader prints
+each file, the 2D scripts print one line per chain. How far the load is:
+
+```bash
+podman exec na3db-full-db psql -U na3db -d na3db -Atc "select count(*) from loaded_entries"
+```
+
+**Stopping and starting again.** Ctrl+C at any point, then run the same
+command again. `load_cif.py` skips finished entries and reuses its backup
+from the same run (under 3 days old); a stopped entry left nothing behind.
+The 2D scripts skip drawings already made and chains that could not be drawn
+(`--retry` tries those again).
+
+**Check the result.** Every query should come back clean, apart from the
+counts its comments say are expected:
+
+```bash
+podman exec -i na3db-full-db psql -U na3db -d na3db -X -P pager=off -f - < $A/after_load_checks.sql
+```
+
+The load report (`load-report-*.tsv`) lists every table a file could not
+give and every entry kept out. Entries also on the live site can be compared
+with it table by table, as the test run did.
+
+**4. Move the site over.** About a minute without the site. The new data
+takes the place of the old database inside the site's pod, so the app's
+settings do not change. First, once, the site's read-only account, with the
+password the app already uses:
+
+```bash
+podman exec -i na3db-full-db psql -U na3db -d na3db -v ON_ERROR_STOP=1 < $A/web_role.sql
+pw=$(grep ^DB_PASSWORD= /opt/na3db/main/env/app.env | cut -d= -f2-)
+podman exec -i na3db-full-db psql -U na3db -d na3db -v pw="$pw" <<< "alter role na3db_web password :'pw';"; unset pw
+```
+
+Then the switch:
+
+```bash
+podman stop na3db-full-db && podman rm na3db-full-db
+podman stop na3db-main-db && podman rm na3db-main-db       # its data stays in the volume na3db_main_pgdata
+podman run -d --name na3db-main-db --pod na3db-main --restart=always --shm-size=1g \
+    --env-file /opt/na3db/main/env/db.env \
+    -v /data/na3db/pgdata:/var/lib/postgresql/data -v /opt/na3db/main/dump:/dump:ro \
+    docker.io/library/postgres:16 -c shared_buffers=4GB -c effective_cache_size=24GB \
+    -c work_mem=32MB -c maintenance_work_mem=2GB -c max_connections=50
+podman restart na3db-main-app && sleep 3 && curl -s http://127.0.0.1:4100/api/health
+```
+
+**Going back** to the old database, which is still in its volume:
+
+```bash
+podman stop na3db-main-db && podman rm na3db-main-db
+podman run -d --name na3db-main-db --pod na3db-main --restart=always \
+    --env-file /opt/na3db/main/env/db.env \
+    -v na3db_main_pgdata:/var/lib/postgresql/data -v /opt/na3db/main/dump:/dump:ro \
+    docker.io/library/postgres:16 -c shared_buffers=2GB -c effective_cache_size=12GB \
+    -c work_mem=32MB -c maintenance_work_mem=1GB -c max_connections=50
+podman restart na3db-main-app
+```
+
+**5. After the switch.** Refresh `taxonomy.json` and `citations.json` for
+the new entries (the commands under "Load the real data" above), commit them
+and ship with `deploy/update.sh`. From then on the server, not the laptop,
+holds the main copy of the data, so it needs its own backups.
+
 ### A copy off the server
 
 The server's disk holds things that are nowhere else: the password files in
