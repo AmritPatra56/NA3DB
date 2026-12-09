@@ -11,3 +11,7 @@ viewer/
 .DS_Store
 test-results/
 playwright-report/
+# Work folders of a data load: database dumps, 2D drawings, reports.
+backups/
+layouts/
+load-report-*.tsv

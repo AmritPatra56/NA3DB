@@ -23,3 +23,8 @@ Containerfile
 nadb_pgdata/
 __pycache__/
 *.log
+
+# Work folders of a data load (README section 8): database dumps, 2D drawings, reports.
+backups/
+layouts/
+load-report-*.tsv
