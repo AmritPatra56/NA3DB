@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { findIds, isIdList, listHref, yearLike, repeatsIn, EXAMPLE } from "../src/pasteIds.js";
+import { findIds, isIdList, listHref, yearLike, repeatsIn, skippedWords, EXAMPLE } from "../src/pasteIds.js";
 
 test("findIds picks IDs out of a table and leaves year-like ones out", () => {
   const got = findIds("Table 1 (2019): 1B23 (2.6 Å), 1ffk; 2R8S and 9XYZ, 4mer");
@@ -37,4 +37,18 @@ test("repeatsIn counts IDs given more than once, any case, chain names aside", (
 
 test("the example has found, missing and year chips", () => {
   expect(findIds(EXAMPLE).map((x) => x.id)).toEqual(["2019", "1FFK", "2R8S", "1B23", "4TS0", "1EHZ", "1KX3"]);
+});
+
+test("skippedWords names the words that are not IDs (Kuba: zzzz)", () => {
+  expect(skippedWords("1EHZ zzzz hello")).toEqual(["zzzz", "hello"]);
+  expect(skippedWords("zzzz")).toEqual(["zzzz"]);
+});
+
+test("skippedWords leaves out IDs inside words, numbers and symbols", () => {
+  expect(skippedWords("1EHZ_A, 2.4 Å (2019) 4.0")).toEqual([]);
+  expect(skippedWords(EXAMPLE)).toEqual(["Table"]);
+});
+
+test("skippedWords names each word once and keeps longer ID-like words", () => {
+  expect(skippedWords("zzzz ZZZZ zzzz; 1ehz2")).toEqual(["zzzz", "1ehz2"]);
 });

@@ -26,3 +26,20 @@ test("typing an id and pressing Enter searches", async ({ page }) => {
   await expect(page).toHaveURL(/q=4OPJ/);
   await expect(page.locator(".card_id").first()).toContainText("4OPJ");
 });
+
+test("the paste box names words that are not IDs and keeps the word Search", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Paste a list of IDs" }).click();
+  const box = page.getByRole("textbox", { name: "PDB IDs" });
+  const search = page.locator(".paste_box").getByRole("button", { name: "Search", exact: true });
+  await box.fill("4OPJ zzzz hello");
+  await expect(page.locator(".paste_chip")).toHaveText(["✓4OPJ"]);
+  await expect(page.getByText("Not IDs, skipped: zzzz, hello")).toBeVisible();
+  await expect(search).toBeEnabled();
+  await box.fill("zzzz");
+  await expect(page.getByText(/^No IDs found\./)).toBeVisible();
+  await expect(search).toBeDisabled();
+  await box.fill("4OPJ zzzz");
+  await search.click();
+  await expect(page).toHaveURL(/entry_id=4OPJ/);
+});

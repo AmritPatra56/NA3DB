@@ -52,6 +52,22 @@ export function LeftOut({ list }) {
   return <p className="paste_note">{ids} left out, {list.off.length === 1 ? "it looks" : "they look"} like a year. Click to add it back.</p>;
 }
 
+// Words that are not IDs, named so nothing vanishes without a word (Kuba: "zzzz").
+const SKIPPED_SHOWN = 5;
+export function Skipped({ list }) {
+  if (list.empty) return null;
+  if (list.items.length === 0) {
+    return <p className="paste_note">No IDs found. An ID has 4 characters and starts with a digit, like 1EHZ.</p>;
+  }
+  if (list.skipped.length === 0) return null;
+  const more = list.skipped.length - SKIPPED_SHOWN;
+  return (
+    <p className="paste_note">
+      Not IDs, skipped: {list.skipped.slice(0, SKIPPED_SHOWN).join(", ")}{more > 0 && ` and ${number(more)} more`}
+    </p>
+  );
+}
+
 export function FileButton({ onText, children = "Choose a file", className = "" }) {
   return (
     <label className={"paste_file " + className}>
@@ -75,7 +91,7 @@ export function ClearButton({ text, onText }) {
   return <button type="button" className="link_button" disabled={!text} onClick={() => { setKept(text); onText(""); }}>Clear</button>;
 }
 
-export function ShowButton({ list }) {
-  const n = list.ok.length;
-  return <button type="submit" disabled={!n}>{n ? `Show ${counted(n, "structure", "structures")}` : "Show structures"}</button>;
+// The same word as on the main box (Kuba); the count is in the line under the box.
+export function SearchButton({ list }) {
+  return <button type="submit" disabled={!list.ok.length}>Search</button>;
 }

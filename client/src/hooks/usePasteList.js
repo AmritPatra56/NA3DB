@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { findIds, repeatsIn, yearLike } from "../pasteIds.js";
+import { findIds, repeatsIn, skippedWords, yearLike } from "../pasteIds.js";
 import { useApi } from "./useApi.js";
 
 // The IDs in a pasted text, checked against NA3DB (13.10). Every paste box design shares this.
@@ -30,5 +30,7 @@ export function usePasteList(text) {
     no: items.filter((x) => x.state === "no"),
     off: items.filter((x) => x.state === "off"),
     repeats: repeatsIn(text),
+    skipped: skippedWords(text),
+    empty: !text.trim(),
   };
 }

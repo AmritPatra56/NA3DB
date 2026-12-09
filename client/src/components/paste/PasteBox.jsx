@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useFileDrop } from "../../hooks/useFileDrop.js";
 import { goList } from "../../pasteGo.js";
 import { usePasteList } from "../../hooks/usePasteList.js";
-import { Chips, Counts, LeftOut, FileButton, Example, ClearButton, ShowButton } from "./PasteParts.jsx";
+import { Chips, Counts, LeftOut, Skipped, FileButton, Example, ClearButton, SearchButton } from "./PasteParts.jsx";
 
 // The main box turned into the list box (13.10): IDs picked out of any text and checked against NA3DB.
 function PasteBox({ start = "", onClose }) {
@@ -18,6 +18,7 @@ function PasteBox({ start = "", onClose }) {
                   onKeyDown={(e) => { if (e.key === "Escape") onClose(); }} />
         <Chips items={list.items} onFlip={list.flip} />
         <LeftOut list={list} />
+        <Skipped list={list} />
         <div className="paste_box_foot">
           <span><FileButton onText={setText} /> <span className="paste_hint">or drop one here</span></span>
           <span className="paste_box_right">
@@ -26,7 +27,7 @@ function PasteBox({ start = "", onClose }) {
           </span>
         </div>
       </div>
-      <ShowButton list={list} />
+      <SearchButton list={list} />
     </form>
   );
 }
