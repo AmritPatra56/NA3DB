@@ -79,13 +79,24 @@ test.describe("on phone", () => {
   });
 });
 
-test("the overview: title alone, two columns beside Views, R-work for X-ray", async ({ page, isMobile }) => {
+test("the overview: title alone, two even columns, Authors beside Published", async ({ page, isMobile }) => {
   await page.goto("/structure/4OPJ");
   const overview = page.locator(".overview");
   await expect(overview.locator(".overview_column").first()).toContainText("R-work");
-  const [left, right] = await overview.locator(".overview_column").all();
+  const [left, right] = await overview.locator(".overview_columns").first().locator(".overview_column").all();
   const a = await left.boundingBox();
   const b = await right.boundingBox();
   if (isMobile) expect(b.y).toBeGreaterThan(a.y + a.height - 1);
   else expect(Math.abs(a.y - b.y)).toBeLessThan(2);
+  const reference = overview.locator(".overview_reference .overview_column");
+  await expect(reference.first()).toContainText("Authors");
+  await expect(reference.last()).toContainText("Published");
+});
+
+test("the overview of an NMR entry: Published in the columns, Authors across the bottom", async ({ page }) => {
+  await page.goto("/structure/136D");
+  const overview = page.locator(".overview");
+  await expect(overview.locator(".overview_column").last()).toContainText("Published");
+  await expect(overview.locator(".overview_reference")).toHaveCount(0);
+  await expect(overview.locator(":scope > .detail_field").last()).toContainText("Authors");
 });

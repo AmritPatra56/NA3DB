@@ -12,9 +12,9 @@ function Fact({ row, pdbId, cited }) {
   );
 }
 
-// Two columns once the section is 520 px wide (style.css, .overview).
+// Two columns once the section is 520 px wide (style.css, .overview); the rule is in overview.js.
 function StructureFacts({ rows, pdbId, cited }) {
-  const { title, left, right } = overviewColumns(rows);
+  const { title, left, right, pair, wide } = overviewColumns(rows);
   const facts = (list) => list.map((row) => <Fact key={row.key} row={row} pdbId={pdbId} cited={cited} />);
   return (
     <div className="overview">
@@ -23,6 +23,12 @@ function StructureFacts({ rows, pdbId, cited }) {
         <div className="overview_column">{facts(left)}</div>
         <div className="overview_column">{facts(right)}</div>
       </div>
+      {pair.length > 0 && (
+        <div className="overview_columns overview_reference">
+          {pair.map((row) => <div key={row.key} className="overview_column">{facts([row])}</div>)}
+        </div>
+      )}
+      {wide && facts([wide])}
     </div>
   );
 }
