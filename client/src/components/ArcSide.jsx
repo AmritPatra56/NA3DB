@@ -2,6 +2,7 @@ import GlyphIcon from "./GlyphIcon.jsx";
 import { KIND, familyCounts, familyWords, isModified } from "../arcView.js";
 import { number } from "../format.js";
 import { bandColour } from "../napasco.js";
+import { copyWords } from "../symmetryCopy.js";
 
 function ArcSide({ pdbId, d, bands, L, on, fam, listRef, onHover, onPick, onFamily }) {
   const rowClass = (i) => (isModified(d, L, i) ? "av_modres" : undefined);
@@ -18,7 +19,7 @@ function ArcSide({ pdbId, d, bands, L, on, fam, listRef, onHover, onPick, onFami
           ))}
         </div>
         <p className="av_legend"><span>● Watson–Crick edge</span><span>■ Hoogsteen edge</span><span>▲ Sugar edge</span><span>filled cis · open trans</span></p>
-        <p className="av_copynote" hidden={!d?.strands.some((s) => s.symmetry)}>′ marks a symmetry copy from the crystal</p>
+        <p className="av_copynote" hidden={!d || !copyWords(d.strands)}>{d && copyWords(d.strands)}</p>
       </div>
       <div className="av_list" ref={listRef}>
         <table>

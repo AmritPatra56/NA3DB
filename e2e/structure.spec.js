@@ -116,3 +116,13 @@ test("pair ratings are a dot in the bar's colour and the word, never a box", asy
   expect(look.round).toBe("50%");
   expect(look.colour).toBe(look.legend);
 });
+
+test("a symmetry copy is explained under the 1D and on its name", async ({ page }) => {
+  await page.goto("/structure/4OPJ");
+  const note = page.locator("#view-1d .lbn_copynote");
+  await expect(note).toHaveText(/^B′ is a second copy of chain B\. The file stores only one copy;/);
+  await expect(page.locator("#view-1d .lbn_copyname")).toHaveAttribute("title", /^B′ is a second copy of chain B\./);
+  await page.goto("/structure/1TTT");
+  await expect(page.locator("#view-1d .lbn_lines")).toBeVisible();
+  await expect(page.locator("#view-1d .lbn_copynote")).toHaveCount(0);
+});

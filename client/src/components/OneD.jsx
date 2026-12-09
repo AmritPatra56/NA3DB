@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import LbnInfo from "./LbnInfo.jsx";
 import BandKey from "./BandKey.jsx";
+import { copyTitle, copyWords } from "../symmetryCopy.js";
 import { KEYS_TIP, LABEL, bandRuns, chainOptions, columnKeys, columnWords, goneRuns, lbnLines, litColumns, mapAsk, modelNote, pinKey, scrollFor, stepColumn } from "../lbn.js";
 import { bandColour } from "../napasco.js";
 import { isStepPick, stepColumns } from "../steps.js";
@@ -30,6 +31,18 @@ function follow(pre, map, i, middle) {
 }
 
 // kept: the page's kept nucleotide; not linked, the 1D follows it and reports its own taps (13.2).
+// Where each copy's name sits on the names line, so pointing at B′ says what it is.
+function copyNames(map) {
+  const out = [];
+  let at = 0;
+  map.seq.split("&").forEach((strand, n) => {
+    const s = map.strands.find((t) => t.key === map.shown[n]);
+    if (s?.symmetry) out.push({ at, n: Math.min(map.names[n].length, strand.length), title: copyTitle(map.names[n]) });
+    at += strand.length + 1;
+  });
+  return out;
+}
+
 function OneD({ pdbId, colourBy, glow, pin, kept: pageKept, link, model, tableRows, onFindRow }) {
   const { map, error, sel, chain, shown, kept, onPoint, onKeep } = useOneD(pdbId, pin, link, pageKept, glow?.chain ?? null, model);
   const side = useMedia(SIDE);
@@ -136,6 +149,8 @@ function OneD({ pdbId, colourBy, glow, pin, kept: pageKept, link, model, tableRo
   };
   const file = `/api/entries/${encodeURIComponent(map.pdb_id ?? pdbId)}/sequence_map${mapAsk(map.shown, model)}&format=text`;
   const note = modelNote(map);
+  const shownStrands = map.shown.map((k) => map.strands.find((s) => s.key === k)).filter(Boolean);
+  const copies = copyWords(shownStrands);
 
   return (
     <div className="lbn" data-entry={pdbId}>
@@ -160,6 +175,9 @@ function OneD({ pdbId, colourBy, glow, pin, kept: pageKept, link, model, tableRo
              aria-keyshortcuts="ArrowLeft ArrowRight Enter Escape">
           {text}
           {/* In ch, so they sit right even when drawn while the panel was hidden. */}
+          {copies && copyNames(map).map((c) => (
+            <span key={`c${c.at}`} className="lbn_copyname" title={c.title} style={{ left: `${c.at}ch`, width: `${c.n}ch` }}></span>
+          ))}
           {goneRuns(map, shown).map((r) => <span key={`x${r.at}`} className="lbn_gone" style={{ left: `${r.at}ch`, width: `${r.n}ch` }}></span>)}
           {glowCols.map((c) => <span key={`g${c}`} className="lbn_band lbn_glow" style={{ left: `${c}ch`, width: "1ch" }}></span>)}
           {words && ruler && [shown, ...words.partners].map((c, n) => (
@@ -173,6 +191,7 @@ function OneD({ pdbId, colourBy, glow, pin, kept: pageKept, link, model, tableRo
                tableRows={tableRows} onFindRow={onFindRow} />
       {banded && <BandKey bands={map.rows.flatMap((r) => r.bands ?? [])} />}
       {pinned !== null && <p className="lbn_keys">{KEYS_TIP}</p>}
+      {copies && <p className="lbn_note lbn_copynote">{copies}</p>}
       <p className="lbn_note">{map.rows.length ? "" : "No base pairs recorded. "}<a className="download download_small" href={file} download>Download as text</a></p>
     </div>
   );

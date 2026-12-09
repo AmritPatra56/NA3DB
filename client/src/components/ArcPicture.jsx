@@ -5,6 +5,7 @@ import ArcViewer from "./ArcViewer.jsx";
 import BandKey from "./BandKey.jsx";
 import { BANDS, bandColour } from "../napasco.js";
 import { number, counted } from "../format.js";
+import { copyWords } from "../symmetryCopy.js";
 
 function ArcPicture({ pdbId, colourBy, view, expanded, onExpand, onCollapse }) {
   const a = view.arcs;
@@ -65,7 +66,7 @@ function ArcPicture({ pdbId, colourBy, view, expanded, onExpand, onCollapse }) {
             {a.counts.modified > 0 && <span><i className="arc_mod"></i>modified</span>}
           </span>}
           {view.about.map((line) => <span key={line} className="arc_note">{line}</span>)}
-          {a.counts.copies > 0 && !view.assembly && <span className="arc_note">′ marks a copy from the crystal's symmetry</span>}
+          {a.counts.copies > 0 && !view.assembly && copyWords(a.chains) && <span className="arc_note">{copyWords(a.chains)}</span>}
           {view.note && (
             <span className="arc_note">
               {view.note.text}
