@@ -5,15 +5,27 @@
 Every entry is a real molecule whose structure was measured in a lab and
 published. NA3DB puts 1,489 of them behind one search box, so you can:
 
-- **find** them by id, molecule, author, organism or ligand
+- **find** them by id, molecule, author, organism, ion, ligand or a piece of sequence
+- **paste** a list of PDB ids and get just those
 - **narrow** them by how they were measured and what shape they take
-- **see** every base pair at a glance, drawn as arcs
+- **see** every base pair three ways: as a sequence with brackets (1D), as a
+  secondary structure drawing (2D) and as a model in space (3D), with 1D and 2D
+  linked so a base you point at lights up in both
 - **read** any one in full, compare chains with the same sequence, and **download** the data
 
 **1,489 structures · 50.7 million atoms · 1,487 confal scores · 96 NtC classes**
 
-The records come from the [Protein Data Bank](https://www.rcsb.org/), the
-backbone analysis from [DNATCO](https://dnatco.datmos.org/).
+Where the data comes from:
+
+| what | from |
+| --- | --- |
+| the entries: molecules, authors, ligands, atoms | the [Protein Data Bank](https://www.rcsb.org/) |
+| the backbone shape (NtC, CANA, confal) | [DNATCO](https://dnatco.datmos.org/) |
+| the base pairs and their NAPASCO scores | NApair |
+| the 2D drawings | [R2DT](https://github.com/r2dt-bio/R2DT), drawn from NApair's pairs |
+| the 3D view | [Moorhen](https://moorhen.org/), in the reader's browser |
+
+**Now:** 1,489 structures are loaded. The full archive, about 21,000, comes next.
 
 ## Contents
 
@@ -22,7 +34,7 @@ backbone analysis from [DNATCO](https://dnatco.datmos.org/).
 1. [Search in one minute](#1-search-in-one-minute)
 2. [Step by step](#2-step-by-step)
 3. [The structure page](#3-the-structure-page)
-4. [Reading the pictures](#4-reading-the-pictures): arcs, the sequence map, the conformation colours
+4. [Reading the pictures](#4-reading-the-pictures): 1D, 2D, 3D, the linked view, arcs, the sequence map, the conformation colours
 5. [The words on the screen](#5-the-words-on-the-screen)
 6. [Getting the data out](#6-getting-the-data-out)
 
@@ -63,7 +75,17 @@ names, source organisms and modified nucleotides all at once.
 The **Ligand** box in the filters finds what is bound: `SAM` gives 10
 structures, `MG` gives 507 with a magnesium ion.
 
-Three things to know:
+Two more ways in:
+
+- **A list of ids.** Press `Paste a list of IDs` under the box, paste or drop
+  a `.txt` or `.csv` file (up to 1,000 ids, any separators). Each id turns
+  green if NA3DB has it and red if not, before you search.
+- **A piece of sequence.** In `Filters`, under **Sequence search**, type at
+  least 4 letters of one RNA or DNA chain, like `GGAUCC`. U and T count the
+  same, and `N` is any base, `R` is A or G, `Y` is C or U, so `GNRA` finds
+  every GNRA loop. Each result shows where it matched.
+
+Good to know:
 
 - **Capitals never matter.**
 - **Punctuation is optional:** `zdna` finds `Z-DNA`.
@@ -72,9 +94,21 @@ Three things to know:
 - **A typo is not corrected silently:** `ribozime` finds nothing and offers
   `ribozyme (20)` as a link.
 
-Below the box on the front page, five **Browse** cards ask simple questions
-(what is it made of, how was it measured, which organism...). Each row has
-`Yes` and `No` buttons and a count, so you can build a search without typing.
+Below the box on the front page, five **Browse** cards ask simple questions,
+so you can build a search without typing. Each row has a count and a `Yes`
+button:
+
+| question | rows |
+| --- | --- |
+| What is it made of? | DNA, RNA, Protein |
+| Where is it from? | Eukaryotes, Bacteria, Archaea, Viruses, Chemically synthesised, and the top organisms of each |
+| How was it solved? | X-ray, Electron microscopy, NMR, each split by resolution |
+| Is it modified? | Modified nucleotides, Chemically modified nucleic acid analogs (PNA, LNA...) |
+| What is bound to it? | Ions, Ligands, Water |
+
+**Ions or ligands?** A bound molecule with no carbon is an ion (`MG`, `ZN`,
+`SO4`, `CL`); one with carbon is a ligand (`GOL`, `ATP`, `SAM`). Water is
+on its own.
 
 No login and no tracking. Nothing is loaded from another site until you open
 the 3D view.
@@ -102,20 +136,21 @@ Works the same on a laptop and a phone.
 
 ## 3. The structure page
 
-`/structure/1B23` holds everything about one entry, in four coloured groups.
+`/structure/1B23` holds everything about one entry, in coloured groups.
 
 | group | section | what is there |
 | --- | --- | --- |
+| Views | Views | the base pairs as 1D, 2D or 3D, and the Linked view. See [Reading the pictures](#4-reading-the-pictures) |
 | Overview | Overview | title, method, date, resolution, authors, sizes |
 | Composition | Molecules | each polymer, its chains and sequence, a copy button and a `FASTA` download |
 | | Sources | where each molecule came from: Natural, Expressed or Synthetic |
 | | Modified nucleotides | each code, its name, chain and positions |
 | | Ligands | each small molecule, linked to its RCSB page |
-| Structure | Base pairs | the arc picture, counts by kind, the pair families, a `CSV` download |
+| Structure | Base pairs | the arc picture, counts by kind, the pair families, bases that pair with more than one other (`3 bases: A9 A13 A22`), each pair's NAPASCO score, a `CSV` download |
 | | Conformation | confal score and percentile, and every NtC step grouped by shape, each colour named |
 | | Sequence map | sequence, backbone shape and every base pair on one ruler |
 | | Same sequence | every other chain in NA3DB with exactly this sequence, and a side-by-side comparison |
-| References | Citations | the primary paper, with DOI and PubMed links, and `Save reference` (RIS or BibTeX) |
+| References | Citation | the primary paper, with DOI and PubMed links, and `Save reference` (RIS or BibTeX) |
 | | Links and downloads | RCSB, FASTA, base pairs as CSV, the report, the entry as JSON |
 
 - **The sidebar** lists the sections and marks the one you are reading. On a
@@ -127,6 +162,26 @@ Works the same on a laptop and a phone.
 - **On each section's band**, `?` explains the terms and the chevron folds it.
 
 ## 4. Reading the pictures
+
+### Views: 1D, 2D and 3D
+
+The **Views** section at the top of a structure page shows the base pairs
+three ways. Pick one and it opens below.
+
+| view | what you see |
+| --- | --- |
+| **1D** | the sequence with every base pair in bracket rows (read it like the [Sequence map](#sequence-map) below). Point at a base to see what it pairs with. |
+| **2D** | the secondary structure of one chain, drawn by R2DT from this entry's own NApair pairs. Where pairs cross, the main helices are drawn first and the crossing pairs as pseudoknots. Tick a pair group to show or hide it, zoom with `−` and `+`, drag to move. |
+| **3D** | the model in Moorhen. It is downloaded from RCSB and its base pairs are found in your browser, so it only loads when you ask for it. |
+| **Linked view** | 1D and 2D side by side. Point at or tap a base in one and it lights up, with its partners, in the other. |
+
+- **Type or NAPASCO** above the views picks the colours: by pair type (the
+  same colours as the arcs below), or by NAPASCO score in shades of red,
+  grey meaning no score.
+- **Enlarge views** gives them the whole page; `Back` or `Esc` returns.
+- 3D will join the linked view later.
+- Some entries have no 2D drawing, when R2DT cannot draw them (for example the
+  DNA triplex `136D`). The page says so.
 
 ### Arc picture
 
@@ -215,8 +270,13 @@ difference.
 | **Experimental method** | How the shape was measured: X-ray diffraction, NMR or electron microscopy. |
 | **Polymer type** | What the entry is made of: `DNA`, `RNA`, `DNA/RNA`, or one of those with a protein, such as `Protein/RNA`. |
 | **Modified nucleotide** | A building block that is not one of the usual bases, nearly always a chemical change to one. `PSU` (pseudouridine) is the most common. |
-| **Ligand** | A small molecule bound to the structure: an ion (`MG`), a cofactor (`SAM`) or a drug. Water is left out. |
+| **Ion** | A bound molecule with no carbon in it: a metal like `MG` (magnesium, needed for RNA to fold), or a small inorganic one like `SO4`. |
+| **Ligand** | A bound molecule with carbon in it: a cofactor (`SAM`), a drug, or something from the crystal like glycerol (`GOL`). Water is counted on its own. |
+| **Nucleic acid analog** | A chemically changed backbone or sugar, not only a changed base: PNA, LNA, phosphorothioate, mirror-image L-RNA and others. |
 | **Base pair** | Two bases held together by hydrogen bonds. |
+| **NApair** | The program that finds and names every base pair in a structure. All pairs on NA3DB come from it. |
+| **NAPASCO** | A score from 0 to 100 for how well a pair matches known, well-made pairs. Each pair is rated *preferred*, *of concern*, or *not applicable* when it has no score. |
+| **R2DT** | The program that draws the 2D secondary structure from the pairs. |
 | **Leontis–Westhof family** | How two bases pair: which edge of each touches (**W**atson–Crick, **H**oogsteen, **S**ugar) and whether it is **c**is or **t**rans. `cWW` is the classic pair. Twelve families in all. |
 | **NtC class** | The shape of one step between two neighbouring nucleotides, one of 96, such as `AA00`. From DNATCO. |
 | **CANA class** | A group of similar NtC classes, one of 15, such as `AAA` (A-form). Each has its own colour. |
@@ -343,13 +403,17 @@ cd client && npm run dev     # Vite on :5173, forwards /api and the files to :40
 Open <http://localhost:5173>. `API_TARGET=http://localhost:4001 npm run dev`
 points Vite at another server.
 
-**Test.** Two suites, both against real code, no mocks of the database:
+**Test.** Against real code, no mocks of the database:
 
 ```bash
-npm test                     # server: 656 tests on na3db_test, about twenty seconds
-cd client && npm test        # pages: 101 Vitest tests, no database
+npm test                     # server: about 750 tests on na3db_test
+cd client && npm test        # pages: about 250 Vitest tests, no database
 cd client && npm run lint    # ESLint
+npm run e2e                  # the site in a real browser (Playwright), desktop and phone
+deploy/check.sh              # all of the above plus the loader tests, in order; stops at the first failure
 ```
+
+**Run `deploy/check.sh` before every merge and every deploy.**
 
 | file | checks |
 | --- | --- |
@@ -362,8 +426,11 @@ cd client && npm run lint    # ESLint
 | `seqmap.test.js`, `sameseq.test.js` | the sequence map and the chain comparison |
 | `suggest.test.js`, `taxonomy.test.js` | "Did you mean", suggestions, organism names |
 | `report.test.js`, `zip.test.js` | the report tables and the ZIP |
+| `layout2d.test.js`, `pick.test.js` | the 2D layouts and picking a pair |
+| `db/napair_rules.test.js` | the NApair data rules |
 | `theme.test.js`, `arrow.test.js` | both dark-theme blocks agree, one arrow everywhere |
 | `client/test/` | the React helpers, hooks and pages |
+| `e2e/` | whole pages in a real browser: landing, search, structure, downloads, errors |
 
 **Load the real data.** The 1,489 structures come from DNATCO CIF files, which
 are not in this repository.
@@ -388,6 +455,28 @@ running it plain would add its rows twice. `db/test_load_safety.py` checks
 all of this against the test database
 (`python3 -m unittest db/test_load_safety.py`).
 
+**Then the base pairs, from NApair.** One `*_napair.cif` file per entry:
+
+```bash
+python3 db/load_napair.py --dir /path/to/napair_files                  # all of them
+python3 db/load_napair.py --dir /path/to/napair_files --only 1A4D,5J8B # just these
+python3 db/load_napair.py --dir /path/to/napair_files --reload         # replace ones already loaded
+python3 db/load_napair_curated.py --file ndb-bp-ext-curated.cif        # the curated reference set, once
+node --env-file=.env db/check_napair.mjs                               # checks the data rules, lists what breaks
+```
+
+**Then the 2D drawings.** R2DT draws them from the pairs already loaded, so
+this comes after NApair. Making them is slow; loading them is quick.
+
+```bash
+python3 db/make_layouts_2d.py --cifs /path/to/cif_files --out layouts --jobs 8   # one RNA chain at a time
+python3 db/make_group_layouts_2d.py --out layouts --jobs 8                       # strands that pair together, like duplexes
+python3 db/load_layouts_2d.py --dir layouts                                      # into the database
+```
+
+So the full order for new data is: `load_cif.py`, `load_napair.py`, the
+three 2D scripts, then the files below.
+
 After a load that brings new entries, refresh the files built from the data:
 
 ```bash
@@ -409,8 +498,9 @@ new one instead.
 
 ## 9. Shipping to a.na3db.org
 
-1. Commit on the feature branch, fast-forward `main` to it, push both.
-2. On the server, run:
+1. Run `deploy/check.sh` on the laptop. Everything must pass.
+2. Commit on the feature branch, fast-forward `main` to it, push both.
+3. On the server, run:
 
    ```bash
    /opt/na3db/main/app/deploy/update.sh
@@ -508,7 +598,13 @@ only shows what `/api` sends. Every page address returns the same
 | `suggest.js` | "Did you mean" and the suggestions under the search box |
 | `taxonomy.js` | which organisms a typed name means (`mouse` is *Mus musculus*), from `taxonomy.json` |
 | `sameseq.js` | compares two chains with the same sequence |
+| `seq_match.js` | where a sequence search matched, for the result cards |
+| `napair_rows.js` | puts made-up NApair pairs into the test database, for tests only |
 | `cite.js` | the citation as RIS and BibTeX |
+| `gate.js` | lets only a few heavy requests run at once; the rest wait their turn, so a busy moment slows the site instead of breaking it |
+| `csp.js` | the browser may run only the scripts we wrote |
+| `client_error.js` | a page that breaks in a reader's browser is logged on the server |
+| `viewer_gzip.js` | sends the 3D viewer's big files compressed, made once per image build |
 | `help_texts.js` | the wording of every `?` note. Edit text here. |
 | `db.js` | the only file that opens a database connection |
 | `citations.json`, `taxonomy.json` | built from the data by the scripts in `db/` (section 8) |
@@ -518,9 +614,15 @@ only shows what `/api` sends. Every page address returns the same
 
 | file | job |
 | --- | --- |
-| `migrations/*.sql` | the schema, one file per change, applied in number order (001 to 016) |
+| `migrations/*.sql` | the schema, one file per change, applied in number order (001 to 023) |
 | `migrate.mjs` | applies what has not run yet. Safe to run twice. |
 | `load_cif.py` | reads DNATCO CIF files into the tables |
+| `load_napair.py`, `load_napair_curated.py` | read NApair's base pairs and its curated reference set |
+| `napair_rules.sql`, `check_napair.mjs` | rules the NApair data must follow, and the script that checks them |
+| `make_layouts_2d.py`, `make_group_layouts_2d.py`, `load_layouts_2d.py` | make the 2D drawings with R2DT and load them |
+| `r2dt/` | turns NApair's pairs into the input R2DT reads |
+| `review_analogs.mjs` | lists residue codes that may be new nucleic acid analogs, about twice a year |
+| `fixtures/`, `load_test_fixtures.py` | made-up NApair entries for the test database |
 | `backfill_assemblies.py` | fills the assembly tables for entries loaded before migration 016 |
 | `fetch_taxonomy.mjs`, `fetch_citations.mjs`, `build_citations.mjs` | build `taxonomy.json` and `citations.json` |
 | `seed.sql` | the 120 sample entries, for development and tests. Made by `make_seed.mjs`. |
@@ -621,6 +723,7 @@ All JSON unless noted. Filters go in the query string, the same as on the websit
 | `GET /api/stats` | `{"total":1489,"updated":...}` |
 | `GET /api/fields` | every filter, column and sort the API understands (never the SQL) |
 | `GET /api/count` | how many entries a search finds |
+| `GET /api/ids?ids=1B23,9ZZZ` | which ids of a pasted list NA3DB does not have: `{"not_found":["9ZZZ"]}` |
 | `GET /api/entries` | one page of results. Takes `page`, `sort`, `per_page`, `match`. A search that finds nothing adds `suggestions` |
 | `GET /api/pill_counts` | how many entries each pill option finds |
 | `GET /api/browse` | the front page's Browse cards with their counts |
@@ -638,11 +741,13 @@ All JSON unless noted. Filters go in the query string, the same as on the websit
 | `GET /api/entries/:id/base_pairs` | every base pair of the first model. `?format=csv` for a file |
 | `GET /api/entries/:id/arcs` | the arc layout, for the full-screen viewer |
 | `GET /api/entries/:id/sequence_map` | the sequence map. `?format=text` for the dot-bracket file |
+| `GET /api/entries/:id/layout_2d` | the 2D drawing: where each nucleotide sits, per chain |
 | `GET /api/entries/:id/same_sequence` | the chains sharing a sequence with this entry |
 | `GET /api/same_sequence/compare?a=&b=` | two chains compared, each given as `ENTRY:CHAIN` |
 | `GET /structure/:id/fasta` | FASTA of every molecule. `?only=na` for nucleic acids only |
 | `GET /structure/:id/fasta/:entity` | FASTA of one molecule |
 | `GET /structure/:id/citation?format=ris` | the primary citation, `ris` or `bib` |
+| `POST /api/client_error` | used by the pages themselves, to log a page that broke |
 
 **The report**, same filters as a search
 
@@ -658,11 +763,12 @@ Filter parameters:
 | parameter | matches |
 | --- | --- |
 | `q` | the one search box |
-| `entry_id`, `author_name`, `entity_name`, `source_organism`, `nonstandard_residue`, `expression_host`, `assigned_ntc` | contains, any case |
-| `ligand` | the exact code (`SAM`), or 3+ letters of the name |
+| `entry_id`, `author_name`, `entity_name`, `source_organism`, `nonstandard_residue`, `expression_host`, `assigned_ntc` | contains, any case. `entry_id` also takes a list: `1B23,119D,1FUF` |
+| `ligand` | the exact code (`SAM`, `MG`), or 3+ letters of the name |
+| `na_sequence` | a piece of one RNA or DNA chain, 4+ letters; U = T, IUPAC codes work (`GNRA`) |
 | `taxonomy_id` | exact number |
 | `confal_min`, `confal_max`, `resolution_min`, `resolution_max` | a range |
-| `experimental_method`, `polymer_type`, `monomer_flag`, `source_kind`, `modification`, `has_ligand`, `has_water`, `synthetic` | one of, comma-separated |
+| `experimental_method`, `polymer_type`, `monomer_flag`, `source_kind`, `modification`, `analog`, `has_ion`, `has_ligand`, `has_water`, `synthetic` | one of, comma-separated |
 | `not_<key>` | the opposite of that one filter |
 | `match` | `contains` (default) or `excludes`, which flips the whole search |
 
@@ -703,6 +809,11 @@ The database takes 9.6 GB, 7.6 GB of it atom coordinates.
 
 ## 15. Not done yet
 
+- **Only 1,489 structures so far.** The full archive, about 21,000, is next;
+  the server now has the space for it.
+- **3D is not in the linked view yet.** 1D and 2D are linked; linking 3D
+  needs work on the viewer side.
+- **Some entries have no 2D drawing**, where R2DT cannot draw them.
 - **Two structures have no confal score** (`2JJA`, `363D`). DNATCO gave none. Expected.
 - **Some molecule names miss a space** (`DNA-directedRNA polymerase`, 47 rows),
   as in the source data.
