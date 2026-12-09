@@ -535,7 +535,7 @@ new one instead.
 | file | what it does |
 | --- | --- |
 | `deploy/update.sh` | the update above |
-| `deploy/backup.sh` | a database dump on the server, by hand, keeping the last 7 days |
+| `deploy/backup.sh` | a database dump into `/data/backups`, every Sunday night and after each data load, keeping the newest 4 |
 | `deploy/pull_copy.sh` | run on the laptop: a copy of what only the server has |
 | `deploy/restore_drill.sh` | run on the laptop: proves a dump restores, and how fast |
 | `deploy/na3db.org.nginx` | the web server in front of the app |
@@ -666,7 +666,8 @@ podman restart na3db-main-app
 **5. After the switch.** Refresh `taxonomy.json` and `citations.json` for
 the new entries (the commands under "Load the real data" above), commit them
 and ship with `deploy/update.sh`. From then on the server, not the laptop,
-holds the main copy of the data, so it needs its own backups.
+holds the main copy of the data: run `deploy/backup.sh` after every data load
+(it also runs every Sunday night).
 
 ### A copy off the server
 
@@ -685,8 +686,11 @@ that fails half way is removed. `restore_drill.sh` loads the dump into a new,
 empty database, says how long it took, compares every table's row count with
 the laptop's `na3db`, and removes the database again (`--keep` leaves it).
 
-There is no nightly backup on the server: its database only changes when we
-ship data from the laptop, which holds the master copy.
+After the full load the server holds the only full copy of the data.
+`deploy/backup.sh` dumps it into `/data/backups` every Sunday at 03:00
+(`/etc/cron.d/na3db-backup`) and should be run by hand after every data load;
+the newest 4 are kept. A dump of the full database takes about 90 minutes.
+Michal's backup should copy `/data/backups` off the server (asked Dec 2026).
 
 ### The 3D viewer
 
