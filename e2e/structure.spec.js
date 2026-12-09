@@ -143,3 +143,16 @@ test("every table head is a field label and number columns sit right in mono", a
   expect(look.nums).toBeGreaterThan(0);
   expect(look.numLook).toEqual(["right true"]);
 });
+
+test("Type | NAPASCO is one joined switch, the chosen side filled", async ({ page }) => {
+  await page.goto("/structure/1ANR");
+  const sw = page.locator(".colour_switch .segmented").first();
+  const look = await sw.evaluate((el) => {
+    const [a, b] = el.querySelectorAll("button");
+    const s = getComputedStyle(el), on = getComputedStyle(a), off = getComputedStyle(b);
+    return { border: s.borderTopWidth !== "0px", radius: s.borderRadius, touch: b.getBoundingClientRect().left - a.getBoundingClientRect().right,
+             font: `${on.fontSize} ${on.fontWeight}`, filled: on.backgroundColor !== off.backgroundColor, pressed: a.getAttribute("aria-pressed") };
+  });
+  expect(look).toMatchObject({ border: true, radius: "6px", font: "13px 600", filled: true, pressed: "true" });
+  expect(look.touch).toBeLessThan(2);
+});

@@ -360,32 +360,50 @@ body {
 .pair_switch {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 8px;
     font-size: 12px;
 }
 
-.pair_switch_say {
-    margin-right: 4px;
-    color: var(--text-muted);
+.pair_switch_say { color: var(--text-muted); }
+
+/* Segmented toggle (visual identity, section 7): one shared border, the
+   chosen segment filled with the accent, 13px/600, 7px by 14px. */
+.segmented,
+.match_switch,
+.view_switch {
+    display: flex;
+    border: 1px solid var(--input-border);
+    border-radius: 6px;
+    overflow: hidden;
 }
 
-.pair_switch_button {
-    padding: 4px 10px;
-    border-radius: 6px;
+.segmented button,
+.match_switch button,
+.view_switch button {
+    padding: 7px 14px;
     font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
     color: var(--text-muted);
     background-color: transparent;
-    border: 1px solid var(--input-border);
+    border: none;
     cursor: pointer;
-    transition: background-color 0.2s, border-color 0.2s;
 }
 
-.pair_switch_button:hover { border-color: var(--input-border-hover); }
+.segmented button + button,
+.match_switch button + button,
+.view_switch button + button { border-left: 1px solid var(--input-border); }
 
-.pair_switch_button[aria-pressed="true"] {
+.segmented button:hover,
+.match_switch button:hover,
+.view_switch button:hover { color: var(--text); }
+
+.segmented button[aria-pressed="true"],
+.match_switch button[aria-pressed="true"],
+.view_switch button[aria-pressed="true"] {
     color: var(--on-accent);
     background-color: var(--accent);
-    border-color: var(--accent);
 }
 
 /* -----------------------bodies------------------------------- */
@@ -1915,39 +1933,8 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     grid-column: 1;
     grid-row: 1 / span 2;
     justify-self: start;
-
-    display: flex;
-    border: 1px solid var(--input-border);
-    border-radius: 6px;
-    overflow: hidden;
 }
 
-.match_switch button {
-    padding: 8px 14px;
-
-    font: inherit;
-    font-size: 12px;
-    font-weight: 600;
-
-    color: var(--text-muted);
-    background-color: transparent;
-    border: none;
-
-    cursor: pointer;
-}
-
-.match_switch button + button {
-    border-left: 1px solid var(--input-border);
-}
-
-.match_switch button:hover {
-    color: var(--text);
-}
-
-.match_switch button[aria-pressed="true"] {
-    color: var(--on-accent);
-    background-color: var(--accent);
-}
 
 .top_search input {
     width: 520px;
@@ -2327,39 +2314,9 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 }
 
 .view_switch {
-    display: flex;
     flex-shrink: 0; /* the sort menu gives way instead: squeezed, Lines read "Lir" (10.22) */
-    border: 1px solid var(--input-border);
-    border-radius: 6px;
-    overflow: hidden;
 }
 
-.view_switch button {
-    padding: 6px 14px;
-
-    font: inherit;
-    font-size: 12px;
-    font-weight: 600;
-
-    color: var(--text-muted);
-    background-color: transparent;
-    border: none;
-
-    cursor: pointer;
-}
-
-.view_switch button + button {
-    border-left: 1px solid var(--input-border);
-}
-
-.view_switch button:hover {
-    color: var(--text);
-}
-
-.view_switch button[aria-pressed="true"] {
-    color: var(--on-accent);
-    background-color: var(--accent);
-}
 
 /* <---------------------report preview---------------------------> */
 
