@@ -432,14 +432,22 @@ deploy/check.sh              # all of the above plus the loader tests, in order;
 | `client/test/` | the React helpers, hooks and pages |
 | `e2e/` | whole pages in a real browser: landing, search, structure, downloads, errors |
 
-**Load the real data.** The 1,489 structures come from DNATCO CIF files, which
-are not in this repository.
+**Load the real data.** The structures come from CIF files that are not in
+this repository: one `{id}_annotated.cif` per entry, holding the structure,
+its DNATCO conformers and its NApair base pairs together (older `{id}.cif`
+files work too). Load the NApair curated reference set first, once: every
+base pair is checked against it.
 
 ```bash
-python3 db/load_cif.py --backup backups --cif /path/to/1dn8.cif            # one file first, prints a check
-python3 db/load_cif.py --backup backups --cif-dir /path/to/dnatco_files    # all of them, about 90 minutes
-python3 db/load_cif.py --backup backups --reload --cif /path/to/6wlo.cif   # redo one finished file
+python3 db/load_napair_curated.py --file ndb-bp-ext-curated.cif            # first, once
+python3 db/load_cif.py --backup backups --cif /path/to/1b23_annotated.cif  # one file first, prints a check
+python3 db/load_cif.py --backup backups --cif-dir /path/to/cif_files       # all of them
+python3 db/load_cif.py --backup backups --reload --cif /path/to/6wlo_annotated.cif   # redo one finished file
 ```
+
+Anything a file could not give (a table skipped, an entry kept out, an entry
+with no atoms or no pairs) is listed in `load-report-<date>.tsv`, or the file
+named with `--report`. A clean run writes no report.
 
 It writes to `na3db` only, never `na3db_test`. **It dumps the database into
 the `--backup` folder before it changes anything**, and does not start if the
@@ -455,27 +463,40 @@ running it plain would add its rows twice. `db/test_load_safety.py` checks
 all of this against the test database
 (`python3 -m unittest db/test_load_safety.py`).
 
-**Then the base pairs, from NApair.** One `*_napair.cif` file per entry:
+Then check the pairs against the data rules:
+
+```bash
+node --env-file=.env db/check_napair.mjs                               # lists what breaks
+```
+
+NApair pairs kept in separate `*_napair.cif` files (the older way) load with
+`load_napair.py`, after the curated set:
 
 ```bash
 python3 db/load_napair.py --dir /path/to/napair_files                  # all of them
 python3 db/load_napair.py --dir /path/to/napair_files --only 1A4D,5J8B # just these
 python3 db/load_napair.py --dir /path/to/napair_files --reload         # replace ones already loaded
-python3 db/load_napair_curated.py --file ndb-bp-ext-curated.cif        # the curated reference set, once
-node --env-file=.env db/check_napair.mjs                               # checks the data rules, lists what breaks
 ```
 
 **Then the 2D drawings.** R2DT draws them from the pairs already loaded, so
-this comes after NApair. Making them is slow; loading them is quick.
+this comes after the pairs. The group drawings start from the single-chain
+drawings in the database, so load those before making the groups. Making them
+is slow; loading them is quick.
 
 ```bash
-python3 db/make_layouts_2d.py --cifs /path/to/cif_files --out layouts --jobs 8   # one RNA chain at a time
-python3 db/make_group_layouts_2d.py --out layouts --jobs 8                       # strands that pair together, like duplexes
-python3 db/load_layouts_2d.py --dir layouts                                      # into the database
+python3 db/make_layouts_2d.py --cifs /path/to/cif_files --out layouts --jobs 8   # 1. one RNA chain at a time
+python3 db/load_layouts_2d.py --dir layouts                                      # 2. into the database
+python3 db/make_group_layouts_2d.py --out layouts --jobs 8                       # 3. strands that pair together, like duplexes
+python3 db/load_layouts_2d.py --dir layouts                                      # 4. into the database again
 ```
 
-So the full order for new data is: `load_cif.py`, `load_napair.py`, the
-three 2D scripts, then the files below.
+A stopped run can be started again: drawings already made are kept, and so are
+the chains that could not be drawn (written in `layouts/log.tsv` and
+`layouts/log_groups.tsv`), so they are not tried again. `--retry` tries those
+again. A layout file the database refuses is listed, and the others still load.
+
+So the full order for new data is: the curated set, `load_cif.py`, the 2D
+scripts in the order above, then the files below.
 
 After a load that brings new entries, refresh the files built from the data:
 
@@ -614,9 +635,9 @@ only shows what `/api` sends. Every page address returns the same
 
 | file | job |
 | --- | --- |
-| `migrations/*.sql` | the schema, one file per change, applied in number order (001 to 023) |
+| `migrations/*.sql` | the schema, one file per change, applied in number order (001 to 024) |
 | `migrate.mjs` | applies what has not run yet. Safe to run twice. |
-| `load_cif.py` | reads DNATCO CIF files into the tables |
+| `load_cif.py` | reads the CIF files (structure, DNATCO, NApair pairs) into the tables |
 | `load_napair.py`, `load_napair_curated.py` | read NApair's base pairs and its curated reference set |
 | `napair_rules.sql`, `check_napair.mjs` | rules the NApair data must follow, and the script that checks them |
 | `make_layouts_2d.py`, `make_group_layouts_2d.py`, `load_layouts_2d.py` | make the 2D drawings with R2DT and load them |
