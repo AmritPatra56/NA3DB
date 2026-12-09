@@ -391,6 +391,52 @@ class Load(WithZZNP):
         self.assertEqual(self.counts(), [1, 1, 1, 1, 1, 1, 1])
 
 
+class OneFile(WithZZNP):
+    """Kuba's files hold the structure, NtC and NApair in one {id}_annotated.cif;
+    load_cif.py loads all of it in one transaction."""
+
+    lc = _module("load_cif")
+
+    def path(self):
+        return Path(self.dir.name) / f"{ID.lower()}_annotated.cif"
+
+    def load_one(self, pairs_text, reload=False):
+        self.remove_entry()
+        self.path().write_text(STRUCTURE + pairs_text)
+        with ln.psycopg.connect(self.uri) as c:
+            return self.lc.load_one(c, str(self.path()), self.lc.entry_id_from(self.path()), reload)
+
+    def loaded(self):
+        with ln.psycopg.connect(self.uri) as c:
+            return bool(c.execute("SELECT 1 FROM loaded_entries WHERE entry_id = %s", (ID,)).fetchone())
+
+    def test_structure_and_pairs_load_together(self):
+        S = self.load_one(napair())
+        self.assertTrue(self.loaded())
+        self.assertEqual(self.counts(), [1, 1, 1, 1, 1, 1, 1])
+        self.assertEqual(S["ndb_base_pair_list"], 1)
+
+    def test_bad_pairs_keep_the_whole_entry_out(self):
+        with self.assertRaisesRegex(Exception, "columns not in the table"):
+            self.load_one(napair(pair=PAIR + " x", extra_col="\n_ndb_base_pair_list.new_item"))
+        self.assertFalse(self.loaded())
+        with ln.psycopg.connect(self.uri) as c:
+            self.assertIsNone(c.execute("SELECT 1 FROM entry WHERE id = %s", (ID,)).fetchone())
+
+    def test_reload_replaces_the_pairs(self):
+        self.load_one(napair())
+        with ln.psycopg.connect(self.uri) as c:
+            self.lc.load_one(c, str(self.path()), ID, reload=True)
+        self.assertEqual(self.counts(), [1, 1, 1, 1, 1, 1, 1])
+
+    def test_without_the_curated_set_it_says_so(self):
+        from unittest import mock
+        with mock.patch.object(self.lc, "curated_set_loaded", return_value=False):
+            with self.assertRaisesRegex(Exception, "load_napair_curated"):
+                self.load_one(napair())
+        self.assertFalse(self.loaded())
+
+
 @unittest.skipUnless(ENV.exists(), "no .env.test")
 class Curated(unittest.TestCase):
     """load_napair_curated.py, each test in a transaction that is rolled back."""

@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
-"""Loads DNATCO-extended mmCIF files into PostgreSQL (tiers T1-T9).
+"""Loads DNATCO-extended mmCIF files into PostgreSQL (tiers T1-T9), and the
+NApair base pairs when the file holds them too (Kuba's {id}_annotated.cif).
 
 Usage:
     python3 db/load_cif.py --cif 6cly.cif
     python3 db/load_cif.py --cif-dir ./dnatco_extended_1500
+    python3 db/load_cif.py --cif-dir /data/cif_files     # {id}_annotated.cif
     python3 db/load_cif.py --cif-dir <dir> --reload
+
+Files with NApair pairs need the curated set first: db/load_napair_curated.py.
 """
 
 import os, re, sys, time, logging, argparse, subprocess, traceback
+import importlib.util
 from pathlib import Path
 from datetime import date
 
@@ -15,6 +20,11 @@ from functools import lru_cache
 
 import psycopg
 from gemmi import cif
+
+# By path, so it works however this file is run or imported.
+_spec = importlib.util.spec_from_file_location("load_napair", Path(__file__).with_name("load_napair.py"))
+ln = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(ln)
 
 # Embedded mode only; missing is fine, the normal path uses a real server.
 try:
@@ -93,9 +103,32 @@ def backup_before_load(folder):
 
 
 def entry_id_from(path):
-    """The PDB id a file holds, taken from its name. Checked against all 1,489
-    files: the filename always matches the data_ block inside."""
-    return Path(path).stem.upper()
+    """The PDB id a file holds, taken from its name: 1b23.cif and
+    1b23_annotated.cif are both 1B23. Checked against all 1,489 old files and
+    Kuba's 21,553: the name always matches the data_ block inside."""
+    return Path(path).stem.split("_")[0].upper()
+
+
+def curated_set_loaded(conn):
+    with conn.cursor() as cur:
+        cur.execute("SELECT EXISTS (SELECT 1 FROM ndb_base_pair_list_curated)")
+        return cur.fetchone()[0]
+
+
+def load_pairs(conn, entry_id, text):
+    """The NApair tables inside the same file, in the entry's transaction.
+    Old DNATCO files have none. Raises on any problem, so the whole entry is
+    rolled back: a structure is never saved without its pairs."""
+    data = ln.rows(_block(text))
+    if not any(data.values()):
+        return {}
+    if not curated_set_loaded(conn):
+        raise ValueError("NApair pairs need the curated set: run db/load_napair_curated.py first")
+    with conn.cursor() as cur:
+        known = ln.table_columns(cur)
+    S = ln.load_entry(conn, entry_id, data, known, reload=False)
+    log.info("    NApair: %d pairs, %d unpaired", S["ndb_base_pair_list"], S["ndb_base_unpaired_list"])
+    return S
 
 
 def already_loaded(conn):
@@ -172,9 +205,12 @@ def load_one(conn, path, entry_id, reload=False):
     try:
         with conn.cursor() as cur:
             if reload:
+                # NApair rows go too: their tables cascade from entry.
                 cur.execute("DELETE FROM entry WHERE id = %s", (entry_id,))
-            S = process_cif(cur, conn, path)
+            text = Path(path).read_text(encoding="utf-8", errors="replace")
+            S = process_cif(cur, conn, path, text)
             if S:
+                S.update(load_pairs(conn, entry_id, text))
                 mark_loaded(conn, cur, entry_id, path)
             else:
                 conn.rollback()
@@ -1053,8 +1089,9 @@ def load_pdbx_validate_rmsd_angle(cur, eid, text):
 #  MAIN FILE PROCESSOR
 # ══════════════════════════════════════════════════════════════════════════════
 
-def process_cif(cur, conn, filepath: str) -> dict:
-    text = Path(filepath).read_text(encoding="utf-8", errors="replace")
+def process_cif(cur, conn, filepath: str, text: str = None) -> dict:
+    if text is None:
+        text = Path(filepath).read_text(encoding="utf-8", errors="replace")
     m = re.search(r"^data_(\S+)", text, re.MULTILINE)
     if not m:
         log.warning("  No data_ block: %s", filepath); return {}
@@ -1360,7 +1397,7 @@ def main():
     log.info("══════════════════════════════════════════════════")
     log.info("  %-40s  %s", "Table", "Rows")
     log.info("  " + "-"*50)
-    for t in ALL_TABLES:
+    for t in ALL_TABLES + ln.TABLES:
         log.info("  %-40s  %d", t, totals.get(t, 0))
 
     # Refresh the search view; CONCURRENTLY keeps it readable meanwhile.

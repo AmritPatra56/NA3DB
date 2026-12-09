@@ -82,7 +82,11 @@ def parse(text: str, tables: list = TABLES) -> dict:
     """
     if not re.search(r"^data_", text, re.MULTILINE):
         text = "data_napair\n" + text
-    block = cif.read_string(text)[0]
+    return rows(cif.read_string(text)[0], tables)
+
+
+def rows(block, tables: list = TABLES) -> dict:
+    """parse() for a block already read, e.g. a whole {id}_annotated.cif in load_cif.py."""
     out = {}
     for t in tables:
         table = block.find_mmcif_category(f"_{t}.")

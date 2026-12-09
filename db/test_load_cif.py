@@ -31,6 +31,12 @@ def cif(entry: str) -> str:
         return f.read()
 
 
+class FileName(unittest.TestCase):
+    def test_old_and_annotated_names_give_the_id(self):
+        self.assertEqual(lc.entry_id_from("/x/1b23.cif"), "1B23")
+        self.assertEqual(lc.entry_id_from("/data/cif_files/1b23_annotated.cif"), "1B23")
+
+
 class SingleRow(unittest.TestCase):
     def test_key_value_category_is_one_row(self):
         text = "#\n_entity_src_gen.entity_id 1\n_entity_src_gen.pdbx_gene_src_scientific_name 'Thermus aquaticus'\n#\n"
