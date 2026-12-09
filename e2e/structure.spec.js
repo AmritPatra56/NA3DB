@@ -100,3 +100,19 @@ test("the overview of an NMR entry: Published in the columns, Authors across the
   await expect(overview.locator(".overview_reference")).toHaveCount(0);
   await expect(overview.locator(":scope > .detail_field").last()).toContainText("Authors");
 });
+
+test("pair ratings are a dot in the bar's colour and the word, never a box", async ({ page }) => {
+  await page.goto("/structure/4OPJ");
+  await page.locator("#bp-all summary").click();
+  const cell = page.locator(".pair_table .rating_cell").first();
+  await expect(cell).toBeVisible();
+  const look = await cell.evaluate((c) => {
+    const dot = getComputedStyle(c.querySelector("i"));
+    const legend = document.querySelector(`.pair_legend i.${c.querySelector("i").className}`);
+    return { box: getComputedStyle(c).borderTopStyle, round: dot.borderRadius, colour: dot.backgroundColor,
+             legend: legend && getComputedStyle(legend).backgroundColor };
+  });
+  expect(look.box).toBe("none");
+  expect(look.round).toBe("50%");
+  expect(look.colour).toBe(look.legend);
+});

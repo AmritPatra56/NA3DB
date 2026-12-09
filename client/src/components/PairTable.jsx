@@ -4,6 +4,7 @@ import { rowKey } from "../lbn.js";
 import { ratingLabel, metricCell, rmsdCell } from "../napasco.js";
 
 // Every pair (12.12), with NApair's class and NAPASCO columns.
+// Every rating gets the same quiet mark: a dot in the bar's colour, then the word (visual identity, section 8).
 // Longer lists scroll in their own box; a short one shows in full, so it never scrolls by a few pixels.
 const LONG_LIST = 40;
 
@@ -33,14 +34,14 @@ function PairTable({ pairs, rowOn, find, onShowPair }) {
             </tr>
             {pairs.map((p) => (
               <tr key={rowKey(p)} data-a={p.ends[0]} data-b={p.ends[1]}
-                  className={[rowKey(p) === rowOn && "pair_on", p.rating === "of_concern" && "pair_concern"].filter(Boolean).join(" ") || undefined}>
+                  className={rowKey(p) === rowOn ? "pair_on" : undefined}>
                 <td>{p.chain}</td>
                 <td><a className="pair_show" href="#views"
                        onClick={(e) => { e.preventDefault(); onShowPair(p.ends[0], p.ends[1], rowKey(p)); }}>{p.pair}</a></td>
                 <td title={p.name}>{p.family}</td>
                 <td title={p.sub_class ?? undefined}>{p.class}</td>
                 <td className="pair_num">{metricCell(p.napasco)}</td>
-                <td>{p.rating === "of_concern" ? <span className="concern_tag">of concern</span> : ratingLabel(p.rating)}</td>
+                <td>{p.rating && <span className="rating_cell"><i className={`rating_${p.rating}`}></i>{ratingLabel(p.rating)}</span>}</td>
                 <td className="pair_num">{rmsdCell(p.rmsd)}</td>
                 <td>{p.nearest}</td>
               </tr>
