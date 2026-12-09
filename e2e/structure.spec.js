@@ -156,3 +156,17 @@ test("Type | NAPASCO is one joined switch, the chosen side filled", async ({ pag
   expect(look).toMatchObject({ border: true, radius: "6px", font: "13px 600", filled: true, pressed: "true" });
   expect(look.touch).toBeLessThan(2);
 });
+
+test("only buttons that make a file wear the download style; the rest are outlined", async ({ page }) => {
+  await page.goto("/structure/1ANR");
+  await page.locator(".cite_copy").waitFor();
+  const look = await page.evaluate(() => {
+    const shown = (s) => [...document.querySelectorAll(s)].filter((e) => e.offsetParent);
+    const notFiles = shown(".download").filter((e) => e.tagName === "BUTTON" && !/as |FASTA|CSV|JSON|reference|Download/i.test(e.textContent));
+    const sec = shown(".secondary").map((e) => { const s = getComputedStyle(e); return `${s.fontWeight} ${s.backgroundColor === "rgba(0, 0, 0, 0)" || e.getAttribute("aria-pressed") === "true"}`; });
+    return { notFiles: notFiles.map((e) => e.textContent.trim()), sec: [...new Set(sec)], copy: shown(".cite_copy.secondary").length };
+  });
+  expect(look.notFiles).toEqual([]);
+  expect(look.sec).toEqual(["600 true"]);
+  expect(look.copy).toBe(1);
+});

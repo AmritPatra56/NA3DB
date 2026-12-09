@@ -731,22 +731,25 @@ input::placeholder {
     align-items: center;
 }
 
+/* The panel's one main action: the primary button (visual identity, section 7). */
 .search {
     width: 100%;
-    padding: 8px 0;
+    padding: 7px 14px;
     border-radius: 6px;
     font: inherit;
-    font-size: 12px;
-    background-color: transparent;
-    color: var(--text-muted);
-    border: 1px solid var(--input-border);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    background-color: var(--accent);
+    color: var(--on-accent);
+    border: 1px solid var(--accent);
     cursor: pointer;
-    transition: background-color 0.2s, border-color 0.2s;
+    transition: background-color 0.15s, border-color 0.15s;
 }
 
 .search:hover:not(:disabled) {
-    border-color: var(--input-border-hover);
-    background-color: var(--bg-primary);
+    border-color: var(--accent-ink);
+    background-color: var(--accent-ink);
 }
 
 .search:disabled {
@@ -823,6 +826,43 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 .download_small { padding: 4px 9px; font-size: 12px; gap: 5px; }
 .download_small::before { width: 13px; height: 13px; }
 
+/* Secondary (visual identity, section 7): outlined, for an action that makes
+   no file, so no arrow. Same geometry as .download; an icon comes from the
+   button's own ::before. */
+.secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border: 1px solid var(--border-dark);
+    border-radius: 6px;
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+}
+
+.secondary:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.secondary[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-wash); }
+.secondary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.secondary_small { padding: 4px 9px; font-size: 12px; gap: 5px; }
+
+.band_link::before, .band_swap::before, .band_full::before, .linked_full::before {
+    content: "";
+    flex: none;
+    width: 13px;
+    height: 13px;
+    background: currentColor;
+    mask: center / contain no-repeat;
+}
+
 .download_quiet {
     background: none;
     border-color: var(--border-dark);
@@ -836,7 +876,7 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .download { transition: none; }
+    .download, .secondary { transition: none; }
 }
 
 /* <---------------report page-------------> */
@@ -1961,11 +2001,11 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 
 /* Scoped to the box: a bare .top_search button also styled the toggles. */
 .top_search_box button {
-    padding: 10px 20px;
+    padding: 7px 14px;
     border-radius: 6px;
 
     font: inherit;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
 
     color: var(--on-accent);
@@ -1975,9 +2015,7 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     cursor: pointer;
 }
 
-.top_search_box button:hover {
-    filter: brightness(1.08);
-}
+.top_search_box button:hover { background-color: var(--accent-ink); border-color: var(--accent-ink); }
 
 .workspace_body > .query_panel,
 .workspace_body > .results_area {
@@ -2592,20 +2630,6 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     padding: 0 2px;
 }
 .sequence_actions { margin-left: auto; display: flex; align-items: center; gap: 4px; }
-.sequence_copy {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 3px 6px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--bg-secondary);
-    color: var(--accent);
-    font-size: 12px;
-    text-decoration: none;
-    cursor: pointer;
-}
-.sequence_copy:hover { border-color: var(--border-dark); }
 .sequence_actions svg {
     width: 14px;
     height: 14px;
@@ -2973,7 +2997,7 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     .molecule_table { min-width: 520px; }
     .pair_list .molecule_table { min-width: 420px; }
 
-    .sequence_copy, .download_small { min-height: 36px; padding-inline: 10px; }
+    .secondary_small, .download_small { min-height: 36px; padding-inline: 10px; }
 
     .molecule_group summary,
     .sequence summary,
@@ -3553,16 +3577,7 @@ path.arc_nc { stroke: var(--pair-nc); }
     cursor: zoom-in;
 }
 .arc_picture:has(.arc_zoom:hover) { border-color: var(--accent-hover-line); }
-.arc_full {
-    margin-left: 10px;
-    padding: 1px 8px;
-    font: inherit;
-    color: var(--text);
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-dark);
-    border-radius: 6px;
-    cursor: pointer;
-}
+.arc_full { margin-left: 10px; }
 .arc_viewer {
     width: calc(100vw - 32px);
     height: calc(100vh - 32px);

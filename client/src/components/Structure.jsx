@@ -129,7 +129,7 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
           {colourSwitch("views")}
           {!full && <ViewLink linked={choice.linked} onLink={choice.onLink} />}
           {!choice.linked && (
-            <button type="button" className="download download_small band_swap" aria-pressed={views.wide} onClick={views.onWide}>
+            <button type="button" className="secondary secondary_small band_swap" aria-pressed={views.wide} onClick={views.onWide}>
               <span className="band_swap_say">{views.wide ? "Shrink views" : "Enlarge views"}</span>
             </button>
           )}
@@ -167,7 +167,7 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
       body: nucleicChains > 0 && <SeqMap pdbId={entry.pdb_id} colourBy={colourBy("map")} expanded={expanded?.seqmap === true} onCollapse={back}
                                          kept={kept} onShowInViews={showInViews}
                                          lead={colourSwitch("map")} guide={<MapGuide />}
-                                         tail={<button type="button" className="download download_small band_full" aria-haspopup="dialog"
+                                         tail={<button type="button" className="secondary secondary_small band_full" aria-haspopup="dialog"
                                                        title="The whole window, with a list of every strand" onClick={openMap}>Full screen</button>} /> },
     { id: "same-sequence", title: "Same sequence", group: "related", empty: !entry.same_entries, none: NO_SAME_SEQUENCE,
       body: entry.same_entries > 0 && <SameSeq pdbId={entry.pdb_id} expanded={expanded?.sameseq} light={group}

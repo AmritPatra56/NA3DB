@@ -58,7 +58,7 @@ function ArcPicture({ pdbId, colourBy, view, expanded, onExpand, onCollapse }) {
         <figcaption>
           <span>
             {counted(strands, "strand", "strands")} · {number(a.counts.nucleotides)} nt{a.each && " · hover an arc for its pair"}
-            <button type="button" className="arc_full" data-arc-open={pdbId} data-arc-view={view.key} aria-expanded={String(expanded)}
+            <button type="button" className="secondary secondary_small arc_full" data-arc-open={pdbId} data-arc-view={view.key} aria-expanded={String(expanded)}
                   onClick={toggle}>{expanded ? "⤡ Collapse" : "⤢ Expand"}</button>
           </span>
           {banded ? <BandKey bands={bandsDrawn} /> : <span className="arc_key">
