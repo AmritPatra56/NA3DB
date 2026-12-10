@@ -15,10 +15,14 @@ export const SEQUENCE_MIN = 4;
 // A pasted list of PDB IDs (13.10): two or more, each a digit and three letters or digits, any separators.
 export const ID_MAX = 1000;
 const PDB_ID = /^[0-9][A-Za-z0-9]{3}$/;
-export function id_list(text) {
+// Every piece of the text when all are ID-shaped and there are two or more, else null.
+export function id_parts(text) {
     let parts = String(text ?? "").split(/[\s,;]+/).filter(Boolean);
-    if (parts.length < 2 || !parts.every((p) => PDB_ID.test(p))) return null;
-    return [...new Set(parts.map((p) => p.toUpperCase()))].slice(0, ID_MAX);
+    return parts.length >= 2 && parts.every((p) => PDB_ID.test(p)) ? parts : null;
+}
+export function id_list(text) {
+    let parts = id_parts(text);
+    return parts && [...new Set(parts.map((p) => p.toUpperCase()))].slice(0, ID_MAX);
 }
 
 // The typed piece as a regular expression over the stored sequence, or null when it cannot be one:

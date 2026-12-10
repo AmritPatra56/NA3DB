@@ -229,6 +229,17 @@ test("search text is capped at 500 characters in every text field (10.32)", () =
     assert.equal(query_problem({ q: ["a", long] }), null, "only the first value is read, as as_text does");
 });
 
+test("Entry ID holds a pasted list of up to 1,000 IDs, past the 500 characters (19.3)", () => {
+    const ids = (n) => Array.from({ length: n }, (_, i) => `${1 + (i % 9)}${(i + 4096).toString(36).toUpperCase().padStart(3, "A").slice(-3)}`);
+    assert.equal(query_problem({ entry_id: ids(300).join(",") }), null, "300 IDs");
+    assert.equal(query_problem({ entry_id: ids(1000).join(", ") }), null, "1,000 IDs");
+    assert.equal(query_problem({ entry_id: ids(1001).join(",") }), "A list is limited to 1,000 IDs. Please shorten it.");
+    assert.equal(query_problem({ entry_id: ids(150).join(",") + ",hello" }), "Search text is limited to 500 characters. Please shorten it.",
+                 "not all IDs: the usual cap");
+    assert.equal(query_problem({ q: ids(150).join(",") }), "Search text is limited to 500 characters. Please shorten it.",
+                 "only Entry ID takes long lists");
+});
+
 test("the gate and the floor disagree on purpose", async () => {
     assert.ok(query_problem({ page: "2.9" }), "the gate should reject a fractional page");
     assert.equal((await search_entries({ page: "2.9" })).page, 2);

@@ -2,6 +2,8 @@ export const COUNT_SETTLE_MS = 250;
 export const SUGGEST_MS = 150;
 // The server turns longer search text away (search.js TEXT_LIMIT).
 export const TEXT_LIMIT = 500;
+// Entry ID takes a pasted list of up to 1,000 IDs, counted in IDs on the server (19.3).
+export const ID_TEXT_LIMIT = 6000;
 export const BOX_PLACEHOLDER = "Search an id, molecule, author, organism or sequence";
 export const POLYMER_TYPE_ALIASES = {
   "Nucleic acid": ["DNA", "RNA", "DNA/RNA"],

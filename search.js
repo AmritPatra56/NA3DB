@@ -4,7 +4,7 @@ import { dot_bracket_record } from "./detail.js";
 import { clean_title, pdb_author } from "./cite.js";
 import { sequence_key, compare_chains, best_rank } from "./sameseq.js";
 import { sequence_matches } from "./seq_match.js";
-import { id_list, IS_ION } from "./filters.js";
+import { ID_MAX, id_list, id_parts, IS_ION } from "./filters.js";
 import { taxa_named, taxa_exactly_named, taxon, is_common_name, lineage_of, name_key } from "./taxonomy.js";
 import { FILTERS, COLUMNS, TEXT_FILTERS, PILL_FILTERS, SOURCES_SQL, sort_by,
          page_size_from, match_mode, RESOLUTION_SQL, BROWSE, browse_row,
@@ -1182,7 +1182,10 @@ export async function entry_citation(id, q = query) {
 export const TEXT_LIMIT = 500;
 
 export function query_problem(query) {
-    if (FILTERS.some((f) => f.kind === "text" && as_text(query[f.key]).length > TEXT_LIMIT)) {
+    // A pasted list in Entry ID is counted in IDs, not characters (19.3): 100 IDs already fill 500.
+    let list = id_parts(as_text(query.entry_id));
+    if (list && list.length > ID_MAX) return `A list is limited to ${ID_MAX.toLocaleString("en")} IDs. Please shorten it.`;
+    if (FILTERS.some((f) => f.kind === "text" && !(f.id_list && list) && as_text(query[f.key]).length > TEXT_LIMIT)) {
         return `Search text is limited to ${TEXT_LIMIT} characters. Please shorten it.`;
     }
 
