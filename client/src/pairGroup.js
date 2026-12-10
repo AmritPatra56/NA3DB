@@ -15,10 +15,11 @@ const KEEP = {
   family: (key) => (r) => r.group === "nc" && r.family === key,
 };
 
-export function groupMembers(pick, rows, unpaired) {
+// oneChain: as BasePairs builds its list, so a group's key is found again (8C3A).
+export function groupMembers(pick, rows, unpaired, oneChain = true) {
   if (pick.by === "unpaired") return { rows: [], bases: unpaired };
   if (pick.by === "multi") {
-    const group = baseGroups(rows).find((g) => g.key === pick.key);
+    const group = baseGroups(rows, oneChain).find((g) => g.key === pick.key);
     return { rows: group?.rows ?? [], bases: [], group };
   }
   return { rows: rows.filter(KEEP[pick.by](pick.key)), bases: [] };

@@ -87,3 +87,14 @@ test("9CFN: a group on chain B alone says so, and the views switch to chain B", 
   expect(litOf(members).chain).toBe("B");
   expect(litOf({ rows, bases: [] }).chain, "two chains: no switch").toBe(null);
 });
+
+test("8C3A: with chain names shown, the second chain's group can be picked", () => {
+  const rows = ["A", "B"].flatMap((c) => [
+    row("A13 – C16", [`${c} 13`, `${c} 16`], c), row("A13 – G52", [`${c} 13`, `${c} 52`], c),
+  ]);
+  const groups = baseGroups(rows, false);
+  expect(groups).toHaveLength(2);
+  const members = groupMembers({ by: "multi", key: groups[1].key }, rows, [], false);
+  expect(members.group?.key).toBe("B 13");
+  expect(groupLine({ by: "multi", key: groups[1].key }, members, [], false).items).toHaveLength(2);
+});

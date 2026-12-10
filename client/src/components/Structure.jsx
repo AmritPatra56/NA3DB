@@ -63,7 +63,7 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
   // A difference picked in Same sequence lights its nucleotides (13.7).
   const diffPick = group.pick?.by === "diff" || group.pick?.by === "seq" ? group.pick : null;
   const seqHit = group.pick?.by === "seq" ? group.pick : null;
-  const members = useMemo(() => (group.pick && bp && !isStepPick(group.pick) && !diffPick ? groupMembers(group.pick, bp.rows, pairs.napasco?.unpaired_at ?? []) : null),
+  const members = useMemo(() => (group.pick && bp && !isStepPick(group.pick) && !diffPick ? groupMembers(group.pick, bp.rows, pairs.napasco?.unpaired_at ?? [], Boolean(bp.sentence)) : null),
                           [group.pick, bp, pairs.napasco, diffPick]);
   const glow = useMemo(() => {
     if (stepPick) return { ends: new Set(), pairs: new Set(), steps: stepPick };
