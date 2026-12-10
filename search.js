@@ -502,7 +502,8 @@ export async function browse_counts() {
     return groups;
 }
 
-export async function export_entries(query_params, q = query) {
+// limit: tests pass a small one to see the cut (19.6).
+export async function export_entries(query_params, q = query, limit = EXPORT_LIMIT) {
     let { where, values } = build_where(query_params);
 
     let sort = sort_by(as_text(query_params.sort));
@@ -512,7 +513,7 @@ export async function export_entries(query_params, q = query) {
     let rows = await q(`SELECT ${STRUCTURE_COLUMNS} ${ENTRY_JOINS}
                          WHERE ${where}
                          ORDER BY ${order}
-                         LIMIT ${EXPORT_LIMIT}`, values);
+                         LIMIT ${limit}`, values);
     let counted = await q(`SELECT count(*) AS n FROM entry e WHERE ${where}`, values);
 
     let total = Number(counted.rows[0].n);
@@ -520,23 +521,26 @@ export async function export_entries(query_params, q = query) {
     return {
         results:   rows.rows,
         total:     total,
-        truncated: total > rows.rows.length
+        truncated: total > rows.rows.length,
+        limit
     };
 }
 
-async function export_ids(query_params, q) {
+// One more than the limit is read, so a cut list is known without counting them all.
+async function export_ids(query_params, q, limit) {
     let { where, values } = build_where(query_params);
     let sort = sort_by(as_text(query_params.sort));
     let order = order_of(sort);
 
-    return (await q(`SELECT e.id ${ENTRY_JOINS}
+    let ids = (await q(`SELECT e.id ${ENTRY_JOINS}
                          WHERE ${where}
                          ORDER BY ${order}
-                         LIMIT ${EXPORT_LIMIT}`, values)).rows.map((r) => r.id);
+                         LIMIT ${limit + 1}`, values)).rows.map((r) => r.id);
+    return { ids: ids.slice(0, limit), cut: ids.length > limit };
 }
 
-export async function export_molecules(query_params, q = query) {
-    let ids = await export_ids(query_params, q);
+export async function export_molecules(query_params, q = query, limit = EXPORT_LIMIT) {
+    let { ids, cut } = await export_ids(query_params, q, limit);
 
     let proteins = as_text(query_params.proteins) === "1";
     let rows = await q(
@@ -551,11 +555,11 @@ export async function export_molecules(query_params, q = query) {
                    length(ep.entity_id), ep.entity_id`,
         [ids]);
 
-    return { results: rows.rows, total: rows.rows.length, entries: ids.length, proteins };
+    return { results: rows.rows, total: rows.rows.length, entries: ids.length, proteins, truncated: cut, limit };
 }
 
-export async function export_ligands(query_params, q = query) {
-    let ids = await export_ids(query_params, q);
+export async function export_ligands(query_params, q = query, limit = EXPORT_LIMIT) {
+    let { ids, cut } = await export_ids(query_params, q, limit);
     let water = as_text(query_params.water) === "1";
 
     let rows = await q(
@@ -568,11 +572,11 @@ export async function export_ligands(query_params, q = query) {
           ORDER BY array_position($1, n.entry_id), length(n.entity_id), n.entity_id`,
         [ids]);
 
-    return { results: rows.rows, total: rows.rows.length, entries: ids.length, water };
+    return { results: rows.rows, total: rows.rows.length, entries: ids.length, water, truncated: cut, limit };
 }
 
 export async function export_dot_brackets(query_params, q = query) {
-    let ids = await export_ids(query_params, q);
+    let { ids } = await export_ids(query_params, q, EXPORT_LIMIT);
 
     // From the nucleic acid molecules to their chains: starting from every chain, tRNA's
     // 2,206 structures (with ribosomes) checked 789,264 chains, 37 s; this way 1 s (18.24).

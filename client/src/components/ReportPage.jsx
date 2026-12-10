@@ -8,7 +8,7 @@ import { useApi } from "../hooks/useApi.js";
 import { failureOf } from "../api.js";
 import { useReport } from "../hooks/useReport.js";
 import { useFieldsFold } from "../hooks/useFieldsFold.js";
-import { chosenFields } from "../report.js";
+import { chosenFields, cutNote } from "../report.js";
 import { number } from "../format.js";
 
 function ReportPage() {
@@ -35,6 +35,7 @@ function Report({ registry, why }) {
   const { table, rows } = r;
   const fold = useFieldsFold();
   const { open, label } = fold;
+  const cut = cutNote(table, rows.data);
   const heading = rows.loading ? "Loading…" : rows.data ? `${table.name} (${number(rows.data.total)})` : table.name;
 
   return (
@@ -76,7 +77,10 @@ function Report({ registry, why }) {
         <div className="results_area_body report_body">
           <div className="report_preview">
             {rows.error ? <p className="preview_note">{rows.error.message}</p>
-              : rows.data && <ReportPreview fields={chosenFields(table, r.ticks)} rows={rows.data.results} />}
+              : rows.data && <>
+                  {cut && <p className="preview_note report_cut" role="status">{cut}</p>}
+                  <ReportPreview fields={chosenFields(table, r.ticks)} rows={rows.data.results} cut={Boolean(cut)} />
+                </>}
           </div>
         </div>
       </div>

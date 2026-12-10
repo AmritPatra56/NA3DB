@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 import { registry } from "./registry.js";
-import { tableOf, optionOn, firstTicks, fieldGroups, chosenFields, rowsPath, withParam, cellText } from "../src/report.js";
+import { cutNote, tableOf, optionOn, firstTicks, fieldGroups, chosenFields, rowsPath, withParam, cellText } from "../src/report.js";
 import { buildCsv, excelIds, fastaText, readmeText } from "../src/reportFiles.js";
 
 const tables = registry.report_tables;
@@ -69,4 +69,12 @@ test("a preview column of numbers only is a number column; IDs and dates are not
   const rows = [{ id: "1TTT", res: 2.7, n: "1,234", d: "1995-11-16" }, { id: "4OPJ", res: null, n: "12", d: "2014-02-05" }];
   expect(["id", "res", "n", "d"].map((k) => numericField(rows, k))).toEqual([false, true, true, false]);
   expect(numericField([{ x: null }], "x")).toBe(false);
+});
+
+test("a cut download says so, a whole one says nothing (19.6)", () => {
+  expect(cutNote({ key: "structures" }, { truncated: false, limit: 5000, total: 900 })).toBe(null);
+  expect(cutNote({ key: "structures" }, { truncated: true, limit: 5000, total: 12800 }))
+    .toBe("This download has the first 5,000 of 12,800 structures, in the order they are sorted. Narrow the search to get the rest.");
+  expect(cutNote({ key: "molecules", name: "Molecules" }, { truncated: true, limit: 5000, total: 7000 }))
+    .toBe("This download has the molecules of the first 5,000 structures only, in the order they are sorted. Narrow the search to get the rest.");
 });

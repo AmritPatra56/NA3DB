@@ -1,7 +1,7 @@
 import { PREVIEW_ROWS, cellText, numericField } from "../report.js";
 import { number } from "../format.js";
 
-function ReportPreview({ fields, rows }) {
+function ReportPreview({ fields, rows, cut = false }) {
   if (rows.length === 0) return null;
   const shown = rows.slice(0, PREVIEW_ROWS);
   const num = new Set(fields.filter((f) => numericField(shown, f.key)).map((f) => f.key));
@@ -15,7 +15,7 @@ function ReportPreview({ fields, rows }) {
         </table>
       </div>
       {rows.length > shown.length && (
-        <p className="preview_note">Showing the first {shown.length} of {number(rows.length)} rows. The download has all of them.</p>
+        <p className="preview_note">Showing the first {shown.length} of {number(rows.length)} rows.{cut ? "" : " The download has all of them."}</p>
       )}
     </>
   );

@@ -1399,3 +1399,23 @@ test("a pasted list in the box or in Entry ID finds exactly those entries and na
     const one = await search_entries({ q: "10RR" });
     assert.strictEqual(one.not_found, undefined);
 });
+
+test("exports say when the list was cut at the limit (19.6)", async () => {
+    const { export_molecules, export_ligands } = await import("./search.js");
+    const { query } = await import("./db.js");
+    let all = await export_entries({});
+    assert.equal(all.truncated, false);
+    assert.equal(all.limit, 5000);
+    let cut = await export_entries({}, query, 2);
+    assert.equal(cut.results.length, 2);
+    assert.equal(cut.truncated, true);
+    assert.equal(cut.limit, 2);
+    assert.ok(cut.total > 2);
+    for (const run of [export_molecules, export_ligands]) {
+        let r = await run({}, query, 2);
+        assert.equal(r.entries, 2, run.name);
+        assert.equal(r.truncated, true, run.name);
+        assert.equal(r.limit, 2, run.name);
+        assert.equal((await run({}, query)).truncated, false, run.name);
+    }
+});

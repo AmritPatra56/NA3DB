@@ -1,3 +1,4 @@
+import { number } from "./format.js";
 import { filtersToParams } from "./searchQuery.js";
 
 export const PREVIEW_ROWS = 200;
@@ -58,3 +59,12 @@ export const numericField = (rows, key) => {
   const filled = rows.map((r) => cellText(r[key])).filter(Boolean);
   return filled.length > 0 && filled.every((v) => NUMBER.test(v));
 };
+
+// Downloads stop at the server's limit (search.js EXPORT_LIMIT); say so rather than let it pass as all (19.6).
+export function cutNote(table, data) {
+  if (!data?.truncated) return null;
+  const rest = "in the order they are sorted. Narrow the search to get the rest.";
+  return table.key === "structures"
+    ? `This download has the first ${number(data.limit)} of ${number(data.total)} structures, ${rest}`
+    : `This download has the ${table.name.toLowerCase()} of the first ${number(data.limit)} structures only, ${rest}`;
+}
