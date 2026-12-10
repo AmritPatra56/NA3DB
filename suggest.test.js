@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import test, { after } from "node:test";
 import assert from "node:assert";
 import { close } from "./db.js";
@@ -179,4 +180,15 @@ test("a slip offers close spellings, marked as such, and only when nothing start
     assert.deepEqual(reply.groups.find((g) => g.kind === "authors").items.map((i) => i.label), ["Grass, L.M."]);
     assert.equal((await box_suggestions({ q: "gras" })).near, undefined);
     assert.deepEqual(await offers({ q: "xqz" }), []);
+});
+
+test("only A, C, G, U and T are offered as a sequence; tRNA and human are words (19.5)", async () => {
+    for (const q of ["tRNA", "human", "trna"]) {
+        assert.ok(!(await offers({ q })).some((g) => g.kind === "sequence"), q);
+    }
+    // The test seed has no sequences, so the rule itself is checked: suggestions use plain_sequence.
+    const { plain_sequence } = await import("./filters.js");
+    for (const q of ["tRNA", "human", "GNRA"]) assert.equal(plain_sequence(q), false, q);
+    assert.equal(plain_sequence("gaatc"), true);
+    assert.match(readFileSync(new URL("./suggest.js", import.meta.url), "utf8"), /if \(plain_sequence\(text\)\)/);
 });

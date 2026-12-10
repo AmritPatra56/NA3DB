@@ -1,5 +1,5 @@
 import { query } from "./db.js";
-import { sequence_pattern } from "./filters.js";
+import { plain_sequence } from "./filters.js";
 import { clean_text, singular, count_entries, organism_suggestions, ligand_suggestions, nonstandard_suggestions } from "./search.js";
 import { taxa_named, name_key, lineage_of } from "./taxonomy.js";
 
@@ -338,8 +338,9 @@ export async function box_suggestions(query_params, q = query) {
     let groups = await counted_groups(query_params, rows, ranks);
 
     // Letters that read as a nucleic-acid sequence (13.9) are offered as one, first, so a sequence is never
-    // answered with close spellings.
-    if (sequence_pattern(text)) {
+    // answered with close spellings. Only A, C, G, U and T, as the box searches: "tRNA" and "human" are all
+    // IUPAC codes but are words (19.5).
+    if (plain_sequence(text)) {
         let total = await count_entries({ ...query_params, q: "", na_sequence: text });
         if (total > 0) groups.unshift({ kind: "sequence", items: [{ filter: "na_sequence", value: text, label: text.toUpperCase(), also: "U and T match each other", total }] });
     }
