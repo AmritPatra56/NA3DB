@@ -994,11 +994,23 @@ def load_chem_comp(cur, text):
           _float(r.get("formula_weight"))) for r in rp])
 
 
+# The parents migration 014 read from the old 1,489 files. Its UPDATE only
+# reached rows already loaded, so a fresh database gets them from here.
+KNOWN_PARENTS = dict(re.findall(r"\('([^']+)', '([^']+)'\)",
+    (Path(__file__).parent / "migrations" / "014_parent_base_of_modified_residues.sql").read_text()))
+
+
 # A modified residue's parent (5MC → C), so its pairs count as Watson–Crick.
+# The file's own pdbx_struct_mod_residue first, then the known list.
 def load_parent_bases(cur, text):
-    parents = {(r.get("label_comp_id"), r.get("parent_comp_id"))
-               for r in _parse_loop(text, "pdbx_struct_mod_residue")}
-    rows = [p for p in parents if p[0] and p[1]]
+    parents = {}
+    for r in _parse_loop(text, "pdbx_struct_mod_residue"):
+        if r.get("label_comp_id") and r.get("parent_comp_id"):
+            parents.setdefault(r["label_comp_id"], r["parent_comp_id"])
+    for r in _parse_loop(text, "chem_comp"):
+        if r.get("id") in KNOWN_PARENTS:
+            parents.setdefault(r["id"], KNOWN_PARENTS[r["id"]])
+    rows = list(parents.items())
     if not rows: return 0
     return _many(cur, """UPDATE chem_comp SET parent_comp_id = %s
         WHERE id = %s AND parent_comp_id IS NULL""", [(par, code) for code, par in rows])

@@ -467,7 +467,11 @@ export function assembly_pairs(assembly, opers, pairs) {
              rank: (label, copy) => rank.get(`${label} ${copy}`) ?? Infinity };
 }
 
+// The biggest normal entries take ~140k steps; 7AS5 (455 strands, nearly every pair crossing) took 80M, 5 s.
+export const NEST_WORK_MAX = 5_000_000;
+
 // Non-crossing arcs of most weight go above (weighted interval scheduling); WC and G-U weigh 2, others 1.
+// null when sorting them would take more than NEST_WORK_MAX steps.
 export function nested_set(arcs, weight) {
     let n = arcs.length;
     let by_end = arcs.map((_, k) => k).sort((x, y) => arcs[x][1] - arcs[y][1] || arcs[y][0] - arcs[x][0] || x - y);
@@ -498,10 +502,12 @@ export function nested_set(arcs, weight) {
     };
     let order = arcs.map((_, k) => k).sort((x, y) => (arcs[x][1] - arcs[x][0]) - (arcs[y][1] - arcs[y][0]) || x - y);
     let done = new Uint8Array(n);
+    let work = 0;
     for (const k of order) {
         let [a, b] = arcs[k];
         let cands = [];
         for (let c = first_end_at(a); c < n && ends[c] <= b; c++) {
+            if (++work > NEST_WORK_MAX) return null;
             let j = by_end[c];
             if (done[j] && arcs[j][0] >= a) cands.push(j);
         }
@@ -596,7 +602,7 @@ export function pair_arcs(entities, residues, pairs, view = {}) {
     });
     let index = (e) => first.get(`${e.label} ${e.copy}`) + e.pos;
     let spans = drawn.map((p) => p.ends.map(index).sort((u, v) => u - v));
-    let above = view.flat ? new Set(spans.keys()) : nested_set(spans, (k) => (drawn[k].kind === "nc" ? 1 : 2));
+    let above = (!view.flat && nested_set(spans, (k) => (drawn[k].kind === "nc" ? 1 : 2))) || new Set(spans.keys());
     drawn.forEach((p, k) => { p.below = !above.has(k); });
 
     // A cubic curve peaks at 3/4 of its control height.

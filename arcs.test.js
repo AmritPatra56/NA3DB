@@ -248,6 +248,23 @@ test("nested_set: the most weight that does not cross, as trying every subset fi
     }
 });
 
+test("nested_set: gives up quickly when nearly every pair crosses (7AS5, 455 strands, took 5 s)", () => {
+    // Each arc starts one later and ends one later: 6,000 arcs that all cross, 18M steps.
+    let arcs = Array.from({ length: 6000 }, (_, k) => [k, k + 6000]);
+    let t = Date.now();
+    assert.equal(nested_set(arcs, () => 1), null);
+    assert.ok(Date.now() - t < 1000, `took ${Date.now() - t} ms`);
+});
+
+test("pair_arcs: too much crossing to sort draws every pair above the line", () => {
+    let entities = [{ id: "1", kind: "RNA", length: 12000, chains: [{ label: "A", auth: "A" }] }];
+    let pairs = Array.from({ length: 6000 }, (_, k) =>
+        ({ label_1: "A", pos_1: k + 1, label_2: "A", pos_2: k + 6001, family: "cWW", kind: "nc" }));
+    let arcs = pair_arcs(entities, new Map(), pairs);
+    assert.equal(arcs.below, 0);
+    assert.equal(arcs.counts.drawn, 6000);
+});
+
 test("an arc under the line bends down, and the picture holds it", () => {
     let entities = [polymer("1", "RNA", ["A"], 20)];
     let d = pair_arcs(entities, new Map([["1", residues_for(20)]]),

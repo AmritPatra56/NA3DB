@@ -1125,12 +1125,13 @@ export async function entry_napasco(id, q = query) {
         q(`SELECT pdb_model_num AS model, napasco_global_model AS score, ${NAPASCO_COUNTS}
              FROM ndb_base_pair_overall_model WHERE entry_id = ${entry} ORDER BY pdb_model_num`, [as_text(id).trim()]),
         // The model the Base pairs section shows: the first with pairs (entry_base_pairs).
+        // Tied to $1, not u.entry_id, so it runs once: per row it took 15 s on 6WLO.
         q(`SELECT u.label_asym_id AS label, u.label_seq_id AS pos, u.auth_asym_id AS chain,
                   u.label_comp_id || u.auth_seq_id || COALESCE(NULLIF(u.pdb_ins_code, '?'), '') AS res
              FROM ndb_base_unpaired_list u
             WHERE u.entry_id = ${entry}
               AND u.pdb_model_num = (SELECT coalesce(min(coalesce(l.pdb_model_num, 1)), 1)
-                                       FROM ndb_base_pair_list l WHERE l.entry_id = u.entry_id)
+                                       FROM ndb_base_pair_list l WHERE l.entry_id = ${entry})
             ORDER BY length(u.label_asym_id), u.label_asym_id, u.label_seq_id`, [as_text(id).trim()])]);
     return { overall: overall.rows[0] ?? null, models: models.rows, unpaired: unpaired.rows };
 }

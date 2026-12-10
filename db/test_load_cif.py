@@ -189,6 +189,22 @@ class ParentBases(unittest.TestCase):
         pairs = {(code, par) for par, code in cur.params}
         self.assertTrue({("5MC", "C"), ("PSU", "U"), ("M2G", "G")} <= pairs)
 
+    def test_known_parent_without_mod_residue_category(self):
+        # 8QFS and 9EBV list 3AU and GDP in chem_comp only; a fresh database
+        # still needs their parent, which migration 014 had for the old 1,489.
+        text = "data_X\nloop_\n_chem_comp.id\n_chem_comp.type\n3AU 'RNA linking'\nGDP 'RNA linking'\nA 'RNA linking'\n"
+        cur = Rows()
+        lc.load_parent_bases(cur, text)
+        self.assertEqual({(code, par) for par, code in cur.params}, {("3AU", "U"), ("GDP", "G")})
+
+    def test_file_parent_wins_over_known(self):
+        text = ("data_X\nloop_\n_chem_comp.id\n_chem_comp.type\n5MC 'RNA linking'\n"
+                "loop_\n_pdbx_struct_mod_residue.id\n_pdbx_struct_mod_residue.label_comp_id\n"
+                "_pdbx_struct_mod_residue.parent_comp_id\n1 5MC DC\n")
+        cur = Rows()
+        lc.load_parent_bases(cur, text)
+        self.assertEqual([(code, par) for par, code in cur.params], [("5MC", "DC")])
+
 
 class FakeCursor:
     """Records inserts; answers the oper_list lookup with the given ids."""
