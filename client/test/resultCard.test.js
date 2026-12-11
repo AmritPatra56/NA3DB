@@ -31,16 +31,16 @@ test("the confal score ends the facts and the numbers up front, not a row under 
   expect(cardParts({ ...entry, card: [...card.slice(0, -1), { ...card.at(-1), searched: true }] }).rows.at(-1).key).toBe("confal_score");
 });
 
-test("the NAPASCO score sits after confal, up front, and is left out when NApair has none (12.11)", () => {
+test("NAPASCO_G sits after confal, up front, and is left out when NApair has none (12.11)", () => {
   const card = [...entry.card, { key: "confal_score", label: "Overall confal score", value: "43.6" },
-                { key: "napasco_score", label: "NAPASCO score", value: "2.86" }];
+                { key: "napasco_score", label: "NAPASCO_G", value: "2.86" }];
   const p = cardParts({ ...entry, card });
-  expect(p.facts.slice(-2)).toEqual([["Confal score", "43.6"], ["NAPASCO score", "2.86"]]);
+  expect(p.facts.slice(-2)).toEqual([["Confal score", "43.6"], ["NAPASCO_G", "2.86"]]);
   expect(p.nums.slice(-2)).toEqual([["confal", "43.6"], ["napasco", "2.86"]]);
   expect(p.rows.some((r) => r.key === "napasco_score")).toBe(false);
   const none = cardParts({ ...entry, card: [...card.slice(0, -1), { ...card.at(-1), value: "" }] });
   expect(none.nums.some(([label]) => label === "napasco")).toBe(false);
-  expect(none.facts.some(([label]) => label === "NAPASCO score")).toBe(false);
+  expect(none.facts.some(([label]) => label === "NAPASCO_G")).toBe(false);
 });
 
 test("lines, tiles and the short forms", () => {

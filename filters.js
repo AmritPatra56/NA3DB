@@ -167,7 +167,7 @@ export const GROUPS = [
         name: "3D Features", slug: "features",
         note: "Confal score runs 0 to 96, and NtC assignment is one of 96 " +
               "conformer classes such as AA00. Both come from DNATCO. " +
-              "NAPASCO score runs 0 to 100 and rates the base pairs; it comes from NApair."
+              "NAPASCO_G runs 0 to 100 and rates all the base pairs of an entry; it comes from NApair."
     },
     { name: "Sequence search", slug: "sequence" }
 ];
@@ -400,7 +400,7 @@ export const FILTERS = [
 
     // NApair's score; entries with no NApair pairs have none and never match (12.11).
     {
-        key: "napasco_min", label: "NAPASCO score", group: "3D Features", kind: "range",
+        key: "napasco_min", label: "NAPASCO_G", group: "3D Features", kind: "range",
         answered_by: "napasco_score",
         placeholder: "min", pair_with: "napasco_max",
         where: `AND EXISTS (SELECT 1 FROM ndb_base_pair_overall o
@@ -408,7 +408,7 @@ export const FILTERS = [
     },
 
     {
-        key: "napasco_max", label: "NAPASCO score", group: "3D Features", kind: "range",
+        key: "napasco_max", label: "NAPASCO_G", group: "3D Features", kind: "range",
         answered_by: "napasco_score",
         placeholder: "max",
         where: `AND EXISTS (SELECT 1 FROM ndb_base_pair_overall o
@@ -675,12 +675,12 @@ export const SORTS = [
         sql: "ntc.confal_score ASC NULLS LAST"
     },
     {
-        key: "napasco_desc", label: "NAPASCO score, highest first",
+        key: "napasco_desc", label: "NAPASCO_G, highest first",
         join: "LEFT JOIN ndb_base_pair_overall bpo ON bpo.entry_id = e.id",
         sql: "bpo.napasco_global DESC NULLS LAST"
     },
     {
-        key: "napasco_asc", label: "NAPASCO score, lowest first",
+        key: "napasco_asc", label: "NAPASCO_G, lowest first",
         join: "LEFT JOIN ndb_base_pair_overall bpo ON bpo.entry_id = e.id",
         sql: "bpo.napasco_global ASC NULLS LAST"
     },
@@ -880,7 +880,7 @@ export const COLUMNS = [
 
     // The structure page shows it in Base pairs, with the counts (12.10), so card only here.
     {
-        key: "napasco_score", label: "NAPASCO score", group: "3D Features",
+        key: "napasco_score", label: "NAPASCO_G", group: "3D Features",
         scope: "entry", select: `bpo.napasco_global`, decimals: 2, show: ["card"]
     },
 

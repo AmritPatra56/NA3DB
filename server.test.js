@@ -488,8 +488,17 @@ test("the card shows the organism and the confal score by default (10.15)", asyn
 
     assert.ok(on_card.includes("Source organism"));
     assert.ok(on_card.includes("Overall confal score"));
-    assert.ok(on_card.includes("NAPASCO score"), "12.11");
+    assert.ok(on_card.includes("NAPASCO_G"), "12.11, 19.11");
     assert.equal(on_card.length, 13);
+});
+
+test("the entry's score is called NAPASCO_G in the filter, the sort and the card (19.11)", async () => {
+    let reg = await (await fetch(base + "/api/fields")).json();
+    let labels = JSON.stringify(reg);
+
+    assert.ok(!labels.includes("NAPASCO score"));
+    assert.ok(labels.includes("NAPASCO_G, highest first"));
+    assert.ok(labels.includes("NAPASCO_G runs 0 to 100 and rates all the base pairs of an entry"));
 });
 
 test("the sidebar folds on a wide screen and never empties the strip", async () => {

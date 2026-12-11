@@ -13,7 +13,7 @@ function Napasco({ napasco, shownModel, rows, oneChain, onFindRow, pickProps, li
       <div className="bp_rule"></div>
       <div id="bp-napasco" className="bp_heading">2. How good are they (NAPASCO)</div>
       <div className="napasco_block">
-        <div className="napasco_score"><b>{scoreText(napasco.score)}</b><span>score</span></div>
+        <div className="napasco_score"><b>{scoreText(napasco.score)}</b><span>NAPASCO_G</span></div>
         <div className="napasco_side">
           <div className="bp_line bp_dim">{number(total)} annotations for {pairsText(napasco.pairs, models.length)}</div>
           <div className="pair_bar" role="img" aria-label={RATINGS.map((r) => `${napasco[r.key]} ${r.label}`).join(", ")}>
@@ -52,7 +52,7 @@ function Napasco({ napasco, shownModel, rows, oneChain, onFindRow, pickProps, li
           <div className="molecule_scroll">
             <table className="molecule_table napasco_table">
               <tbody>
-                <tr><th>Model</th><th className="num">Score</th><th className="num">Pairs</th>{RATINGS.map((r) => <th key={r.key} className="num">{r.label}</th>)}</tr>
+                <tr><th>Model</th><th className="num">NAPASCO_G</th><th className="num">Pairs</th>{RATINGS.map((r) => <th key={r.key} className="num">{r.label}</th>)}</tr>
                 {/* The model whose pairs the rest of the page shows. */}
                 {models.map((m) => (
                   <tr key={m.model} className={m.model === shownModel ? "model_shown" : undefined}

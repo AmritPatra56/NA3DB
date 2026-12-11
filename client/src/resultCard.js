@@ -40,7 +40,7 @@ export function cardParts(entry) {
     ["Modified", a ? number(a.modified) : null],
     ["Strands", a ? number(a.strands) : null],
     ["Confal score", confal || null],
-    ["NAPASCO score", napasco || null],
+    ["NAPASCO_G", napasco || null],
   ].filter(([, value]) => value);
 
   const authors = field("all_authors").split(/,\s*(?=[^,]+,)/);
