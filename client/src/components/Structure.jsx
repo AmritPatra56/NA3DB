@@ -3,7 +3,7 @@ import { useLocation } from "react-router";
 import StructureFacts from "./StructureFacts.jsx";
 import Molecules from "./Molecules.jsx";
 import Views from "./Views.jsx";
-import ViewLink from "./ViewLink.jsx";
+import ViewsTools from "./ViewsTools.jsx";
 import Sources from "./Sources.jsx";
 import BasePairs from "./BasePairs.jsx";
 import Conformation from "./Conformation.jsx";
@@ -132,18 +132,8 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
   const groups = groupsBySection(molecules);
   const sections = [
     { id: "views", title: "Views", group: "views", empty: nucleicChains === 0,
-      tools: (
-        <>
-          {colourSwitch("views")}
-          {!full && <ViewLink linked={choice.linked} onLink={choice.onLink} />}
-          {!choice.linked && (
-            <button type="button" className="download download_small band_swap" aria-pressed={views.wide} onClick={views.onWide}>
-              <span className="band_swap_say">{views.wide ? "Shrink views" : "Enlarge views"}</span>
-            </button>
-          )}
-        </>
-      ),
-      body: nucleicChains > 0 && <>{seqHit && <HitLine pdbId={entry.pdb_id} pick={seqHit} onClear={group.onClear} />}<Views pdbId={entry.pdb_id} colourBy={colourBy("views")} viewer={entry.viewer} choice={choice} pin={link.pin} kept={kept} focus={focus} onClearFocus={() => setFocus(null)}
+      body: nucleicChains > 0 && <><ViewsTools switcher={colourSwitch("views")} full={full} linked={choice.linked} onLink={choice.onLink} wide={views.wide} onWide={views.onWide} />
+        {seqHit && <HitLine pdbId={entry.pdb_id} pick={seqHit} onClear={group.onClear} />}<Views pdbId={entry.pdb_id} colourBy={colourBy("views")} viewer={entry.viewer} choice={choice} pin={link.pin} kept={kept} focus={focus} onClearFocus={() => setFocus(null)}
                                          full={full} onFull={() => pushMark({ views: "full" })} onLeave={back}
                                          tableRows={rowsByPair(pairs.base_pairs?.rows ?? [])} onFindRow={link.onFindRow} glow={glow} /></> },
     { id: "overview", title: "Overview", group: "overview",
