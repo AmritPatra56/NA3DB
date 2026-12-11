@@ -90,16 +90,6 @@ export function pathOf(question, step) {
 
 export const lastAt = (question) => Math.max(...question.steps.map((s) => s.at ?? 0));
 
-const cell = (v) => `"${String(v ?? "").replaceAll('"', '""')}"`;
-export function stepsCsv(question, origin) {
-  const rows = [["Step", "From step", "Search", "Change", "Entries", "Time", "Link"]];
-  for (const s of question.steps) {
-    rows.push([s.s, parentOf(question, s)?.s ?? "", s.parts.join(" · "), changeOf(question, s),
-               s.count ?? "", s.at ? new Date(s.at).toISOString() : "", origin + s.address]);
-  }
-  return rows.map((r) => r.map(cell).join(",")).join("\n") + "\n";
-}
-
 export function parseHistory(text) {
   try {
     const h = JSON.parse(text);

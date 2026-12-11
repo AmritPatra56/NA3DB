@@ -4987,7 +4987,6 @@ button.rail-item {
 }
 
 .history_question_head .history_label { flex: 1; min-width: 0; }
-.history_csv { font-size: 12px; white-space: nowrap; }
 
 .history_row {
     display: flex;

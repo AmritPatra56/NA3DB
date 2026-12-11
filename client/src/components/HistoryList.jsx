@@ -1,30 +1,17 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { useHistory, forgetSearches } from "../hooks/useHistory.js";
-import { changeOf, parentOf, lastAt, stepsCsv } from "../history.js";
+import { changeOf, parentOf, lastAt } from "../history.js";
 import { jump } from "../address.js";
 import { number } from "../format.js";
 
 const startOfToday = () => new Date().setHours(0, 0, 0, 0);
-
-const fileName = (question) =>
-  "na3db-" + (question.steps[0].parts.join(" ").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 40) || "search") + "-steps.csv";
-
-function download(question) {
-  const blob = new Blob([stepsCsv(question, window.location.origin)], { type: "text/csv" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = fileName(question);
-  a.click();
-  URL.revokeObjectURL(a.href);
-}
 
 function Question({ question, current, onPick }) {
   return (
     <li className="history_question">
       <div className="history_question_head">
         <span className="history_label">{question.steps[0].parts.join(" · ")}</span>
-        <button type="button" className="link_button history_csv" onClick={() => download(question)}>Download steps</button>
       </div>
       <ol>
         {question.steps.map((s) => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { emptyHistory, recordStep, stepKey, stepLabel, stepParts, currentStep, changeOf, pathOf, stepsCsv, parseHistory, leaveStep, MAX_STEPS } from "../src/history.js";
+import { emptyHistory, recordStep, stepKey, stepLabel, stepParts, currentStep, changeOf, pathOf, parseHistory, leaveStep, MAX_STEPS } from "../src/history.js";
 import { registry } from "./registry.js";
 
 const step = (key, parts = [key], extra = {}) => ({ key, parts, count: 10, address: "/search?" + key, at: 1, ...extra });
@@ -80,15 +80,6 @@ describe("search history as questions with steps", () => {
     for (let i = 0; i < MAX_STEPS; i++) h = recordStep(h, step("k" + i), false);
     expect(h.questions.map((q) => q.n)).toEqual([2]);
     expect(h.questions[0].steps).toHaveLength(MAX_STEPS + 1);
-  });
-
-  it("downloads a question's steps as CSV", () => {
-    let h = recordStep(emptyHistory, step("q=trna", ["“trna”"]), true);
-    h = recordStep(h, step("q=trna&x", ["“trna”", "X-ray"], { count: 5 }), false);
-    const csv = stepsCsv(h.questions[0], "https://na3db.org").split("\n");
-    expect(csv[0]).toBe('"Step","From step","Search","Change","Entries","Time","Link"');
-    expect(csv[2]).toContain('"2","1","“trna” · X-ray","+ X-ray","5"');
-    expect(csv[2]).toContain('"https://na3db.org/search?q=trna&x"');
   });
 
   it("the key ignores page, sort and view; the label puts the words first", () => {
