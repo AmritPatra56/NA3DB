@@ -1121,6 +1121,16 @@ test("the bar counts four groups and the chips only the families of the Others",
     assert.deepEqual(s.rows.map((r) => r.kind), ["wc", "wc", "wc", "gu", "nc", "nc", "nc"]);
 });
 
+// Stage 2 of the 3D: a row the reader picks has to be findable in the
+// annotation the viewer computes in the browser, which knows nothing of
+// positions along a drawn strand.
+test("every row carries its residues as the file names them, for the 3D", () => {
+    let row = base_pair_section([pair("A", "B", "wc")]).rows[0];
+    assert.deepEqual(row.at, [["A", "G1"], ["B", "C2"]], "chain and residue, for the viewer");
+    assert.ok(row.ends.every((e) => typeof e === "string"),
+              "and `ends` stay the strand positions the pictures draw with");
+});
+
 test("A–U says A–T for DNA and A–U/T when an entry has both", () => {
     let label = (...bases) => base_pair_section(bases.map((b) => pair("A", "A", "wc", "cWW", b))).bar[0].label;
     assert.equal(label("AU"), "cWW A–U");

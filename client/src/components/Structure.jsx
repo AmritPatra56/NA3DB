@@ -83,10 +83,17 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
   const line = members ? groupLine(group.pick, members, bp.bar, Boolean(bp.sentence), ensemble ? bp.model : null) : null;
   // One kept nucleotide for the 1D, the 2D and the Sequence map (13.2).
   const kept = useKept();
-  const showPair = (a, b, row) => {
-    if (choice.open !== "2d") choice.onShow("1d");
+  // What the 3D is pointing at. The pictures work in positions along a
+  // strand; the viewer annotates the file itself and knows residues by name,
+  // so it is given the row's `at` rather than its `ends` (detail.js).
+  const [focus, setFocus] = useState(null);
+  const showPair = (a, b, row, pair) => {
+    // The 3D can show a pair itself, so a reader who is looking at it is not
+    // thrown back to the 1D for having picked a row.
+    if (choice.open !== "2d" && choice.open !== "3d") choice.onShow("1d");
     link.onShowPair(a, b, row);
     kept.onSet(a, "table");
+    if (pair?.at) setFocus({ kind: "pair", at: pair.at, model: bp?.model ?? null, row });
   };
   // From the Sequence map: up to Views, on a picture that can show the nucleotide.
   const showInViews = () => {
@@ -135,7 +142,7 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
           )}
         </>
       ),
-      body: nucleicChains > 0 && <>{seqHit && <HitLine pdbId={entry.pdb_id} pick={seqHit} onClear={group.onClear} />}<Views pdbId={entry.pdb_id} colourBy={colourBy("views")} viewer={entry.viewer} choice={choice} pin={link.pin} kept={kept}
+      body: nucleicChains > 0 && <>{seqHit && <HitLine pdbId={entry.pdb_id} pick={seqHit} onClear={group.onClear} />}<Views pdbId={entry.pdb_id} colourBy={colourBy("views")} viewer={entry.viewer} choice={choice} pin={link.pin} kept={kept} focus={focus} onClearFocus={() => setFocus(null)}
                                          full={full} onFull={() => pushMark({ views: "full" })} onLeave={back}
                                          tableRows={rowsByPair(pairs.base_pairs?.rows ?? [])} onFindRow={link.onFindRow} glow={glow} /></> },
     { id: "overview", title: "Overview", group: "overview",

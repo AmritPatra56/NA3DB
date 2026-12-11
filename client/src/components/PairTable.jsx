@@ -37,7 +37,7 @@ function PairTable({ pairs, rowOn, find, onShowPair }) {
                   className={rowKey(p) === rowOn ? "pair_on" : undefined}>
                 <td>{p.chain}</td>
                 <td><a className="pair_show" href="#views"
-                       onClick={(e) => { e.preventDefault(); onShowPair(p.ends[0], p.ends[1], rowKey(p)); }}>{p.pair}</a></td>
+                       onClick={(e) => { e.preventDefault(); onShowPair(p.ends[0], p.ends[1], rowKey(p), p); }}>{p.pair}</a></td>
                 <td title={p.name}>{p.family}</td>
                 <td title={p.sub_class ?? undefined}>{p.class}</td>
                 <td className="num">{metricCell(p.napasco)}</td>
