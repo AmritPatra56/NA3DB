@@ -1,0 +1,227 @@
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { MoorhenProvider } from "moorhen/react-lib";
+import { COLOUR_MODE_LABEL, PROTEIN_COLOUR } from "./colouring";
+import { fetchEntry } from "./pdbEntry";
+import { curatedResidues, fetchCurated } from "./curatedCif";
+import { findPair } from "./focus.js";
+import { useNapair } from "./useNapair";
+import { STAGE_LABEL } from "./types";
+import "./viewer.css";
+
+// The viewer is 2 MB of Moorhen and a WebGL context, so it is not in the main
+// chunk: the import starts when the reader asks for the 3D, not when the page
+// loads.
+const StructureViewer = lazy(() => import("./StructureViewer"));
+
+/**
+ * The NAPAIR viewer, in the page rather than in a frame.
+ *
+ * It was an iframe to /viewer until now, because Moorhen needs
+ * SharedArrayBuffer and so a cross-origin-isolated document; the server sends
+ * those headers on every page of the app, so the frame is no longer the only
+ * way to get them. In one tree the viewer can be told what the tables are
+ * pointing at, which a frame could only hear through postMessage.
+ *
+ * The entry comes from /cif/<ID>.cif, the annotated file the database was
+ * loaded from, and is annotated by the NAPAIR wasm in a worker.
+ */
+// The page's "Colour pairs by" switch speaks NA3DB's words; the viewer speaks
+// NAPAIR's. "Plain" has no counterpart on the page and is the pane's own.
+const FROM_PAGE = { type: "class", napasco: "napasco" };
+
+const RADIUS = 3.5;
+
+function ViewerPane({ pdbId, colourBy = "type", focus = null, onClearFocus, hint }) {
+  const [colourMode, setColourMode] = useState(FROM_PAGE[colourBy] ?? "class");
+  const [showProtein, setShowProtein] = useState(false);
+
+  // The switch in the section header drives all three views, so the 3D
+  // follows it like the 1D and the 2D do. Picking "Plain" in the pane is a
+  // local override, and it lasts until the reader moves that switch again.
+  useEffect(() => { setColourMode(FROM_PAGE[colourBy] ?? "class"); }, [colourBy]);
+
+  const { status, analyze, exportMmcif, pairDetail, pairVectors, structureView } = useNapair();
+  const [bytes, setBytes] = useState(0);
+  const [fetchError, setFetchError] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+  const [index, setIndex] = useState(0);
+  // The run starts from an effect, which StrictMode mounts twice; this keeps
+  // the entry from being fetched and annotated two or three times over.
+  const started = useRef(null);
+
+  useEffect(() => {
+    const key = `${pdbId}#${attempt}`;
+    if (started.current === key) return undefined;
+    started.current = key;
+
+    let cancelled = false;
+    setFetchError(null);
+    setBytes(0);
+    void (async () => {
+      try {
+        const { text, filename } = await fetchEntry(pdbId, (n) => { if (!cancelled) setBytes(n); });
+        if (cancelled) return;
+        await analyze(new File([text], filename, { type: "chemical/x-mmcif" }));
+      } catch (err) {
+        if (!cancelled) setFetchError(err instanceof Error ? err.message : String(err));
+      }
+    })();
+
+    return () => { cancelled = true; };
+  }, [pdbId, attempt, analyze]);
+
+  // What the page is pointing at, opened in the viewer: the pair itself and
+  // the curated reference laid over it, exactly as the NAPAIR browser's own
+  // table does it. Kept apart from `focus` so a pair that is still loading
+  // leaves the previous one on screen rather than emptying the view.
+  const [selected, setSelected] = useState(null);
+  const pairs = status.kind === "done" ? status.annotation.base_pairs : null;
+
+  useEffect(() => {
+    if (focus?.kind !== "pair" || pairs === null) { setSelected(null); return undefined; }
+    const found = findPair(pairs, focus.at, focus.model ?? null);
+    if (found === null) { setSelected(null); return undefined; }
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        let detail = await pairDetail(found.annotation_id, RADIUS);
+        let referenceText = null;
+
+        // The curated file is fetched before the overlay is computed: its
+        // residue names decide which way round the reference goes, and the
+        // geometry cannot say, because for a class whose bases are of one
+        // kind the four comparison atoms are the same in both. Asked again
+        // with the names, the wasm puts like base on like.
+        if (detail.reference !== null) {
+          referenceText = await fetchCurated(detail.reference_class ?? detail.subclass, detail.reference);
+          const comps = curatedResidues(referenceText);
+          if (comps !== null) detail = await pairDetail(found.annotation_id, RADIUS, comps);
+        }
+
+        if (!cancelled) setSelected({ detail, referenceText });
+      } catch {
+        // The pair stays unopened and the whole model stays on screen. A
+        // failed overlay is not worth replacing the view with an error.
+        if (!cancelled) setSelected(null);
+      }
+    })();
+
+    return () => { cancelled = true; };
+  }, [focus, pairs, pairDetail]);
+
+  const trouble = fetchError ?? (status.kind === "error" ? status.message : null);
+  if (trouble !== null) {
+    return (
+      <div className="pane-right">
+        <div className="embed-centre">
+          <h2>Could not show {pdbId} in 3D</h2>
+          <pre className="error">{trouble}</pre>
+          <button className="primary" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (status.kind !== "done") {
+    const running = status.kind === "running";
+    return (
+      <div className="pane-right">
+        <Waiting pdbId={pdbId}
+                 label={running ? (STAGE_LABEL[status.stage] ?? "Working") : "Reading the structure"}
+                 bytes={running ? 0 : bytes} />
+      </div>
+    );
+  }
+
+  const models = status.annotation.models ?? [];
+  const current = models[index];
+
+  return (
+    <div className="pane-right">
+      <div className="colour-bar">
+        <span className="dim">Colour</span>
+        {["class", "napasco", "uniform"].map((mode) => (
+          <button key={mode} className={`chip${mode === colourMode ? " active" : ""}`}
+                  aria-pressed={mode === colourMode}
+                  onClick={() => setColourMode(mode)}>{COLOUR_MODE_LABEL[mode]}</button>
+        ))}
+        {/* Off by default: the entry is here for its nucleic acid, and in a
+            ribosome the protein is most of the file. */}
+        <button className={`chip toggle${showProtein ? " active" : ""}`} aria-pressed={showProtein}
+                onClick={() => setShowProtein((on) => !on)}>
+          <span className="swatch" style={{ background: PROTEIN_COLOUR }} />
+          Protein
+        </button>
+        {models.length > 1 && (
+          <span className="embed-models">
+            <button className="chip" onClick={() => setIndex((i) => Math.max(0, i - 1))}
+                    disabled={index === 0} aria-label="Previous model">‹</button>
+            <span className="dim">Model {current?.model} · {index + 1} of {models.length}</span>
+            <button className="chip" onClick={() => setIndex((i) => Math.min(models.length - 1, i + 1))}
+                    disabled={index === models.length - 1} aria-label="Next model">›</button>
+          </span>
+        )}
+        {selected !== null && (
+          // Picking a row zooms the pair and hides the rest of the model, so
+          // there has to be a way back that is not "find the row you came
+          // from". Last in the bar, and pushed to the far edge by its own
+          // margin, so it does not move as the controls beside it change.
+          <button className="chip back-whole" onClick={() => { setSelected(null); onClearFocus?.(); }}>
+            ← Back to the structure
+          </button>
+        )}
+      </div>
+      <Suspense fallback={<div className="viewer-busy">Loading the 3D viewer…</div>}>
+        <StructureViewer
+          annotation={status.annotation}
+          detail={selected?.detail ?? null}
+          referenceText={selected?.referenceText ?? null}
+          bodyframeText={null}
+          colourMode={colourMode}
+          radius={RADIUS}
+          model={current?.model ?? 1}
+          showProtein={showProtein}
+          structureView={structureView}
+          pairVectors={pairVectors}
+          exportMmcif={exportMmcif}
+          hint={hint ?? "drag to turn, scroll to zoom"}
+        />
+      </Suspense>
+    </div>
+  );
+}
+
+// Tens of seconds is ordinary for a large entry, and a spinner on its own
+// looks stuck in a panel this size.
+function Waiting({ pdbId, label, bytes }) {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  return (
+    <div className="embed-centre">
+      <div className="spinner" />
+      <p className="lede">{label}{seconds > 2 ? ` · ${seconds}s` : ""}</p>
+      <p className="note">
+        {bytes > 0 ? `${(bytes / 1e6).toFixed(1)} MB read · ` : ""}
+        {pdbId} is annotated in this tab. Large structures take a minute or two.
+      </p>
+    </div>
+  );
+}
+
+// MoorhenProvider holds the coot instance and the redux store the viewer
+// reads; it wraps the pane rather than the page, so nothing is started until
+// the reader opens the 3D.
+export default function ViewerPaneProvider(props) {
+  return (
+    <MoorhenProvider>
+      <ViewerPane {...props} />
+    </MoorhenProvider>
+  );
+}
+
+export { COLOUR_MODE_LABEL, PROTEIN_COLOUR };

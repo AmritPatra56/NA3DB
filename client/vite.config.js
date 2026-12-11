@@ -8,7 +8,17 @@ const target = process.env.API_TARGET ?? "http://localhost:4000"
 export default defineConfig({
   plugins: [react()],
   // Chunks go in app/: /assets is the site's own fonts and icons.
-  build: { assetsDir: "app" },
+  //
+  // es2022: Moorhen's bundle uses top-level await, which an older target
+  // cannot express. transformMixedEsModules: its react-lib is one file that
+  // mixes ESM `export {}` with CommonJS `require("react")`; dev converts it
+  // while pre-bundling, and without this the production build ships the bare
+  // require() and the viewer chunk throws "require is not defined".
+  build: {
+    assetsDir: "app",
+    target: "es2022",
+    commonjsOptions: { transformMixedEsModules: true },
+  },
   server: {
     port: 5173,            // always this port
     strictPort: true,      // if it's busy, stop with an error instead of moving

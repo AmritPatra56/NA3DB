@@ -192,10 +192,10 @@ test("/api/entries/:id returns that one entry", async () => {
     assert.equal(body.pdb_id, "4TNA");
 });
 
-test("an entry says whether the 3D viewer is installed, as its page does", async () => {
+test("an entry offers the 3D: the viewer is part of the app", async () => {
     let body = await (await fetch(base + "/api/entries/4TNA")).json();
 
-    assert.strictEqual(body.viewer, viewer_installed);
+    assert.strictEqual(body.viewer, true);
 });
 
 test("an unknown id is 404 with a readable message", async () => {
@@ -1050,17 +1050,52 @@ test("wide, the Views take a column beside the sections", () => {
     assert.match(wide, /\.section_nav \.group_views \{ display: none; \}/);
 });
 
-test("the 3D view frames our own viewer, lazily, and the page is isolated so coot can run", async () => {
+test("the 3D view is the viewer itself, lazily, and the page is isolated so coot can run", async () => {
     let jsx = readFileSync(new URL("./client/src/components/View3D.jsx", import.meta.url), "utf8");
-    assert.match(jsx, /const src = `\/viewer\/\?embed=1&id=\$\{encodeURIComponent\(pdbId\)\}`;/,
-                 "the frame's address is our own viewer, with the entry to show");
-    assert.match(jsx, /\{mounted && <iframe className="view_3d_frame"/,
-                 "the frame downloads and annotates the entry, so it waits until it is asked for");
-    assert.match(jsx, /<button type="button" className="view_3d_start"/, "selected by a scroll, 3D offers itself");
+    // No frame: the viewer is a component of this app, so the tables can tell
+    // it what they are pointing at.
+    assert.ok(!/iframe/.test(jsx), "the 3D is in the page, not in a frame");
+    assert.match(jsx, /lazy\(\(\) => import\("\.\.\/viewer\/ViewerPane\.jsx"\)\)/,
+                 "2.5 MB of Moorhen is fetched when the reader asks for the 3D, not before");
+    assert.match(jsx, /\{mounted\s*\?/, "and only once mounted");
+    // No button in the panel: opening the 3D is the ask, and the viewer
+    // starts itself from Views. It waits for the panel to be shown, so a
+    // reader who stays on the 1D fetches none of Moorhen.
+    assert.ok(!/view_3d_start/.test(jsx), "nothing to press to start the viewer");
+    let views = readFileSync(new URL("./client/src/components/Views.jsx", import.meta.url), "utf8");
+    assert.match(views, /if \(viewer && !mounted && shows\("3d"\)\) choice\.onStart3d\(\)/);
+    // And a way back out of a pair, which hides the rest of the model.
+    let pane = readFileSync(new URL("./client/src/viewer/ViewerPane.jsx", import.meta.url), "utf8");
+    assert.match(pane, /Back to the structure/);
     assert.ok(!/rcsb|pdbe|molstar/i.test(jsx), "it sends no one to another viewer");
 
+    // One switch for all three views: "Colour pairs by" in the section
+    // header reaches the 3D the way it reaches the 1D and the 2D.
+    assert.match(jsx, /<ViewerPane pdbId=\{pdbId\} colourBy=\{colourBy\} focus=\{focus\}/);
+    assert.match(views, /<View3D pdbId=\{pdbId\} colourBy=\{colourBy\}/);
+    assert.match(pane, /FROM_PAGE = \{ type: "class", napasco: "napasco" \}/);
+    // The pane's own controls: the three colour modes and the protein toggle.
+    assert.match(pane, /COLOUR_MODE_LABEL\[mode\]/);
+    assert.match(pane, /setShowProtein/);
+
+    // The viewer's rules use napair_browser's custom properties, which live
+    // on the pane rather than :root so they cannot collide with the page's.
+    let viewer_css = readFileSync(new URL("./client/src/viewer/viewer.css", import.meta.url), "utf8");
+    assert.match(viewer_css, /\.pane-right \{[^}]*--blue:/, "the pane carries its own colours");
+    assert.ok(!/^:root/m.test(viewer_css), "and sets nothing on :root");
+
+    // The entry comes from this site's own annotated files; RCSB is only the
+    // fallback when CIF_DIR names nothing.
+    let entry = readFileSync(new URL("./client/src/viewer/pdbEntry.ts", import.meta.url), "utf8");
+    assert.match(entry, /VITE_NAPAIR_PRECALCULATED \?\? '\/cif'/, "our own files first");
+
     let css = readFileSync(new URL("./public/style.css", import.meta.url), "utf8");
-    assert.match(css, /\.view_3d_frame \{[^}]*height: 100%/, "the frame fills the box it is given");
+    // Out of flow, not height: 100%: see the note beside the rule. In flow it
+    // grows past the clip and takes the panel of controls with it.
+    assert.match(css, /\.view_3d_inline \.pane-right \{[^}]*position: absolute;[^}]*inset: 0;/,
+                 "the viewer fills the box it is given and cannot outgrow it");
+    // Not `>`: MoorhenProvider renders an unclassed div between the two.
+    assert.ok(!/\.view_3d_inline > \.pane-right/.test(css));
     assert.match(css, /#views > \.section_body:has\(#view-3d:not\(\[hidden\]\)\) \{[^}]*height: calc\(100vh - 146px - var\(--footer-h\)\);/);
     assert.match(css, /#views > \.section_body:has\(#view-3d:not\(\[hidden\]\)\) \.view_3d \{ height: auto; \}/,
                  "inside that chain the fixed fallback height gives way");

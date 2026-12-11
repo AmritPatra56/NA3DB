@@ -4338,22 +4338,27 @@ html:has(.seqmap_dialog[open]) { overflow: hidden; }
 }
 #views > .section_body:has(#view-3d:not([hidden])) .view_3d { height: auto; }
 .view_3d .view_slot { position: absolute; inset: 0; border: 0; border-radius: 0; }
-.view_3d_start {
-    padding: 7px 14px;
-    border: 1px solid var(--accent);
-    border-radius: 6px;
-    background: var(--accent);
-    color: var(--on-accent);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
+
+/* The viewer in the page rather than in a frame. .pane-right is the viewer's
+   own outermost element (viewer.css), and everything below it in Moorhen's
+   chain sizes against a definite height.
+
+   Laid out against the box's edges rather than at `height: 100%`, because
+   .view_3d is `height: auto` whenever the 3D is the open view: a percentage
+   against that resolves to auto, the pane grows to its content, and the
+   ResizeObserver inside .viewer-canvas then ratchets Moorhen up to the height
+   of the window -- which pushes the panel of controls below the clip, where
+   it cannot be seen or reached. Out of flow the pane cannot grow its parent,
+   so the ratchet has nothing to pull on.
+
+   A descendant selector, not a child one: MoorhenProvider puts a bare
+   unclassed <div> of its own between the box and the pane. Absolute is
+   resolved against .view_3d, which is the nearest positioned ancestor. */
+.view_3d_inline .pane-right {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
 }
-.view_3d_start:hover { filter: brightness(1.08); }
-.view_3d_start:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.view_3d[data-mounted] .view_3d_start { display: none; }
-.view_3d_frame { position: relative; z-index: 1; display: block; width: 100%; height: 100%; border: 0; background: transparent; }
-.view_3d:not(.view_3d_ready) .view_3d_frame { opacity: 0; }
 
 .lbn_lines { position: relative; isolation: isolate; cursor: crosshair; }
 .lbn_band { position: absolute; top: 0; bottom: 0; z-index: -1; background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: inset 0 0 0 1px var(--accent); pointer-events: none; }

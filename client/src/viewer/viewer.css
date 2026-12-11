@@ -1,0 +1,777 @@
+/*
+ * The viewer's own colours, kept on the pane rather than on :root so they
+ * cannot collide with NA3DB's tokens or leak into the rest of a page. These
+ * are napair_browser's values: the panel is light-only for now, so it reads
+ * the same here as it does at napair.na3db.org. Without them every var() in
+ * the rules below resolves to nothing and the controls lose their colour,
+ * borders and type scale.
+ */
+.pane-right {
+  --blue: #2563eb;
+  --blue-dark: #1d4ed8;
+  --ink: #111827;
+  --dim: #6b7280;
+  --line: #e5e7eb;
+  --bg: #ffffff;
+  --bg-soft: #f9fafb;
+  --preferred: #15803d;
+  --of-concern: #b45309;
+  --not-applicable: #9ca3af;
+
+  font-family: system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+/* Added here, not in napair_browser: the way back out of a pair sits at the
+   far end of the control bar, away from the colour chips it would otherwise
+   be mistaken for. */
+.pane-right .colour-bar .back-whole {
+  margin-left: auto;
+}
+
+/* Pair labels write the Leontis-Westhof edge letters small and lowercase. */
+sub.lc {
+  font-size: 0.78em;
+  text-transform: lowercase;
+  letter-spacing: 0;
+}
+
+/* viewer.css - the NAPAIR viewer's own styles, as it uses them in
+   napair_browser/src/index.css.
+ 
+   Everything from .pane-right down: the flex chain that gives Moorhen's
+   canvas a definite height, and the rules that tame Moorhen's own floating
+   UI so it stays inside the pane. Above that block only the few helpers the
+   viewer's own markup uses (the spinner, the chips, the colour swatch).
+ 
+   Kept apart from style.css because it is not ours: it tracks Moorhen's DOM,
+   and the day Moorhen changes its chrome this is the file that has to follow.
+   The :root variables it reads are defined at the end. */
+
+button.primary {
+  background: var(--blue);
+  color: #fff;
+  border: 0;
+  border-radius: 8px;
+  padding: 16px 32px;
+  font: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+button.primary:hover {
+  background: var(--blue-dark);
+}
+
+button.ghost {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px 14px;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+button.ghost:hover {
+  background: var(--bg-soft);
+}
+
+.error {
+  text-align: left;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0 0 24px;
+}
+
+.spinner {
+  width: 28px;
+  height: 28px;
+  margin: 0 auto 20px;
+  border: 3px solid var(--line);
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 3s;
+  }
+}
+
+/* ---------------------------------------------------------------- results */
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.92em;
+}
+
+.dim {
+  color: var(--dim);
+}
+
+/* ---------------------------------------------------------------- landing */
+
+.centre {
+  margin: auto;
+  padding: 32px 16px;
+  max-width: 540px;
+  text-align: center;
+}
+.lede {
+  color: var(--dim);
+  line-height: 1.55;
+  margin: 0 0 28px;
+}
+
+.note {
+  color: var(--dim);
+  font-size: 0.86rem;
+  margin: 20px 0 0;
+}
+
+/* Matches the buttons on napair.na3db.org. */
+.pane-right {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* MoorhenProvider wraps its children in bare <div>s of its own -- no class, no
+   styles -- and those sit between this pane and .viewer.
+
+   Left alone each is `flex: 0 1 auto; min-height: auto`, so it sizes to its
+   content and refuses to shrink, which breaks the chain of definite heights
+   the whole column depends on. .viewer then has no height to take a share of,
+   .viewer-canvas sizes to whatever Moorhen drew, the ResizeObserver
+   reports that back as the size to draw at, and the canvas ratchets up to the
+   height of the window, carrying .viewer-panel and the pair view's controls
+   off the bottom of the pane.
+
+   Matched by what they contain rather than by how many there are: `:has`
+   picks out exactly the wrappers on the way down to .viewer, however deep
+   Moorhen decides to nest them, and nothing else. There are two of them
+   today. Matching `div:not([class])` on its own would also catch the
+   unclassed divs inside Moorhen's own UI and inside .viewer-panel. */
+.pane-right div:not([class]):has(.viewer) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.colour-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+}
+
+button.chip {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+button.chip:hover {
+  border-color: var(--blue);
+}
+
+button.chip.active {
+  background: #eff6ff;
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+/* A chip that is on or off rather than one of a set. Set apart from the
+   colour modes by a gap, so the three that are a choice still read as three,
+   and it carries the swatch of what it draws. */
+button.chip.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: 10px;
+}
+
+button.chip.toggle .swatch {
+  outline: 1px solid rgba(0, 0, 0, 0.12);
+  outline-offset: -1px;
+}
+
+.radius-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Moorhen's own progress UI, hidden because the pane already has its own and
+   Moorhen's escapes the pane:
+
+     - an MUI backdrop carrying a "Starting moorhen..." spinner, which it opens
+       and never closes;
+     - a notistack "long job" snackbar, enqueued with persist: true so it never
+       dismisses itself either. Only long-running coot commands raise it, which
+       is why it appeared on larger structures and not on small ones.
+
+   Neither is scoped to .pane-right: both can render through a portal at
+   document.body, outside that subtree, and a scoped rule missed them there.
+   Nothing else in this app uses either component. */
+.MuiBackdrop-root,
+.notistack-SnackbarContainer,
+/* The react-bootstrap spinner Moorhen puts inside those two. Covered
+   separately because its class is built at runtime as `spinner-${animation}`,
+   so it does not appear as a literal string in the bundle and could be
+   rendered somewhere neither selector above reaches. This app's own spinner
+   is `.spinner`, so nothing of ours matches. */
+.spinner-border {
+  display: none !important;
+}
+
+/* The floating pill that carries the hovered-atom label.
+   
+   Moorhen positions it with `top: rect.top + 8px; right: rect.left + 8px`,
+   where rect is the canvas's position in the *viewport* -- arithmetic written
+   for a canvas that fills the window. The element is absolutely positioned
+   inside .viewer-canvas, so those viewport numbers get resolved against the
+   canvas instead and push it hundreds of pixels down and to the left, out of
+   the viewer and over the table. Re-anchored to the canvas's own corner. */
+.pane-right .MuiFab-root:has(.moorhen-hovered-atom-form) {
+  top: 10px !important;
+  right: 10px !important;
+  bottom: auto !important;
+  left: auto !important;
+}
+
+/* The same pill doubles as Moorhen's busy spinner and shows itself whenever
+   either is set. With the spinner hidden above, a busy pill would be an empty
+   white blob, so it is hidden unless it actually holds a label. */
+.pane-right .MuiFab-root:not(:has(.moorhen-hovered-atom-form)) {
+  display: none !important;
+}
+
+/* Moorhen's own application chrome, minus the main menu.
+
+   1.x draws a full workbench around the canvas: a main menu rail down the
+   left, a side-panel tab strip, popup controls and a sequence viewer along the
+   bottom. The menu stays -- it is how you reach Moorhen's own tools on the
+   structure this pane is showing -- and it is collapsed to its corner at
+   startup (see setMainMenuOpen in StructureViewer), because expanded it is a
+   column of eleven buttons over most of the view. The rest goes: this pane
+   shows one structure that the table drives, and those panels act on a
+   molecule this app owns and redraws from scratch.
+
+   Hidden rather than switched off because there is no switch: MainContainer
+   renders all of them unconditionally and `viewOnly` reaches only the canvas.
+   Scoped to .pane-right so nothing of Moorhen's is hidden anywhere else, and
+   listed one class per line so a rename shows up as that one piece
+   reappearing rather than as the whole block silently matching nothing. */
+.pane-right .moorhen__bottom-panel-container,
+.pane-right .moorhen__side-panel-tabs-container,
+.pane-right .moorhen__side-panel-resize-button,
+.pane-right .moorhen__popup-control-container,
+/* "Press ctrl to show help", enqueued once at start-up. The shortcuts it
+   offers are Moorhen's editing ones, which this pane does not have. */
+.pane-right .moorhen__snack-bars-container {
+  display: none !important;
+}
+
+.radius-inline input {
+  width: 110px;
+}
+
+/* The ribbon opacity slider, under its checkbox in the viewer panel. */
+.fade-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+}
+
+.fade-line input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---------------------------------------------------------------- viewer */
+
+.viewer {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.viewer-canvas {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+  /* Clipped, and that is load-bearing rather than tidiness.
+
+     This element is measured by a ResizeObserver and the result is handed to
+     MoorhenContainer as its `size`; Moorhen then lays its own container out at
+     exactly that height. Without the clip the measurement is content-driven,
+     so if Moorhen ever renders one pixel taller than the flex allowance the
+     wrapper grows to fit, the observer reports the larger number, Moorhen
+     grows to match, and it ratchets up until the canvas is the height of the
+     window -- pushing .viewer-panel, and the pair view's whole set of
+     controls, off the bottom of the pane. With the clip the measurement is
+     the space the layout allows, which is the number that was meant. */
+  overflow: hidden;
+}
+
+.viewer-busy {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--dim);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Restored: this was lost in a rewrite of this section, which left the legend
+   as unstyled inline spans -- no gaps, zero-size swatches, every entry running
+   into the next. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-size: 0.8rem;
+  color: var(--dim);
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The outline is what keeps a pale swatch visible against a white panel. */
+.legend i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  display: inline-block;
+  outline: 1px solid rgba(0, 0, 0, 0.12);
+  outline-offset: -1px;
+}
+
+.viewer-panel {
+  border-top: 1px solid var(--line);
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  max-height: 44%;
+  overflow: auto;
+}
+
+.viewer-hint {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.88rem;
+}
+
+button.ghost.small {
+  padding: 4px 10px;
+  font-size: 0.8rem;
+}
+
+.checkline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+}
+
+.swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+/* What a region is made of. Indented to the width of the checkbox above it,
+   so it reads as that checkbox's detail rather than as a control of its own. */
+.region-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: 22px;
+}
+
+/* The swatch rides inside the chip, so which colour a kind draws in is
+   answered where the kind is turned on rather than only out in the scene. */
+.region-kinds button.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  font-size: 0.78rem;
+}
+
+.region-kinds button.chip .swatch {
+  width: 9px;
+  height: 9px;
+  outline: 1px solid rgba(0, 0, 0, 0.12);
+  outline-offset: -1px;
+}
+
+.region-kinds button.chip:disabled {
+  color: var(--not-applicable);
+  border-color: var(--line);
+  cursor: default;
+}
+
+/* The panel is a flex column, so a bare button stretches across it and reads
+   as a banner rather than as the small override it is. */
+.region-more {
+  align-self: start;
+  margin-left: 22px;
+}
+
+/* An off kind still shows its colour, but muted, so the row reads as three
+   switches rather than three legend entries. */
+.region-kinds button.chip:not(.active) .swatch {
+  opacity: 0.45;
+}
+
+.region-kinds button.chip:disabled .swatch {
+  opacity: 0.2;
+}
+
+.ref-name {
+  font-size: 0.74rem;
+  color: var(--dim);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.fits {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+button.fit {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font: inherit;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+button.fit:hover:not(:disabled) {
+  border-color: var(--blue);
+}
+
+button.fit.active {
+  border-color: var(--blue);
+  background: #eff6ff;
+}
+
+button.fit:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.fit-name {
+  font-size: 0.84rem;
+}
+
+.tr.clickable {
+  cursor: pointer;
+}
+
+.tr.selected {
+  background: #eff6ff;
+}
+
+.tr.clickable:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+/* The table loses its least essential columns first when the viewer takes
+   half the window, rather than the window needing to be wide enough for both
+   at full width. */
+@media (max-width: 1500px) {
+  .table:not(.lean) .thead,
+  .table:not(.lean) .tr {
+    grid-template-columns: 0.58fr 0.66fr 1.04fr 0.66fr 1.04fr 1.14fr 0.9fr 1.06fr;
+  }
+  .table:not(.lean) .th:nth-child(6),
+  .table:not(.lean) .td:nth-child(6),
+  .table:not(.lean) .th:nth-child(7),
+  .table:not(.lean) .td:nth-child(7),
+  .table:not(.lean) .th:nth-child(10),
+  .table:not(.lean) .td:nth-child(10),
+  .table:not(.lean) .th:nth-child(11),
+  .table:not(.lean) .td:nth-child(11) {
+    display: none;
+  }
+}
+
+/* Stacked, and there is nothing left for a vertical handle to divide: the
+   two panes are rows, and the one thing worth dragging on a screen this
+   narrow is the page itself. */
+@media (max-width: 1100px) {
+  .panes {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+  .pane-left {
+    border-bottom: 1px solid var(--line);
+  }
+  .splitter {
+    display: none;
+  }
+}
+
+/* The PDB-ID search, above the file button on the landing page. */
+.entry-search {
+  margin: 0 0 20px;
+}
+
+.entry-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.entry-row input {
+  flex: 0 1 240px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 13px 14px;
+  font: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+/* The placeholder is prose, so it keeps the body font and normal case. */
+.entry-row input::placeholder {
+  font-family: system-ui, sans-serif;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--dim);
+}
+
+.entry-row input:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -1px;
+}
+
+.entry-row button {
+  background: var(--blue);
+  color: #fff;
+  border: 0;
+  border-radius: 8px;
+  padding: 13px 24px;
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.entry-row button:hover:not(:disabled) {
+  background: var(--blue-dark);
+}
+
+.entry-row button:disabled {
+  background: var(--not-applicable);
+  cursor: default;
+}
+
+/* One line under the field: a hint, a byte count, or what went wrong. */
+.search-line {
+  font-size: 0.86rem;
+  margin: 10px 0 0;
+}
+
+.error-text {
+  color: var(--of-concern);
+  overflow-wrap: anywhere;
+}
+
+/* Separates the two ways in without a heavy rule across the page. */
+.or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 20px;
+  color: var(--dim);
+  font-size: 0.82rem;
+}
+
+.or::before,
+.or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+/* Shown in place of a structure past the draw limit.
+   .viewer-busy cannot be reused: it sets pointer-events: none, and this one
+   carries a button. */
+.viewer-oversized {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.viewer-oversized strong {
+  font-size: 1.05rem;
+}
+
+.viewer-oversized p {
+  margin: 0;
+  max-width: 36ch;
+  color: var(--dim);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+/* The residue filter, above the table on the results page. */
+.residue-find {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 0 0 8px;
+}
+
+.residue-find input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+.residue-find input:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -1px;
+}
+
+/* The twelve family chips, above the table on the results page. */
+.family-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 0 10px;
+  font-size: 0.82rem;
+}
+
+.family-filter button.chip {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: 4px 10px;
+}
+
+.family-filter button.chip:disabled {
+  color: var(--not-applicable);
+  border-color: var(--line);
+  cursor: default;
+}
+
+/* The count rides inside the chip, dimmer than the family it belongs to. */
+.chip-count {
+  margin-left: 6px;
+  opacity: 0.55;
+  font-size: 0.78em;
+}
+
+/* ------------------------------------------------------- embedded viewer */
+
+/* The viewer on its own in a frame (Embed.tsx), as NA3DB's 3D view shows it.
+
+   One column where the app has two, so .panes keeps everything else it does
+   for the pane inside it: `flex: 1` against the page column and `min-height:
+   0`, which is what gives the canvas a height to take a share of. The
+   stacking the narrow-screen media query does to .panes has nothing to stack
+   here, and a single-column grid is already what it would leave behind. */
+.embed .panes {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* The frame is the whole page: 100vh and not min-height, or a pane that
+   wants to be taller makes the frame scroll instead of the canvas shrinking,
+   and the controls go under the bottom edge. */
+.page.embed {
+  height: 100vh;
+}
+
+.embed-centre {
+  margin: auto;
+  padding: 24px 16px;
+  max-width: 420px;
+  text-align: center;
+}
+
+.embed-centre h2 {
+  margin: 0 0 10px;
+  font-size: 1.1rem;
+}
+
+/* Beside the colour modes, not under them: the bar wraps, and the model
+   arrows have to stay with the label they move. */
+.embed-models {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
