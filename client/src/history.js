@@ -7,6 +7,8 @@ import { wordsOf } from "./words.js";
 // opens a question Q1, Q2...; each change made in Full search is a step 1, 2, 3 of it.
 export const HISTORY_KEY = "na3db.questions";
 export const MAX_STEPS = 30;
+// A step older than this is forgotten as current, as PubMed ends its history after 8 hours (19.14).
+export const STEP_LIFE_MS = 8 * 60 * 60 * 1000;
 export const emptyHistory = { questions: [], current: null, next: 1 };
 
 export function stepKey(filters, match) {
@@ -33,6 +35,15 @@ export function currentStep(h) {
   const step = question?.steps.find((s) => s.s === h.current.s);
   return step ? { question, step } : null;
 }
+
+// The current step, while it is under 8 hours old.
+export function liveStep(h, now = Date.now()) {
+  const here = currentStep(h);
+  return here && now - (here.step.at ?? 0) <= STEP_LIFE_MS ? here : null;
+}
+
+// Where the magnifier on a structure page goes: back to your search, else plain Full search (19.14).
+export const searchHref = (h, now = Date.now()) => liveStep(h, now)?.step.address ?? "/search";
 
 const total = (questions) => questions.reduce((n, q) => n + q.steps.length, 0);
 

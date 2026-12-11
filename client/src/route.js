@@ -45,6 +45,7 @@ export function railOf(route, search) {
   if (route.name === "landing") return { active: null, report: false, carry: "" };
   if (route.name === "report") return { active: "report", report: true, carry: search };
   if (route.name === "error" || route.name === "missing" || route.name === "unwritten" || route.name === "help") return { active: null, report: true, carry: "" };
-  if (route.name === "structure") return { active: "search", report: true, carry: "?entry_id=" + encodeURIComponent(route.id.toUpperCase()) };
+  // The magnifier goes back to the search (19.14); Report stays this entry.
+  if (route.name === "structure") return { active: "search", report: true, carry: "?entry_id=" + encodeURIComponent(route.id.toUpperCase()), back: true };
   return { active: "search", report: true, carry: search };
 }

@@ -58,6 +58,15 @@ test("search words: a plain box to search further, and what is searched as chips
   expect(screen.queryByRole("button", { name: "Excludes" })).toBeNull();
 });
 
+test("structure: the magnifier goes back to your search step; Report stays this entry (19.14)", async () => {
+  recordSearch({ key: "q=trna|contains", parts: ["“trna”"], count: 163, address: "/search?q=trna&page=2", at: Date.now() }, true);
+  renderAt("/structure/4OPJ");
+  await waitFor(() => expect(headings(1)).toEqual(["4OPJ"]));
+  expect(rail()).toEqual(["/search?q=trna&page=2*", "/report?entry_id=4OPJ"]);
+  expect(document.querySelector(".rail a.rail-item").title).toBe("Back to your search (step 1)");
+  forgetSearches();
+});
+
 test("structure: every section of 4OPJ, in page order", async () => {
   renderAt("/structure/4OPJ");
   await waitFor(() => expect(headings(2)).toHaveLength(12));
@@ -65,7 +74,7 @@ test("structure: every section of 4OPJ, in page order", async () => {
     "Base pairs", "Conformation", "Sequence map", "Same sequence", "Citation", "Downloads"]);
   expect(headings(1)).toEqual(["4OPJ"]);
   expect(document.title).toBe("NA3DB · 4OPJ");
-  expect(rail()).toEqual(["/search?entry_id=4OPJ*", "/report?entry_id=4OPJ"]);
+  expect(rail()).toEqual(["/search*", "/report?entry_id=4OPJ"]);
 });
 
 test("Molecules and Base pairs headers hold only ? and the chevron; their buttons sit in a bar in the section (19.13)", async () => {

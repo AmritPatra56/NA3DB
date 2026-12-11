@@ -1,12 +1,16 @@
 import { Link } from "react-router";
 import ThemeButton from "./ThemeButton.jsx";
 import { useHistory, useHistoryOpen, setHistoryOpen } from "../hooks/useHistory.js";
+import { liveStep, searchHref } from "../history.js";
 import { MARK_LIGHT, MARK_DEEP, LETTER } from "../logo.js";
 
-function Rail({ active, report, carry }) {
+function Rail({ active, report, carry, back }) {
   const item = (name) => `rail-item ${active === name ? "active" : ""}`;
   const history = useHistory();
   const open = useHistoryOpen();
+  const live = liveStep(history);
+  const searchTo = back ? searchHref(history) : "/search" + carry;
+  const searchTitle = back && live ? `Back to your search (step ${live.step.s})` : "Full search";
   return (
     <div className="rail">
       <div className="rail-icons">
@@ -17,13 +21,13 @@ function Rail({ active, report, carry }) {
               {["N", "A", "D", "B", "THREE"].map((l) => <path className="mark_word" d={LETTER[l]} key={l} />)}
             </svg>
         </Link>
-        <Link to={"/search" + carry} className={item("search")} data-page="/search" title="Full search" aria-label="Full search">
+        <Link to={searchTo} className={item("search")} data-page="/search" title={searchTitle} aria-label={searchTitle}>
           <img src="/assets/search.svg" alt="Search" />
         </Link>
         <button type="button" className={`rail-item rail-q ${open ? "active" : ""}`} title="Your searches"
                 aria-expanded={open} aria-controls="history_panel" onClick={() => setHistoryOpen(!open)}>
           <img src="/assets/Q.png" alt="Your searches" className="icon-narrow" />
-          {history.current && <span className="rail_badge">{history.current.s}</span>}
+          {live && <span className="rail_badge">{live.step.s}</span>}
         </button>
         {report && (
           <Link to={"/report" + carry} className={item("report")} data-page="/report" title="Report">

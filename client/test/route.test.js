@@ -43,6 +43,6 @@ test("the rail: what is lit, whether Report shows, what the links carry", () => 
   expect(railOf({ name: "landing" }, "")).toEqual({ active: null, report: false, carry: "" });
   expect(railOf({ name: "search" }, "?q=a")).toEqual({ active: "search", report: true, carry: "?q=a" });
   expect(railOf({ name: "report" }, "?q=a")).toEqual({ active: "report", report: true, carry: "?q=a" });
-  expect(railOf({ name: "structure", id: "1ttt" }, "?view=2d")).toEqual({ active: "search", report: true, carry: "?entry_id=1TTT" });
+  expect(railOf({ name: "structure", id: "1ttt" }, "?view=2d")).toEqual({ active: "search", report: true, carry: "?entry_id=1TTT", back: true });
   for (const name of ["missing", "error", "unwritten", "help"]) expect(railOf({ name }, "?q=a")).toEqual({ active: null, report: true, carry: "" });
 });

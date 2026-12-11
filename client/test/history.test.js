@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { emptyHistory, recordStep, stepKey, stepLabel, stepParts, currentStep, changeOf, pathOf, parseHistory, leaveStep, MAX_STEPS } from "../src/history.js";
+import { emptyHistory, recordStep, stepKey, stepLabel, stepParts, currentStep, changeOf, pathOf, parseHistory, leaveStep, searchHref, liveStep, STEP_LIFE_MS, MAX_STEPS } from "../src/history.js";
 import { registry } from "./registry.js";
 
 const step = (key, parts = [key], extra = {}) => ({ key, parts, count: 10, address: "/search?" + key, at: 1, ...extra });
@@ -38,6 +38,16 @@ describe("search history as questions with steps", () => {
     expect(left.questions).toEqual(h.questions);
     expect(leaveStep(left)).toBe(left);
     expect(where(recordStep(left, step("a b", ["a", "b"]), true))).toEqual([1, 2]);
+  });
+
+  it("the magnifier goes back to the current step, unless it is over 8 hours old (19.14)", () => {
+    const h = recordStep(emptyHistory, step("a", ["a"], { address: "/search?q=a&page=2", at: 1000 }), true);
+    expect(searchHref(h, 1000 + 60_000)).toBe("/search?q=a&page=2");
+    expect(liveStep(h, 1000 + 60_000).step.s).toBe(1);
+    expect(STEP_LIFE_MS).toBe(8 * 60 * 60 * 1000);
+    expect(searchHref(h, 1000 + STEP_LIFE_MS + 1)).toBe("/search");
+    expect(liveStep(h, 1000 + STEP_LIFE_MS + 1)).toBeNull();
+    expect(searchHref(leaveStep(h), 1000)).toBe("/search");
   });
 
   it("the same search again is the same step, keeping its number", () => {
