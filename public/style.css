@@ -3344,7 +3344,7 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 .page_section.empty .section_band { opacity: 0.7; }
 
 /* Downloads: two filled, two outlined under them (visual identity, section 7). */
-.link_files { display: grid; grid-template-columns: repeat(2, max-content); gap: 8px; margin: 4px 0 10px; }
+.link_files { display: grid; grid-template-columns: repeat(3, max-content); gap: 8px; margin: 4px 0 10px; }
 @media (max-width: 480px) { .link_files { grid-template-columns: 1fr; } }
 
 @media (max-width: 1023px) {
