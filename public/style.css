@@ -1786,20 +1786,24 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 .pick_clear:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* Paste on the left, Full search in the middle, the count on the right (13.10). */
+/* Paste a list of IDs and Full search side by side in the middle (19.46, Kuba);
+   the count takes its own line only when there is one, so every gap stays 12px. */
 .landing_under {
     max-width: 620px;
-    margin: 10px auto 0;
+    margin: 12px auto 0;
 
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: center;
     gap: 12px;
 }
 
-.landing_under .landing_count { margin: 0; text-align: right; }
+.landing_under .landing_count { margin: 0; flex-basis: 100%; text-align: center; }
+.landing_under .landing_count:empty { display: none; }
+.landing_under + .browse_lead { margin-top: 12px; }
 
 /* An outlined button like Full search, with a clipboard instead of the arrow: it opens a panel. */
-.landing_paste { justify-self: start; }
 .landing_paste::before {
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='4' width='12' height='17' rx='2'/%3E%3Cpath d='M9 4V3h6v1M9 10h6M9 14h6M9 18h3'/%3E%3C/svg%3E");
 }
@@ -3064,8 +3068,6 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     .landing_search > button[type="submit"] { min-height: 48px; }
 
     .landing_advanced, .landing_paste { min-height: 44px; }
-    .landing_under { grid-template-columns: auto auto; justify-content: space-between; }
-    .landing_under .landing_count { grid-column: 1 / -1; text-align: center; }
 
     .browse_lead { margin-top: 12px; }
     .browse_link, .browse_options a { padding: 9px 0 10px; font-size: 14px; }
