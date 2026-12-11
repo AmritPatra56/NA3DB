@@ -27,14 +27,6 @@ app.param("id", (req, res, next, id) => {
     next();
 });
 
-// style.css and cana.js keep their names when they change, so the browser asks
-// again each time (a short 304 when unchanged). Fonts and pictures do not change.
-app.use(express.static(path.join(import.meta.dirname, "public"), {
-    setHeaders: (res, file) => {
-        if (file.includes(`${path.sep}assets${path.sep}`)) res.set("Cache-Control", "public, max-age=604800");
-    }
-}));
-
 const viewer_dir = process.env.VIEWER_DIR
     ? path.resolve(process.env.VIEWER_DIR)
     : path.join(import.meta.dirname, "viewer");
@@ -53,6 +45,26 @@ function viewer_headers(res, file) {
     // index.html names the hashed chunks, so it must not be cached.
     if (file.endsWith(".html")) res.set("Cache-Control", "no-cache");
 }
+
+// The 3D viewer's runtime files (Moorhen's wasm and monomer library, the
+// NAPAIR module and its worker, the curated pairs), put there by
+// scripts/sync-viewer-assets.sh. They need the same headers as /viewer: a
+// page that is cross-origin isolated may only start a worker whose own
+// script carries COEP, and the browser reports the refusal as an error event
+// with no message, so serving these as ordinary static files breaks the
+// viewer with nothing to go on.
+app.use("/moorhen", express.static(path.join(import.meta.dirname, "public", "moorhen"), {
+    setHeaders: viewer_headers,
+    maxAge: "7d"
+}));
+
+// style.css and cana.js keep their names when they change, so the browser asks
+// again each time (a short 304 when unchanged). Fonts and pictures do not change.
+app.use(express.static(path.join(import.meta.dirname, "public"), {
+    setHeaders: (res, file) => {
+        if (file.includes(`${path.sep}assets${path.sep}`)) res.set("Cache-Control", "public, max-age=604800");
+    }
+}));
 
 if (viewer_installed) {
     app.use("/viewer", gzipped(viewer_dir, viewer_headers));
@@ -220,6 +232,50 @@ app.get("/structure/:id/citation", async (req, res) => {
        .send(format.build(entry.pdb_id, citation));
 });
 
+// The entry's own annotated mmCIF, for the 3D viewer.
+//
+// These are the files the database was loaded from: the structure, DNATCO's
+// conformers and NApair's base pairs in one file. Serving them means the
+// viewer draws what this site says rather than fetching the plain coordinates
+// from RCSB and annotating them again in the browser, which took seconds for
+// a duplex and a minute for a ribosome, and could disagree with the tables.
+//
+// CIF_DIR names the directory; without it the viewer falls back to RCSB.
+const cif_dir = process.env.CIF_DIR ? path.resolve(process.env.CIF_DIR) : null;
+
+export const cif_served = cif_dir !== null && existsSync(cif_dir);
+
+// <id>_annotated.cif as NAPAIR writes it, lower case, with the plain <id>.cif
+// of the older sets as a second try. Gzipped beside it is served as it is.
+function cif_paths(id) {
+    const lower = id.toLowerCase();
+    return [`${lower}_annotated.cif`, `${lower}.cif`, `${id}_annotated.cif`, `${id}.cif`]
+        .flatMap((name) => [path.join(cif_dir, name + ".gz"), path.join(cif_dir, name)]);
+}
+
+if (cif_served) {
+    app.get("/cif/:id.cif", (req, res) => {
+        // The id is four characters; nothing else can reach the filesystem.
+        if (!/^[0-9A-Za-z]{4}$/.test(req.params.id)) {
+            res.status(400).type("text").send("Not an entry id\n");
+            return;
+        }
+        const found = cif_paths(req.params.id).find((p) => existsSync(p));
+        if (!found) {
+            res.status(404).type("text").send(`No CIF for ${req.params.id}\n`);
+            return;
+        }
+        // Isolated like every other page: the viewer that fetches this is
+        // cross-origin isolated and will not take a resource that is not.
+        isolate(res);
+        res.set("Cross-Origin-Resource-Policy", "same-origin");
+        res.set("Cache-Control", "public, max-age=604800");
+        res.type("chemical/x-mmcif");
+        if (found.endsWith(".gz")) res.set("Content-Encoding", "gzip");
+        res.sendFile(found);
+    });
+}
+
 app.get("/structure/:id/fasta", async (req, res) => {
     let entry = await entry_ref(req.params.id);
     let na_only = req.query.only === "na";
@@ -326,7 +382,11 @@ app.get("/api/entries/:id", async (req, res) => {
                cite_text: citation && citation_text(entry.pdb_id, citation),
                cite_unpublished: citation && unpublished(citation),
                cite_authors: citation?.authors.map(full_name).join(", "),
-               viewer: viewer_installed });
+               // The viewer ships with the app now, so every entry can be
+               // shown in 3D. The flag stays in the reply because the page
+               // reads it, and because a build that leaves the viewer out
+               // would set it false.
+               viewer: true });
 });
 
 app.get("/api/entries/:id/molecules", async (req, res) => {
