@@ -47,13 +47,26 @@ export function replaceAddress(url) {
   router.navigate(full(url), { replace: true, state: router.state.location.state, preventScrollReset: true });
 }
 
+// A move made from outside the page (a step in the search history): the page follows it as it follows Back.
+let jumping = false;
+export async function jump(url) {
+  jumping = true;
+  try {
+    await router.navigate(url);
+  } finally {
+    jumping = false;
+  }
+}
+
 export function onHistory(onMove) {
   const path = here().path;
   let seen = router.state.location.key;
   return router.subscribe((state) => {
     if (state.location.key === seen) return;
     seen = state.location.key;
-    if (state.historyAction === "POP" && state.location.pathname === path) onMove();
+    const jumped = jumping;
+    jumping = false;
+    if ((state.historyAction === "POP" || jumped) && state.location.pathname === path) onMove();
   });
 }
 

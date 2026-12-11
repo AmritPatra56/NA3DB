@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
 import Rail from "./components/Rail.jsx";
+import HistoryPanel from "./components/HistoryPanel.jsx";
 import Footer from "./components/Footer.jsx";
 import { routeOf, railOf, redirectOf } from "./route.js";
 
@@ -17,6 +18,7 @@ function App() {
     <>
       <div className="interface">
         <Rail {...railOf(route, search)} />
+        <HistoryPanel />
         <Outlet context={{ onFailed }} />
       </div>
       <Footer />

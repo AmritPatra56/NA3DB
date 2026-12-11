@@ -22,7 +22,7 @@ test("landing: the five questions and the count", async () => {
   await waitFor(() => expect(document.querySelector(".landing_stats")?.textContent.replace(/\s+/g, " ").trim()).toBe("1,489 structures · updated 6 Nov 2026"));
   expect(headings(2)).toEqual(["What is it made of?", "Where is it from?", "How was it solved?", "Is it modified?", "What is bound to it?"]);
   expect(document.title).toBe("NA3DB");
-  expect(rail()).toEqual(["/search", "#"]);
+  expect(rail()).toEqual(["/search"]);
   // Full search once on the page, right under the search box, not under the cards (10.12)
   const full = [...document.querySelectorAll(".landing_inner a")].filter((a) => a.textContent === "Full search");
   expect(full.map((a) => a.getAttribute("href"))).toEqual(["/search?panel=open"]);
@@ -34,7 +34,7 @@ test("search: one result for 1TTT, the rail carrying the search", async () => {
   await screen.findByRole("link", { name: "1TTT" });
   await waitFor(() => expect(headings(1)).toEqual(["Full search", "Entries (1)"]));
   expect(document.title).toBe("NA3DB · Full search");
-  expect(rail()).toEqual(["/search?entry_id=1TTT*", "#", "/report?entry_id=1TTT"]);
+  expect(rail()).toEqual(["/search?entry_id=1TTT*", "/report?entry_id=1TTT"]);
 });
 
 test("structure: every section of 4OPJ, in page order", async () => {
@@ -44,7 +44,7 @@ test("structure: every section of 4OPJ, in page order", async () => {
     "Base pairs", "Conformation", "Sequence map", "Same sequence", "Citation", "Downloads"]);
   expect(headings(1)).toEqual(["4OPJ"]);
   expect(document.title).toBe("NA3DB · 4OPJ");
-  expect(rail()).toEqual(["/search?entry_id=4OPJ*", "#", "/report?entry_id=4OPJ"]);
+  expect(rail()).toEqual(["/search?entry_id=4OPJ*", "/report?entry_id=4OPJ"]);
 });
 
 test("Molecules and Base pairs headers hold only ? and the chevron; their buttons sit in a bar in the section (19.13)", async () => {
@@ -63,7 +63,7 @@ test("report: the structures table for 1TTT", async () => {
   await screen.findByText(/Structures \(1\)/);
   expect(headings(1)).toEqual(["Report", "Structures (1)"]);
   expect(document.title).toBe("NA3DB report");
-  expect(rail()).toEqual(["/search?entry_id=1TTT", "#", "/report?entry_id=1TTT*"]);
+  expect(rail()).toEqual(["/search?entry_id=1TTT", "/report?entry_id=1TTT*"]);
 });
 
 test("an address with no page, and a footer page", async () => {
@@ -71,7 +71,7 @@ test("an address with no page, and a footer page", async () => {
   expect(headings(1)).toEqual(["Page not found"]);
   expect(screen.getByText("There is nothing at /nope?x=1.")).toBeTruthy();
   expect(document.title).toBe("NA3DB · Page not found");
-  expect(rail()).toEqual(["/search", "#", "/report"]);
+  expect(rail()).toEqual(["/search", "/report"]);
   await router.navigate("/cite");
   await screen.findByRole("heading", { level: 1, name: "How to cite" });
   // The title is set in an effect, a moment after the heading is drawn.
@@ -88,5 +88,5 @@ test("a failed reply shows the server's error page and lights nothing", async ()
   renderAt("/structure/ZZZZ");
   await screen.findByRole("heading", { level: 1, name: "Page not found" });
   expect(screen.getByText("There is nothing at /structure/ZZZZ.")).toBeTruthy();
-  await waitFor(() => expect(rail()).toEqual(["/search", "#", "/report"]));
+  await waitFor(() => expect(rail()).toEqual(["/search", "/report"]));
 });

@@ -1,9 +1,12 @@
 import { Link } from "react-router";
 import ThemeButton from "./ThemeButton.jsx";
+import { useHistory, useHistoryOpen, setHistoryOpen } from "../hooks/useHistory.js";
 import { MARK_LIGHT, MARK_DEEP, LETTER } from "../logo.js";
 
 function Rail({ active, report, carry }) {
   const item = (name) => `rail-item ${active === name ? "active" : ""}`;
+  const history = useHistory();
+  const open = useHistoryOpen();
   return (
     <div className="rail">
       <div className="rail-icons">
@@ -17,9 +20,11 @@ function Rail({ active, report, carry }) {
         <Link to={"/search" + carry} className={item("search")} data-page="/search" title="Full search" aria-label="Full search">
           <img src="/assets/search.svg" alt="Search" />
         </Link>
-        <a href="#" className="rail-item" title="Questions">
-          <img src="/assets/Q.png" alt="Questions" className="icon-narrow" />
-        </a>
+        <button type="button" className={`rail-item rail-q ${open ? "active" : ""}`} title="Your searches"
+                aria-expanded={open} aria-controls="history_panel" onClick={() => setHistoryOpen(!open)}>
+          <img src="/assets/Q.png" alt="Your searches" className="icon-narrow" />
+          {history.current !== null && <span className="rail_badge">{history.current}</span>}
+        </button>
         {report && (
           <Link to={"/report" + carry} className={item("report")} data-page="/report" title="Report">
             <img src="/assets/report.svg" alt="Report" />

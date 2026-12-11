@@ -7,6 +7,8 @@ import { chipsOf, withoutChip } from "../chips.js";
 import { searchable } from "../query.js";
 import { resultsOf, paintedOf, totalOf } from "../searchAnswer.js";
 import { here, go, pushAddress, tidyAddress, onHistory } from "../address.js";
+import { stepKey, stepLabel } from "../history.js";
+import { recordSearch } from "./useHistory.js";
 
 const toAddress = (search) => pushAddress(here().path + search);
 const tidyTo = (search) => tidyAddress(here().path + search);
@@ -59,6 +61,17 @@ export function useSearch() {
   useEffect(() => {
     if (fixed !== null) tidyTo(fixed);
   }, [fixed]);
+
+  // A finished search becomes a history step (19.23).
+  useEffect(() => {
+    if (!reply.data || !registry || fixed !== null) return;
+    recordSearch({
+      key: stepKey(query.filters, query.match),
+      label: stepLabel(query.filters, registry),
+      count: reply.data.total,
+      address: "/search" + addressOf(query, registry),
+    });
+  }, [reply.data]);
 
   const error = fields.error ?? reply.error;
   const results = resultsOf(reply, error);

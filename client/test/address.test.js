@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 import { createMemoryRouter } from "react-router";
-import { attachRouter, pushMark, replaceAddress, tidyAddress, back } from "../src/address.js";
+import { attachRouter, pushMark, replaceAddress, tidyAddress, back, onHistory, jump } from "../src/address.js";
 
 const page = () => null;
 
@@ -67,4 +67,23 @@ test("an address that is already tidy is left alone, entry key and all", async (
   expect(tidyAddress("/search?q=tRNA")).toBe(false);
   await settled();
   expect(router.state.location.key).toBe(key);
+});
+
+test("a step picked from the search history moves the search page, as Back does (19.23)", async () => {
+  const router = at("/search?q=trna");
+  const moves = [];
+  const stop = onHistory(() => moves.push(router.state.location.search));
+  await jump("/search?q=ribosome");
+  stop();
+  expect(moves).toEqual(["?q=ribosome"]);
+});
+
+test("a step picked from another page just goes there", async () => {
+  const router = at("/structure/1B23");
+  const moves = [];
+  const stop = onHistory(() => moves.push("moved"));
+  await jump("/search?q=ribosome");
+  stop();
+  expect(router.state.location.pathname).toBe("/search");
+  expect(moves).toEqual([]);
 });
