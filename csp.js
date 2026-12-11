@@ -35,6 +35,13 @@ const sha256 = (text) => `'sha256-${createHash("sha256").update(text).digest("ba
 //                       coot's workers from blobs it builds itself.
 //   blob: in connect    the worker and the wasm are fetched back as blobs.
 //
+// Moorhen asks jsdelivr for MathJax, for the labels in its own validation
+// plots. It is not allowed here and the plots go unlabelled: the console
+// says so on every entry page, and that is the whole of it. One line in the
+// policy would let a third-party CDN run script in a page that is otherwise
+// entirely our own, which is not worth a few axis labels in a panel this
+// pane hides.
+//
 // files.rcsb.org is the viewer's fallback when CIF_DIR is not set or has no
 // file for an entry: it fetches the coordinates and annotates them in the
 // browser instead.

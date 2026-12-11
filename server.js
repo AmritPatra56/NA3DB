@@ -10,7 +10,6 @@ import { query, DatabaseUnavailable } from "./db.js";
 import { gate } from "./gate.js";
 import { client_error_line, log_budget } from "./client_error.js";
 import { page_policy } from "./csp.js";
-import { gzipped } from "./viewer_gzip.js";
 import help from "./help_texts.js";
 import { citation_ris, citation_bibtex, citation_text, unpublished, short_name, full_name } from "./cite.js";
 import { did_you_mean, box_suggestions, warm_box_names } from "./suggest.js";
@@ -27,28 +26,26 @@ app.param("id", (req, res, next, id) => {
     next();
 });
 
-const viewer_dir = process.env.VIEWER_DIR
-    ? path.resolve(process.env.VIEWER_DIR)
-    : path.join(import.meta.dirname, "viewer");
-
-export const viewer_installed = existsSync(path.join(viewer_dir, "index.html"));
-
 // Moorhen needs SharedArrayBuffer, so the page and its frame must be cross-origin isolated.
 function isolate(res) {
     res.set("Cross-Origin-Opener-Policy", "same-origin");
     res.set("Cross-Origin-Embedder-Policy", "require-corp");
 }
 
-function viewer_headers(res, file) {
+function viewer_headers(res) {
     isolate(res);
     res.set("Cross-Origin-Resource-Policy", "same-origin");
-    // index.html names the hashed chunks, so it must not be cached.
-    if (file.endsWith(".html")) res.set("Cache-Control", "no-cache");
 }
+
+// Whether the 3D can be shown at all: Moorhen's runtime is 114 MB that is
+// not in git, so a checkout that has not run scripts/sync-viewer-assets.sh
+// has none of it. The page reads this and offers the 1D and 2D alone rather
+// than opening a viewer that cannot draw.
+export const viewer_installed = existsSync(path.join(import.meta.dirname, "public", "moorhen", "napair-worker.js"));
 
 // The 3D viewer's runtime files (Moorhen's wasm and monomer library, the
 // NAPAIR module and its worker, the curated pairs), put there by
-// scripts/sync-viewer-assets.sh. They need the same headers as /viewer: a
+// scripts/sync-viewer-assets.sh. They need the isolation headers: a
 // page that is cross-origin isolated may only start a worker whose own
 // script carries COEP, and the browser reports the refusal as an error event
 // with no message, so serving these as ordinary static files breaks the
@@ -65,11 +62,6 @@ app.use(express.static(path.join(import.meta.dirname, "public"), {
         if (file.includes(`${path.sep}assets${path.sep}`)) res.set("Cache-Control", "public, max-age=604800");
     }
 }));
-
-if (viewer_installed) {
-    app.use("/viewer", gzipped(viewer_dir, viewer_headers));
-    app.use("/viewer", express.static(viewer_dir, { setHeaders: viewer_headers, maxAge: "1h" }));
-}
 
 const client_dir = path.resolve(process.env.CLIENT_DIR ?? path.join(import.meta.dirname, "client", "dist"));
 
@@ -382,11 +374,9 @@ app.get("/api/entries/:id", async (req, res) => {
                cite_text: citation && citation_text(entry.pdb_id, citation),
                cite_unpublished: citation && unpublished(citation),
                cite_authors: citation?.authors.map(full_name).join(", "),
-               // The viewer ships with the app now, so every entry can be
-               // shown in 3D. The flag stays in the reply because the page
-               // reads it, and because a build that leaves the viewer out
-               // would set it false.
-               viewer: true });
+               // Every entry can be shown in 3D, as long as this deployment
+               // has the viewer's runtime beside it.
+               viewer: viewer_installed });
 });
 
 app.get("/api/entries/:id/molecules", async (req, res) => {

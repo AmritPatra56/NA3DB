@@ -192,10 +192,14 @@ test("/api/entries/:id returns that one entry", async () => {
     assert.equal(body.pdb_id, "4TNA");
 });
 
-test("an entry offers the 3D: the viewer is part of the app", async () => {
+test("an entry offers the 3D when this deployment has the viewer's runtime", async () => {
     let body = await (await fetch(base + "/api/entries/4TNA")).json();
 
-    assert.strictEqual(body.viewer, true);
+    // Moorhen's 114 MB are not in git, so the flag follows what is actually
+    // on disk: a checkout that has not synced them offers the 1D and 2D and
+    // says the 3D will be shown here, rather than opening a dead pane.
+    assert.strictEqual(body.viewer, viewer_installed);
+    assert.strictEqual(typeof body.viewer, "boolean");
 });
 
 test("an unknown id is 404 with a readable message", async () => {
@@ -1107,17 +1111,10 @@ test("the 3D view is the viewer itself, lazily, and the page is isolated so coot
     assert.equal(res.headers.get("cross-origin-embedder-policy"), "require-corp");
     assert.equal((await fetch(base + "/search")).headers.get("cross-origin-embedder-policy"), "require-corp");
 
-    if (viewer_installed) {
-        let frame = await fetch(base + "/viewer/?embed=1&id=4TNA");
-        assert.equal(frame.status, 200);
-        assert.equal(frame.headers.get("cross-origin-embedder-policy"), "require-corp",
-                     "the framed document has to agree to being isolated too");
-        assert.equal(frame.headers.get("cross-origin-resource-policy"), "same-origin");
-        assert.match(await frame.text(), /<div id="root">/, "the viewer's own page");
-        assert.equal((await fetch(base + "/viewer/napair.wasm")).headers.get("content-type"), "application/wasm");
-    } else {
-        assert.equal((await fetch(base + "/viewer/")).status, 404);
-    }
+    // The iframe build is retired: the viewer is a component of this app, so
+    // there is no second copy of it to serve and nothing to frame.
+    assert.equal((await fetch(base + "/viewer/")).status, 404);
+    assert.equal((await fetch(base + "/viewer/napair.wasm")).status, 404);
 });
 
 test("one button in the band enlarges or shrinks the Views column", () => {

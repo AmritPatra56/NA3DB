@@ -4,7 +4,7 @@ import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { inline_scripts, page_policy } from "./csp.js";
-import app, { PAGE_POLICY, viewer_installed } from "./server.js";
+import app, { PAGE_POLICY } from "./server.js";
 import { close } from "./db.js";
 
 let base;
@@ -74,8 +74,3 @@ for (let page of ["/", "/search?q=tRNA", "/structure/1EHZ", "/report", "/help", 
     });
 }
 
-test("the 3D viewer is left as it is: no policy", { skip: !viewer_installed }, async () => {
-    let res = await fetch(base + "/viewer/");
-    assert.strictEqual(res.status, 200);
-    assert.strictEqual(res.headers.get("content-security-policy"), null);
-});
