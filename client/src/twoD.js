@@ -296,3 +296,9 @@ export function boxAround(points, full, step) {
   const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
   return clampBox({ x: cx - w / 2, y: cy - h / 2, w, h }, full);
 }
+
+// Small letters are modified bases (3AU shows as u); said under the 2D only when the drawing has one (19.12).
+export const modifiedNote = (d) =>
+  d?.residues.some((r) => r.letter !== r.letter.toUpperCase())
+    ? "Small letters are modified bases, such as u for a modified U."
+    : null;

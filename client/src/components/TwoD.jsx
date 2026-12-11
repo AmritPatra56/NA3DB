@@ -3,7 +3,7 @@ import { useTwoD } from "../hooks/useTwoD.js";
 import { usePanZoom } from "../hooks/usePanZoom.js";
 import { counted, number } from "../format.js";
 import { HINT, KEYS_TIP, columnWords } from "../lbn.js";
-import { awayNote, boxAround, focusIn, keyAt, twoDInfo } from "../twoD.js";
+import { awayNote, boxAround, focusIn, keyAt, modifiedNote, twoDInfo } from "../twoD.js";
 import { SIDE } from "../reading.js";
 import { useMedia } from "../hooks/useMedia.js";
 import LbnInfo from "./LbnInfo.jsx";
@@ -96,6 +96,7 @@ function TwoD({ pdbId, colourBy, glow, active, link, model, onModel, table }) {
         )}
         Drawn by <a href="https://github.com/r2dt-bio/R2DT">R2DT</a>
         {two.layout && <> with the {two.layout.layout} layout</>}, from the base pairs of this entry.
+        {modifiedNote(d) && ` ${modifiedNote(d)}`}
         {d && !info && ` ${HINT}`}
         {d && !zoom.whole && " Drag to move around."}
       </p>

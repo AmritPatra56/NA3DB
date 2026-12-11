@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { pairKind, pairGroup, pairGroups, readHidden, toggleHidden, drawing, trim, fullBox, zoomAt, clampBox, isWhole, residueKey, nearest, focusIn, stepResidue, showIn, chainToFollow, twoDInfo, awayNote, gapOf, keyAt, posAt, drawingOf, SPAN } from "../src/twoD.js";
+import { pairKind, pairGroup, pairGroups, readHidden, toggleHidden, drawing, trim, fullBox, zoomAt, clampBox, isWhole, residueKey, nearest, focusIn, stepResidue, showIn, chainToFollow, twoDInfo, awayNote, gapOf, keyAt, posAt, drawingOf, SPAN, modifiedNote } from "../src/twoD.js";
 
 // A hairpin GGAAACC... in short: G1 C5 pair, A3 left out of the drawing.
 const MAP = {
@@ -237,4 +237,12 @@ test("a strand with no drawing of its own is followed to its group", () => {
 test("a picked nucleotide in the shown group is found there", () => {
   const d = drawing(GROUP_LAYOUT, GROUP_MAP, "A+B");
   expect(focusIn(d, "A+B", "B 1").pos).toBe(SPAN + 1);
+});
+
+test("a drawing with a small letter says what it means; one without says nothing (19.12)", () => {
+  const with_u = { residues: [{ letter: "G" }, { letter: "u" }, { letter: "C" }] };
+  const plain = { residues: [{ letter: "G" }, { letter: "U" }] };
+  expect(modifiedNote(with_u)).toBe("Small letters are modified bases, such as u for a modified U.");
+  expect(modifiedNote(plain)).toBe(null);
+  expect(modifiedNote(null)).toBe(null);
 });
