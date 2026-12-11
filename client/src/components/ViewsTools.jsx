@@ -1,6 +1,6 @@
 import ViewLink from "./ViewLink.jsx";
 
-// The Views tools in one row under the Views bar (19.15); the hint only where the edge can be dragged.
+// The Views tools in one row under the Views bar (19.15); Enlarge views "or" drag the edge, the two ways to widen the views.
 function ViewsTools({ switcher, full, linked, onLink, wide, onWide }) {
   return (
     <div className="views_tools">
@@ -12,7 +12,7 @@ function ViewsTools({ switcher, full, linked, onLink, wide, onWide }) {
         </button>
       )}
       {!full && !linked && (
-        <span className="views_drag"><span className="views_grip" aria-hidden="true" /><span className="views_drag_say">Drag the edge to resize</span></span>
+        <span className="views_drag"><span className="views_or">or</span>{" "}<span className="views_grip" aria-hidden="true" /><span className="views_drag_say">Drag the edge to resize</span></span>
       )}
     </div>
   );

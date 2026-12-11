@@ -18,3 +18,8 @@ test("the drag hint shows only where the edge can be dragged (19.15)", () => {
     const wide = CSS.slice(CSS.indexOf("@media (min-width: 1360px)"));
     assert.match(wide, /\.views_drag\s*\{\s*display:\s*inline-flex/, "the hint never shows");
 });
+
+test("Enlarge views starts the right-hand group, next to the drag hint (19.15)", () => {
+    assert.match(CSS, /\.views_tools \.band_swap\s*\{[^}]*margin-left:\s*auto/, "Enlarge views is not pushed to the right");
+    assert.doesNotMatch(CSS.match(/\.views_drag\s*\{[^}]*\}/)[0], /margin-left:\s*auto/, "the hint is split from Enlarge views");
+});

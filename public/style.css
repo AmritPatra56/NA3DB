@@ -5209,14 +5209,15 @@ button.rail-item {
     .word_chip { min-height: 36px; font-size: 13px; }
 }
 
-/* The Views tools in one row under the Views bar (19.15); the drag hint shows only where the edge can be dragged. */
+/* The Views tools in one row under the Views bar (19.15): Enlarge views "or" drag the edge sit together on the right; the hint shows only where the edge can be dragged. */
 .views_tools { display: flex; flex-wrap: nowrap; align-items: center; gap: 5px; margin-bottom: 12px; white-space: nowrap; }
 .views_tools > * { flex: none; }
 .views_tools .colour_switch { gap: 4px; }
-.views_tools .pair_switch_say { white-space: normal; width: 44px; font-size: 11px; line-height: 1.2; }
+.views_tools .pair_switch_say { white-space: normal; width: 40px; font-size: 11px; line-height: 1.2; }
 .views_tools .segmented button { padding: 4px 9px; font-size: 12px; }
-.views_drag { display: none; align-items: center; gap: 4px; margin-left: auto; font-size: 11px; line-height: 1.2; color: var(--text-muted); }
-.views_drag_say { white-space: normal; width: 72px; }
+.views_tools .band_swap { margin-left: auto; }
+.views_drag { display: none; align-items: center; gap: 3px; font-size: 11px; line-height: 1.2; color: var(--text-muted); }
+.views_drag_say { white-space: normal; width: 69px; }
 .views_grip { flex: none; width: 6px; height: 16px; border-left: 2px dotted currentColor; border-right: 2px dotted currentColor; }
 @media (min-width: 1360px) {
     .views_drag { display: inline-flex; }

@@ -16,7 +16,14 @@ test("one row under the Views bar holds Colour pairs, Linked view, Enlarge views
   expect(row.textContent).toContain("Colour pairs by");
   expect(screen.getByRole("button", { name: "Linked view" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Enlarge views" })).toBeTruthy();
-  expect(row.querySelector(".views_drag").textContent).toBe("Drag the edge to resize");
+  expect(row.querySelector(".views_drag").textContent).toBe("or Drag the edge to resize");
+});
+
+test("Enlarge views and the drag hint sit together, joined by \"or\": two ways to widen the views", () => {
+  const { container } = render(tools());
+  const enlarge = screen.getByRole("button", { name: "Enlarge views" });
+  expect(enlarge.nextElementSibling).toBe(container.querySelector(".views_drag"));
+  expect(container.querySelector(".views_drag .views_or").textContent).toBe("or");
 });
 
 test("Enlarge views flips to Shrink views and calls back", () => {
