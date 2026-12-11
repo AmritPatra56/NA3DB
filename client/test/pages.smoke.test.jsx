@@ -84,7 +84,9 @@ test("Molecules and Base pairs headers hold only ? and the chevron; their button
     const tools = document.querySelector(`#${id} .band_tools`);
     expect([...tools.querySelectorAll("a, button")].every((b) => b.matches(".band_fold, .help *"))).toBe(true);
   }
-  expect(document.querySelector("#molecules .section_bar").textContent).toContain("FASTA");
+  // Molecules keeps FASTA on its first line instead of a bar of its own.
+  expect(document.querySelector("#molecules .section_bar")).toBeNull();
+  expect(document.querySelector("#molecules .molecules_top").textContent).toContain("FASTA");
   expect(document.querySelector("#base-pairs .section_bar").textContent).toContain("CSV");
 });
 

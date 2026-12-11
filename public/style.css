@@ -5222,3 +5222,7 @@ button.rail-item {
 @media (min-width: 1360px) {
     .views_drag { display: inline-flex; }
 }
+
+/* Molecules: FASTA at the end of the first line, not on a bar of its own. */
+.molecules_top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.molecules_top > :last-child:not(:first-child) { margin-left: auto; }
