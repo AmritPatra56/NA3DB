@@ -342,11 +342,14 @@ const order_of = (sort) => (sort.unique ? sort.sql : `${sort.sql}, e.id`);
 
 const EXPORT_LIMIT = 5000;
 
+// Far past any real last page, but small enough to write into OFFSET (19.9).
+const PAGE_MAX = 100000;
+
 function as_page(value) {
     let n = Math.floor(Number(as_text(value)));
 
     if (!Number.isFinite(n) || n < 1) return 1;
-    return n;
+    return Math.min(n, PAGE_MAX);
 }
 
 export async function search_entries(query_params) {
@@ -355,27 +358,33 @@ export async function search_entries(query_params) {
 
     // Written straight into LIMIT, so only one of three numbers.
     let page_size = page_size_from(query_params.per_page);
-    let offset = (page - 1) * page_size;
 
     let sort = sort_by(as_text(query_params.sort));
     let order = order_of(sort);
 
-    let [rows, counted] = await Promise.all([
-        // Ids first: with the columns in the same query the last page took 1.7 s.
-        query(`SELECT ${ENTRY_COLUMNS} ${ENTRY_JOINS}
+    // Ids first: with the columns in the same query the last page took 1.7 s.
+    const rows_of = (p) => query(`SELECT ${ENTRY_COLUMNS} ${ENTRY_JOINS}
                WHERE e.id IN (
                    SELECT e.id FROM entry e
                    ${sort.join}
                    WHERE ${where}
                    ORDER BY ${order}
-                   LIMIT ${page_size} OFFSET ${offset}
+                   LIMIT ${page_size} OFFSET ${(p - 1) * page_size}
                )
-               ORDER BY ${order}`, values),
+               ORDER BY ${order}`, values);
 
+    let [rows, counted] = await Promise.all([
+        rows_of(page),
         query(`SELECT count(*) AS n FROM entry e WHERE ${where}`, values)
     ]);
 
     let total = Number(counted.rows[0].n);
+    // A page typed past the end shows the last page (19.9).
+    let last = Math.max(1, Math.ceil(total / page_size));
+    if (page > last) {
+        page = last;
+        rows = await rows_of(page);
+    }
     let seq = as_text(query_params.na_sequence) || (plain_sequence(as_text(query_params.q)) ? as_text(query_params.q) : "");
     let matches = await sequence_matches(rows.rows.map((r) => r.pdb_id), seq);
 

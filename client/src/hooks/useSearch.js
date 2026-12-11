@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { useApi } from "./useApi.js";
 import { useCount } from "./useCount.js";
-import { queryFromAddress, sortAfter, entriesPath, countPath, boxSuggestPath, addressOf, suggestionHref, excludedOf, askedValues, panelOpenOf } from "../searchQuery.js";
+import { queryFromAddress, sortAfter, entriesPath, countPath, boxSuggestPath, addressOf, pageFixedAddress, suggestionHref, excludedOf, askedValues, panelOpenOf } from "../searchQuery.js";
 import { panelFromParams, filtersOfPanel, withValue, withPill } from "../panelForm.js";
 import { chipsOf, withoutChip } from "../chips.js";
 import { searchable } from "../query.js";
@@ -54,6 +54,11 @@ export function useSearch() {
            false, excludedOf(was.filters), tidyTo);
   });
   useEffect(() => onHistory(back), []);
+
+  const fixed = query && registry ? pageFixedAddress(query, reply.data, registry) : null;
+  useEffect(() => {
+    if (fixed !== null) tidyTo(fixed);
+  }, [fixed]);
 
   const error = fields.error ?? reply.error;
   const results = resultsOf(reply, error);

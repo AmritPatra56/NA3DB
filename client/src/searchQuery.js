@@ -85,6 +85,12 @@ export function addressOf(query, registry) {
   return search === "" ? "" : "?" + search;
 }
 
+// A page typed past the end comes back as the last page; the address says so (19.9).
+export function pageFixedAddress(query, reply, registry) {
+  if (!reply?.page || reply.page === query.page) return null;
+  return addressOf({ ...query, page: reply.page }, registry);
+}
+
 export function entriesPath(query) {
   const params = filtersToParams(query.filters);
   if (query.page > 1) params.set("page", query.page);

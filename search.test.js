@@ -138,7 +138,7 @@ test("the last page is reachable when the total does not divide evenly", async (
     assert.ok(last.results.length > 0, "the last page must hold the remainder");
 
     let past = await search_entries({ ...query, page: String(r.pages + 1) });
-    assert.equal(past.results.length, 0, "there must be nothing after the last page");
+    assert.equal(past.page, r.pages, "a page after the last is the last page (19.9)");
 });
 
 test("walking every page yields every entry exactly once, in order", async () => {
@@ -148,15 +148,31 @@ test("walking every page yields every entry exactly once, in order", async () =>
     assert.deepEqual(walked, all);
 });
 
-test("a page past the end is empty but still reports the true total", async () => {
+test("a page past the end shows the last page and the true total (19.9)", async () => {
     let r = await search_entries({ page: "999" });
+    let last = await search_entries({ page: String(r.pages) });
 
-    assert.equal(r.results.length, 0);
+    assert.equal(r.page, r.pages);
+    assert.deepEqual(r.results.map((e) => e.pdb_id), last.results.map((e) => e.pdb_id));
     assert.equal(r.total, entries.length);
     assert.equal(r.pages, Math.ceil(entries.length / r.page_size));
 });
 
-const bad_pages = ["abc", "0", "-5", "", "999999999999"];
+test("a page number too long for the database still shows the last page (19.9)", async () => {
+    let r = await search_entries({ page: "99999999999999999999" });
+
+    assert.equal(r.page, r.pages);
+    assert.ok(r.results.length > 0);
+});
+
+test("with nothing found the page stays 1", async () => {
+    let r = await search_entries({ q: "zzzqqqnothing", page: "7" });
+
+    assert.equal(r.total, 0);
+    assert.equal(r.page, 1);
+});
+
+const bad_pages = ["abc", "0", "-5", "", "999999999999", "99999999999999999999"];
 
 for (const value of bad_pages) {
     test(`page="${value}" never crashes and never returns a broken page`, async () => {

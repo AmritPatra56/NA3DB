@@ -1,7 +1,7 @@
 import { test, expect } from "vitest";
 import { registry } from "./registry.js";
 import { queryFromAddress, addressOf, defaultSortOf, sortAfter, entriesPath, countPath, boxSuggestPath, suggestionHref,
-         filtersToParams, perPageFrom, panelOpenOf, askedValues, excludedOf, filtersOfPath } from "../src/searchQuery.js";
+         filtersToParams, perPageFrom, panelOpenOf, askedValues, excludedOf, filtersOfPath, pageFixedAddress } from "../src/searchQuery.js";
 
 test("a plain address is the default search", () => {
   const q = queryFromAddress("", registry);
@@ -74,4 +74,12 @@ test("a sort nobody picked follows the filters; a picked one stays (16.1)", () =
   expect(sortAfter(plain, { sort: "resolution_asc" }, {}, registry)).toBe("resolution_asc");
   const picked = queryFromAddress("?sort=confal_desc", registry);
   expect(sortAfter(picked, { page: 1 }, { q: "tRNA" }, registry)).toBe("confal_desc");
+});
+
+test("a page typed past the end: the address follows the page the server showed (19.9)", () => {
+  const query = queryFromAddress("?page=999&q=trna", registry);
+  expect(pageFixedAddress(query, { page: 75 }, registry)).toBe(addressOf({ ...query, page: 75 }, registry));
+  expect(pageFixedAddress(query, { page: 75 }, registry)).toContain("page=75");
+  expect(pageFixedAddress({ ...query, page: 75 }, { page: 75 }, registry)).toBe(null);
+  expect(pageFixedAddress(query, null, registry)).toBe(null);
 });
