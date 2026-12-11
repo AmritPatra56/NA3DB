@@ -459,8 +459,18 @@ const TOP_SOURCES = {
     nonstandard_residue: { key: "nonstandard_residue", list: () => nonstandard_suggestions() }
 };
 let browse_cache = null;
+// One rebuild at a time (19.20): later visitors share it, or get the old numbers while it runs.
+let browse_build = null;
+let browse_rebuilds = 0;
+let browse_counted = 0;
+export const browse_work = () => ({ rebuilds: browse_rebuilds, counted: browse_counted, building: browse_build });
 
-const counted = (rows) => Promise.all(rows.map(async (row) => ({ ...row, count: await count_entries(row.params) })));
+// A row whose list already says how many entries it has is not counted again (19.20).
+const counted = (rows) => Promise.all(rows.map(async (row) => {
+    if (row.count !== undefined) return row;
+    browse_counted++;
+    return { ...row, count: await count_entries(row.params) };
+}));
 function with_share(rows) {
     let most = Math.max(...rows.map((r) => r.count), 1);
     return rows.map((r) => ({ ...r, share: r.count / most }));
@@ -482,14 +492,14 @@ export function kingdom_organisms(organisms, within, n = BROWSE_TOP) {
 async function options_of(row) {
     if (row.within) {
         let chosen = kingdom_organisms(await organism_suggestions("source_organisms"), row.within);
-        return chosen.map((o) => browse_row(o.code, "source_organism", [o.code], o.name.split(", ")[0] || null));
+        return chosen.map((o) => ({ ...browse_row(o.code, "source_organism", [o.code], o.name.split(", ")[0] || null), count: o.entries }));
     }
     if (row.top) {
         // A row with more (16.3) sends them all; the page shows BROWSE_TOP at a time.
         let source = TOP_SOURCES[row.top];
         let codes = await source.list();
         if (!row.more) codes = codes.slice(0, BROWSE_TOP);
-        return codes.map((c) => browse_row(c.code, source.key, [c.code], c.name));
+        return codes.map((c) => ({ ...browse_row(c.code, source.key, [c.code], c.name), count: c.entries }));
     }
     return row.choices ?? [];
 }
@@ -501,19 +511,33 @@ export const by_count = (row, options) =>
 // A row that only lists what the archive holds (Other methods) is left out while it holds nothing.
 export const shown_rows = (rows) => rows.filter((r) => !(r.hide_empty && r.count === 0));
 
-export async function browse_counts() {
-    if (browse_cache && Date.now() - browse_cache.at < BROWSE_TTL_MS) return browse_cache.groups;
-
-    let groups = await Promise.all(BROWSE.map(async (group) => ({
+async function build_browse() {
+    browse_rebuilds++;
+    return Promise.all(BROWSE.map(async (group) => ({
         ...group,
-        rows: with_share(shown_rows(await Promise.all(group.rows.map(async (row) => ({
-            ...row,
-            count: await count_entries(row.params),
-            options: with_share(by_count(row, await counted(await options_of(row))))
-        })))))
+        rows: with_share(shown_rows(await Promise.all(group.rows.map(async (row) => {
+            browse_counted++;
+            return {
+                ...row,
+                count: await count_entries(row.params),
+                options: with_share(by_count(row, await counted(await options_of(row))))
+            };
+        }))))
     })));
-    browse_cache = { at: Date.now(), groups };
-    return groups;
+}
+
+// now: tests pass a later time to see the numbers grow old.
+export async function browse_counts(now = Date.now()) {
+    if (browse_cache && now - browse_cache.at < BROWSE_TTL_MS) return browse_cache.groups;
+
+    if (!browse_build) {
+        browse_build = build_browse()
+            .then((groups) => { browse_cache = { at: now, groups }; return groups; })
+            .finally(() => { browse_build = null; });
+        // A failed rebuild keeps the old numbers; the next visitor tries again.
+        browse_build.catch(() => {});
+    }
+    return browse_cache ? browse_cache.groups : browse_build;
 }
 
 // limit: tests pass a small one to see the cut (19.6).
