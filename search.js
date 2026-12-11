@@ -234,7 +234,7 @@ export function build_where(query_params) {
 
     // COALESCE: an entry the clause cannot judge counts as not matching.
     let excluded = query_to_filters(Object.fromEntries(Object.entries(query_params)
-        .filter(([k]) => k.startsWith(NOT) && k !== NOT + "q").map(([k, v]) => [k.slice(NOT.length), v])));
+        .filter(([k]) => k.startsWith(NOT)).map(([k, v]) => [k.slice(NOT.length), v])));
     let asked = [...FILTERS.map((filter) => ({ filter, value: f[filter.key], not: false })),
                  ...FILTERS.map((filter) => ({ filter, value: excluded[filter.key], not: true }))];
 
@@ -267,6 +267,11 @@ export function build_where(query_params) {
             });
             if (clauses.length === 0) continue;
 
+            // Excluded words: each one leaves out its entries on its own.
+            if (not) {
+                tests.push(`AND (${clauses.join("\n     OR ")})`);
+                continue;
+            }
             let name = value.includes("\"") ? null : author_form(value);
             let all = clauses.join("\n     AND ");
             let also = [name ? author_clause(name) : null,

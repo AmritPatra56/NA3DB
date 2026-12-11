@@ -6,7 +6,7 @@ import RangeField from "./RangeField.jsx";
 import PillGroup from "./PillGroup.jsx";
 import { fieldsOf, pillsOf, setIn } from "../panelForm.js";
 
-function FilterPanel({ registry, panel, counts, asked, open, busy, label, onValue, onFill, onPill, onSubmit }) {
+function FilterPanel({ registry, panel, counts, asked, open, busy, label, onValue, onFill, onPill, onSubmit, top }) {
   function field(f) {
     if (f.kind === "text" && f.suggest) return <SuggestField key={f.key} filter={f} value={panel.values[f.key]} onValue={onValue} onFill={onFill} />;
     if (f.kind === "text") return <TextField key={f.key} filter={f} value={panel.values[f.key]} onValue={onValue} />;
@@ -25,6 +25,7 @@ function FilterPanel({ registry, panel, counts, asked, open, busy, label, onValu
         <h1>Full search</h1>
       </div>
       <div className="query_panel_body">
+        {top}
         {panel && counts && registry.groups.map((group) => (
           <Category key={group.slug} group={group} set={setIn(registry, group, panel)}>{fieldsOf(registry, group).map(field)}</Category>
         ))}

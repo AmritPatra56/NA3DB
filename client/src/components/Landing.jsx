@@ -7,6 +7,7 @@ import BrowseColumns from "./BrowseColumns.jsx";
 import Stats from "./Stats.jsx";
 import ErrorPage from "./ErrorPage.jsx";
 import { useApi } from "../hooks/useApi.js";
+import { leaveSearch } from "../hooks/useHistory.js";
 import { failureOf } from "../api.js";
 import { answerRow, toggleTick, picksOf } from "../answers.js";
 import { pickSummary, pickUrl, pickWords } from "../pick.js";
@@ -28,6 +29,9 @@ function Landing() {
   useEffect(() => {
     onFailed(failed);
   }, [failed, onFailed]);
+
+  // On the home page no search is current, so the rail shows no step (19.21).
+  useEffect(() => leaveSearch(), []);
 
   const failure = error && failureOf(error, "/");
   const title = failure ? `NA3DB · ${failure.heading}` : "NA3DB";

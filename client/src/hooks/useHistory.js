@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { readHistory, saveHistory, clearHistory, recordStep, emptyHistory, HISTORY_KEY } from "../history.js";
+import { readHistory, saveHistory, clearHistory, recordStep, leaveStep, emptyHistory, HISTORY_KEY } from "../history.js";
 
 // One copy for the whole page; other tabs share it through the storage event.
 let cache = null;
@@ -21,8 +21,16 @@ function subscribe(f) {
   };
 }
 
-export function recordSearch(step) {
-  const next = recordStep(snapshot(), step);
+export function recordSearch(step, fresh) {
+  const next = recordStep(snapshot(), step, fresh);
+  if (next === cache) return;
+  cache = next;
+  saveHistory(next);
+  notify();
+}
+
+export function leaveSearch() {
+  const next = leaveStep(snapshot());
   if (next === cache) return;
   cache = next;
   saveHistory(next);

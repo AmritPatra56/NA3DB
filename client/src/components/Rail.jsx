@@ -23,7 +23,7 @@ function Rail({ active, report, carry }) {
         <button type="button" className={`rail-item rail-q ${open ? "active" : ""}`} title="Your searches"
                 aria-expanded={open} aria-controls="history_panel" onClick={() => setHistoryOpen(!open)}>
           <img src="/assets/Q.png" alt="Your searches" className="icon-narrow" />
-          {history.current !== null && <span className="rail_badge">{history.current}</span>}
+          {history.current && <span className="rail_badge">{history.current.s}</span>}
         </button>
         {report && (
           <Link to={"/report" + carry} className={item("report")} data-page="/report" title="Report">

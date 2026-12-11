@@ -1,11 +1,13 @@
 import { filtersToParams } from "./searchQuery.js";
 import { chipsOf } from "./chips.js";
 import { recall, remember, forget } from "./remember.js";
+import { wordsOf } from "./words.js";
 
-// Search history (19.23): each new search is a step Q1, Q2...; page, sort and view are not.
-export const HISTORY_KEY = "na3db.history";
+// Search history as questions (19.23, 19.21): a search started from outside Full search
+// opens a question Q1, Q2...; each change made in Full search is a step 1, 2, 3 of it.
+export const HISTORY_KEY = "na3db.questions";
 export const MAX_STEPS = 30;
-export const emptyHistory = { steps: [], current: null, next: 1 };
+export const emptyHistory = { questions: [], current: null, next: 1 };
 
 export function stepKey(filters, match) {
   const params = filtersToParams(filters);
@@ -14,33 +16,94 @@ export function stepKey(filters, match) {
   return params.toString() + "|" + match;
 }
 
-export function stepLabel(filters, registry) {
-  const text = (filters.q ?? "").trim();
-  return [text && `“${text}”`, ...chipsOf(filters, registry).map((c) => c.text)].filter(Boolean).join(" · ");
+const quote = (w) => `“${w.replaceAll('"', "")}”`;
+
+// The pieces of a search: each word, then the filters, so a step can say "+ “ribosome”".
+export function stepParts(filters, registry) {
+  return [...wordsOf(filters.q).map(quote), ...chipsOf(filters, registry).map((c) => c.text)];
 }
 
-export const currentStep = (h) => h.steps.find((s) => s.n === h.current) ?? null;
+export const stepLabel = (filters, registry) => stepParts(filters, registry).join(" · ");
 
-export function recordStep(h, { key, label, count, address }) {
-  if (!key) return h;
-  const known = h.steps.find((s) => s.key === key);
-  if (known) {
-    return { ...h, current: known.n, steps: h.steps.map((s) => (s === known ? { ...s, address, count: count ?? s.count } : s)) };
+const questionOf = (h, n) => h.questions.find((q) => q.n === n) ?? null;
+
+export function currentStep(h) {
+  if (!h.current) return null;
+  const question = questionOf(h, h.current.q);
+  const step = question?.steps.find((s) => s.s === h.current.s);
+  return step ? { question, step } : null;
+}
+
+const total = (questions) => questions.reduce((n, q) => n + q.steps.length, 0);
+
+// fresh: the search came from outside Full search (home page, a link, a plain Full search).
+export function recordStep(h, { key, parts, count, address, at }, fresh) {
+  if (!key) return h.current ? { ...h, current: null } : h;
+  for (const q of h.questions) {
+    const known = q.steps.find((s) => s.key === key);
+    if (known) {
+      const steps = q.steps.map((s) => (s === known ? { ...s, address, at, count: count ?? s.count } : s));
+      return { ...h, questions: h.questions.map((x) => (x === q ? { ...q, steps } : x)), current: { q: q.n, s: known.s } };
+    }
   }
-  const last = h.steps.at(-1);
-  const from = h.current !== null && last && h.current !== last.n ? h.current : null;
-  const steps = [...h.steps, { n: h.next, key, label, count, address, from }].slice(-MAX_STEPS);
-  return { steps, current: h.next, next: h.next + 1 };
+  const here = currentStep(h);
+  const opens = fresh || !here;
+  let questions;
+  let current;
+  if (opens) {
+    questions = [...h.questions, { n: h.next, steps: [{ s: 1, key, parts, count, address, at, from: null }] }];
+    current = { q: h.next, s: 1 };
+  } else {
+    const { question, step } = here;
+    const s = question.steps.length + 1;
+    const from = step.s === question.steps.at(-1).s ? null : step.s;
+    const grown = { ...question, steps: [...question.steps, { s, key, parts, count, address, at, from }] };
+    questions = h.questions.map((q) => (q === question ? grown : q));
+    current = { q: question.n, s };
+  }
+  // The oldest questions go first; the current one stays.
+  while (total(questions) > MAX_STEPS && questions.length > 1 && questions[0].n !== current.q) questions = questions.slice(1);
+  return { questions, current, next: opens ? h.next + 1 : h.next };
 }
 
-export function fromLabel(h, step) {
-  return step.from && h.steps.some((s) => s.n === step.from) ? `from Q${step.from}` : null;
+// The home page leaves the search: no step is current, and every step stays (19.21).
+export const leaveStep = (h) => (h.current ? { ...h, current: null } : h);
+
+export const parentOf = (question, step) =>
+  question.steps.find((s) => s.s === (step.from ?? step.s - 1)) ?? null;
+
+// What a step changed: "+ X-ray", "− “trna”"; the first step says the whole search.
+export function changeOf(question, step) {
+  const parent = parentOf(question, step);
+  if (!parent) return step.parts.join(" · ");
+  const added = step.parts.filter((p) => !parent.parts.includes(p)).map((p) => "+ " + p);
+  const gone = parent.parts.filter((p) => !step.parts.includes(p)).map((p) => "− " + p);
+  return [...added, ...gone].join(", ");
+}
+
+// The steps that led to this one, first to last.
+export function pathOf(question, step) {
+  const path = [step];
+  for (let at = parentOf(question, step); at && path.length <= question.steps.length; at = parentOf(question, at)) path.unshift(at);
+  return path;
+}
+
+export const lastAt = (question) => Math.max(...question.steps.map((s) => s.at ?? 0));
+
+const cell = (v) => `"${String(v ?? "").replaceAll('"', '""')}"`;
+export function stepsCsv(question, origin) {
+  const rows = [["Step", "From step", "Search", "Change", "Entries", "Time", "Link"]];
+  for (const s of question.steps) {
+    rows.push([s.s, parentOf(question, s)?.s ?? "", s.parts.join(" · "), changeOf(question, s),
+               s.count ?? "", s.at ? new Date(s.at).toISOString() : "", origin + s.address]);
+  }
+  return rows.map((r) => r.map(cell).join(",")).join("\n") + "\n";
 }
 
 export function parseHistory(text) {
   try {
     const h = JSON.parse(text);
-    return Array.isArray(h?.steps) && Number.isInteger(h.next) ? h : emptyHistory;
+    return Array.isArray(h?.questions) && Number.isInteger(h.next) ? h : emptyHistory;
   } catch {
     return emptyHistory;
   }

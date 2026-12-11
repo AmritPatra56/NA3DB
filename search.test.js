@@ -1435,3 +1435,13 @@ test("exports say when the list was cut at the limit (19.6)", async () => {
         assert.equal((await run({}, query)).truncated, false, run.name);
     }
 });
+
+test("excluded words leave out entries with any of them, and the rest of the search stays (19.21)", async () => {
+    const all = await ids_for({ q: "rna" });
+    const both = new Set(await ids_for({ q: "rna ribosome" }));
+    assert.deepEqual(await ids_for({ q: "rna", not_q: "ribosome" }), all.filter((id) => !both.has(id)));
+
+    const either = new Set([...await ids_for({ q: "ribosome" }), ...await ids_for({ q: "dna" })]);
+    const everything = await ids_for({});
+    assert.deepEqual(await ids_for({ not_q: "ribosome dna" }), everything.filter((id) => !either.has(id)));
+});

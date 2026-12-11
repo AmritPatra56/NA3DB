@@ -9,7 +9,7 @@ const VIEWS = ["cards", "lines", "grid"];
 export function filtersFromParams(params, registry) {
   const filters = filtersOfPanel(panelFromParams(params, registry), registry);
   for (const key of [...registry.text_filters, ...registry.pill_filters]) {
-    const value = key === "q" ? null : params.get(NOT + key);
+    const value = params.get(NOT + key);
     if (value) filters[NOT + key] = value;
   }
   return filters;
@@ -60,6 +60,11 @@ export function queryFromAddress(search, registry) {
   const match = params.get("match");
   const view = params.get("view") === "arcs" ? "grid" : params.get("view");
   const filters = filtersFromParams(params, registry);
+  // Old links: Excludes turned the whole search round; now it leaves out the words (19.21).
+  if (match === "excludes" && filters.q) {
+    filters.not_q = [filters.not_q, filters.q].filter(Boolean).join(" ");
+    filters.q = "";
+  }
 
   return {
     filters,
@@ -67,7 +72,7 @@ export function queryFromAddress(search, registry) {
     sort: registry.sorts.some((s) => s.key === params.get("sort")) ? params.get("sort")
         : params.has("sort") && !RETIRED_SORTS.includes(params.get("sort")) ? "" : defaultSortOf(filters, registry),
     perPage: perPageFrom(params.get("per_page"), registry),
-    match: registry.match_modes.some((m) => m.key === match) ? match : registry.default_match,
+    match: registry.default_match,
     view: VIEWS.includes(view) ? view : "cards",
     panelOpen: panelOpenOf(search),
   };

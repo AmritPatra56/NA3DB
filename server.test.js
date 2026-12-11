@@ -759,7 +759,7 @@ test("a filter and its not add up to every entry, an entry it cannot judge count
     assert.equal(await count("not_source_organism=Eukaryota,Bacteria"), total - await count("source_organism=Eukaryota,Bacteria"));
     assert.equal(await count("experimental_method=X-RAY%20DIFFRACTION&not_has_ligand=With%20ligands"),
                  await count("experimental_method=X-RAY%20DIFFRACTION&has_ligand=Without%20ligands"));
-    assert.equal(await count("not_q=tRNA"), total);
+    assert.equal(await count("not_q=tRNA") + await count("q=tRNA"), total, "the box leaves out its words (19.21)");
     assert.equal(await count("not_no_such_filter=1"), total);
 });
 

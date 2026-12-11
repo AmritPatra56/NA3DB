@@ -26,11 +26,19 @@ test("the page size: whole, at least 1, at most the cap", () => {
 });
 
 test("an address reads back to itself, keeping not_ filters", () => {
-  const search = "?q=tRNA&polymer_type=DNA%2CRNA&not_source_organism=Bacteria&page=3&sort=resolution_asc&panel=closed&view=lines&per_page=50&match=excludes";
+  const search = "?q=tRNA&polymer_type=DNA%2CRNA&not_source_organism=Bacteria&page=3&sort=resolution_asc&panel=closed&view=lines&per_page=50";
   const q = queryFromAddress(search, registry);
   expect(q.filters.not_source_organism).toBe("Bacteria");
   expect(excludedOf(q.filters)).toEqual({ not_source_organism: "Bacteria" });
   expect(addressOf(q, registry)).toBe(search);
+});
+
+test("an old Excludes link leaves out its words and keeps its filters (19.21)", () => {
+  const q = queryFromAddress("?q=tRNA&polymer_type=DNA&match=excludes", registry);
+  expect(q.filters.q).toBe("");
+  expect(q.filters.not_q).toBe("tRNA");
+  expect(q.filters.polymer_type).toEqual(["DNA"]);
+  expect(addressOf(q, registry)).toBe("?polymer_type=DNA&not_q=tRNA");
 });
 
 test("the requests: entries with page and size, count without them", () => {

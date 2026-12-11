@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import TopSearch from "./TopSearch.jsx";
+import WordBox from "./WordBox.jsx";
 import ChipsBar from "./ChipsBar.jsx";
 import FilterPanel from "./FilterPanel.jsx";
 import PanelHandle from "./PanelHandle.jsx";
@@ -26,16 +26,13 @@ function SearchPage() {
 
   return (
     <div className="workspace">
-      {query && <TopSearch registry={registry} query={query} values={panel.values} onValue={s.onBox}
-                           onMatch={(match) => search({ match, page: 1 })}
-                           getSuggestPath={s.getSuggestPath} onPick={s.onBoxPick}
-                           count={s.total.box} onSuggest={s.onBoxSuggest} />}
       <ChipsBar chips={s.chips} onRemove={s.onRemove} />
       <div className="workspace_body">
         <FilterPanel registry={registry} panel={panel} counts={s.counts} asked={s.asked}
                      open={s.panelOpen} busy={s.busy} label={countLabel(s.total.value)}
                      onValue={s.onValue} onFill={s.onFill} onPill={s.onPill}
-                     onSubmit={() => search({ page: 1 })} />
+                     onSubmit={() => s.words.commit()}
+                     top={query && <WordBox words={s.words} getSuggestPath={s.getSuggestPath} />} />
         {query && <PanelHandle open={query.panelOpen} count={s.chips.length}
                                onToggle={() => search({ panelOpen: !query.panelOpen, page: results.page }, panel, true)} />}
         <div className="results_area">

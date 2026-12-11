@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { test, expect, afterEach, vi } from "vitest";
-import { screen, cleanup, waitFor, configure } from "@testing-library/react";
+import { screen, cleanup, waitFor, configure, within } from "@testing-library/react";
 import { renderAt } from "./render.jsx";
+import { recordSearch, forgetSearches } from "../src/hooks/useHistory.js";
 
 // Whole pages draw in well under a second alone, but the full suite starts 41 files at once
 // and the default 1s wait then ran out now and then. A wait ends as soon as the page is there.
@@ -29,12 +30,32 @@ test("landing: the five questions and the count", async () => {
   expect(full[0].parentElement.previousElementSibling.matches("form.landing_search")).toBe(true);
 });
 
+test("the home page leaves the search: no step badge there (19.21)", async () => {
+  recordSearch({ key: "q=trna|contains", parts: ["“trna”"], count: 163, address: "/search?q=trna", at: 1 }, true);
+  renderAt("/");
+  await waitFor(() => expect(document.querySelector(".landing_stats")).toBeTruthy());
+  await waitFor(() => expect(document.querySelector(".rail_badge")).toBeNull());
+  forgetSearches();
+});
+
 test("search: one result for 1TTT, the rail carrying the search", async () => {
   renderAt("/search?entry_id=1TTT");
   await screen.findByRole("link", { name: "1TTT" });
   await waitFor(() => expect(headings(1)).toEqual(["Full search", "Entries (1)"]));
   expect(document.title).toBe("NA3DB · Full search");
   expect(rail()).toEqual(["/search?entry_id=1TTT*", "/report?entry_id=1TTT"]);
+  expect(within(document.querySelector(".word_chips")).getByRole("button", { name: "Remove Entry ID: 1TTT" })).toBeTruthy();
+});
+
+test("search words: a plain box to search further, and what is searched as chips under it (19.21)", async () => {
+  renderAt("/search?q=1TTT&not_q=zzzz");
+  await screen.findByRole("link", { name: "1TTT" });
+  const box = screen.getByLabelText("Search within these results");
+  expect(box.value).toBe("");
+  const chips = document.querySelector(".word_chips");
+  expect(within(chips).getByRole("button", { name: "Remove “1TTT”" }).className).not.toContain("out");
+  expect(within(chips).getByRole("button", { name: "Remove Search: not zzzz" }).className).toContain("out");
+  expect(screen.queryByRole("button", { name: "Excludes" })).toBeNull();
 });
 
 test("structure: every section of 4OPJ, in page order", async () => {
