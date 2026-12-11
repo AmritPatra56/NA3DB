@@ -47,6 +47,17 @@ test("structure: every section of 4OPJ, in page order", async () => {
   expect(rail()).toEqual(["/search?entry_id=4OPJ*", "#", "/report?entry_id=4OPJ"]);
 });
 
+test("Molecules and Base pairs headers hold only ? and the chevron; their buttons sit in a bar in the section (19.13)", async () => {
+  renderAt("/structure/4OPJ");
+  await waitFor(() => expect(document.querySelector("#base-pairs .section_bar")).toBeTruthy());
+  for (const id of ["molecules", "base-pairs"]) {
+    const tools = document.querySelector(`#${id} .band_tools`);
+    expect([...tools.querySelectorAll("a, button")].every((b) => b.matches(".band_fold, .help *"))).toBe(true);
+  }
+  expect(document.querySelector("#molecules .section_bar").textContent).toContain("FASTA");
+  expect(document.querySelector("#base-pairs .section_bar").textContent).toContain("CSV");
+});
+
 test("report: the structures table for 1TTT", async () => {
   renderAt("/report?entry_id=1TTT");
   await screen.findByText(/Structures \(1\)/);

@@ -15,6 +15,7 @@ import ColourSwitch from "./ColourSwitch.jsx";
 import Citation from "./Citation.jsx";
 import Links from "./Links.jsx";
 import EntryFasta from "./EntryFasta.jsx";
+import SectionBar from "./SectionBar.jsx";
 import Section from "./Section.jsx";
 import ViewsEdge from "./ViewsEdge.jsx";
 import HitLine from "./HitLine.jsx";
@@ -148,8 +149,8 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
     { id: "overview", title: "Overview", group: "overview",
       body: <StructureFacts rows={shown.filter((row) => !CONFORMATION.has(row.key))} pdbId={entry.pdb_id} cited={Boolean(entry.citation)} /> },
     { id: "molecules", title: "Molecules", group: "composition", empty: rowCount(groups.molecules) === 0,
-      tools: <EntryFasta pdbId={entry.pdb_id} fasta={molecules.fasta} />,
-      body: <Molecules sectionId="molecules" pdbId={entry.pdb_id} groups={groups.molecules} summary={molecules.summary} onPickMissing={pickMissing} /> },
+      body: <>{molecules.fasta.all > 0 && <SectionBar end={<EntryFasta pdbId={entry.pdb_id} fasta={molecules.fasta} />} />}
+                <Molecules sectionId="molecules" pdbId={entry.pdb_id} groups={groups.molecules} summary={molecules.summary} onPickMissing={pickMissing} /></> },
     { id: "sources", title: "Sources", group: "composition", empty: !molecules.sources?.rows.length,
       body: molecules.sources?.rows.length > 0 && <Sources sources={molecules.sources} /> },
     { id: "modified-nucleotides", title: "Modified nucleotides", group: "composition",
@@ -158,15 +159,13 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
     { id: "ligands", title: "Ligands", group: "composition", empty: rowCount(groups.ligands) === 0,
       body: <Molecules sectionId="ligands" pdbId={entry.pdb_id} groups={groups.ligands} /> },
     { id: "base-pairs", title: "Base pairs", group: "structure", empty: !pairs.base_pairs, none: NO_BASE_PAIRS,
-      tools: pairs.base_pairs && <>
-        {pairs.arc_view.arcs && colourSwitch("arcs")}
-        <a className="download download_small" href={`/api/entries/${entry.pdb_id}/base_pairs?format=csv`} download title="Download every pair as CSV">CSV</a>
-      </>,
-      body: pairs.base_pairs && <BasePairs pdbId={entry.pdb_id} colourBy={colourBy("arcs")} bp={pairs.base_pairs} napasco={pairs.napasco} view={pairs.arc_view}
+      body: pairs.base_pairs && <><SectionBar lead={pairs.arc_view.arcs && colourSwitch("arcs")}
+        end={<a className="download download_small" href={`/api/entries/${entry.pdb_id}/base_pairs?format=csv`} download title="Download every pair as CSV">CSV</a>} />
+                                <BasePairs pdbId={entry.pdb_id} colourBy={colourBy("arcs")} bp={pairs.base_pairs} napasco={pairs.napasco} view={pairs.arc_view}
                                       expanded={expanded?.arc === pairs.arc_view.key}
                                       onExpand={() => pushMark({ arc: pairs.arc_view.key })} onCollapse={back}
                                       rowOn={link.rowOn} find={link.find} onShowPair={showPair} onFindRow={link.onFindRow}
-                                      group={{ ...group, line }} /> },
+                                      group={{ ...group, line }} /></> },
     { id: "conformation", title: "Conformation", group: "structure",
       empty: conformation.length === 0,
       body: <Conformation rows={conformation} ntc={pairs.ntc} group={{ ...group, line: stepLine }} /> },
