@@ -15,3 +15,4 @@ playwright-report/
 backups/
 layouts/
 load-report-*.tsv
+public/assets/thumbs/
