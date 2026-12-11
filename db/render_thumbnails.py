@@ -143,6 +143,13 @@ def start_pymol():
 
 def house_style(cmd):
     """Every drawing decision, in one place. Called once per process."""
+    # PyMOL's CIF loader fetches chemical-component lookups for ions and
+    # other residues it doesn't already know, caching each as <CODE>.cif
+    # in fetch_path (default "."). Point it somewhere stable instead of
+    # the repo root, and reuse it across runs.
+    cache_dir = Path.home() / ".cache" / "na3db-pymol-components"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    cmd.set("fetch_path", str(cache_dir))
     cmd.set("ray_opaque_background", 0)      # transparent PNG
     cmd.set("antialias", 2)
     cmd.set("orthoscopic", 1)                # no perspective, so sizes compare
@@ -305,16 +312,28 @@ def draw(cmd, name):
 
 
 def entry_id(path, cmd, name):
-    """The id the website uses: the CIF's own, else the file name."""
+    """The id the website uses: the CIF's own, else the file name.
+
+    Some sources carry an `_ANNOTATED` tag on the data block id or the
+    file name (e.g. a DNATCO-annotated CIF). That tag is not part of the
+    PDB id the website looks the picture up by, so it is dropped here
+    rather than baked into the PNG's file name.
+    """
     for key in ("entry.id", "_entry.id"):
         got = cmd.get_property(key, name) if hasattr(cmd, "get_property") else None
         if got:
-            return str(got).upper()
+            got = str(got).upper()
+            if got.endswith("_ANNOTATED"):
+                got = got[: -len("_ANNOTATED")]
+            return got
     stem = Path(path).name
     for suffix in (".gz", ".cif", ".mmcif"):
         if stem.lower().endswith(suffix):
             stem = stem[: -len(suffix)]
-    return stem.upper()
+    stem = stem.upper()
+    if stem.endswith("_ANNOTATED"):
+        stem = stem[: -len("_ANNOTATED")]
+    return stem
 
 
 def render(cmd, cif, out_dir, size=SIZE, force=False):
