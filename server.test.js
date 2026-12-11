@@ -371,7 +371,7 @@ test("/api/fields describes every filter and column", async () => {
     assert.deepEqual(body.text_filters, TEXT_FILTERS);
     assert.deepEqual(body.pill_filters, PILL_FILTERS);
 
-    const FILTER_FIELDS = ["key", "label", "group", "kind", "prominent", "options", "any", "first",
+    const FILTER_FIELDS = ["key", "label", "group", "kind", "prominent", "hidden", "options", "any", "first",
                            "placeholder", "hint", "pair_with", "revealed_by", "suggest"];
     const COLUMN_FIELDS = ["key", "label", "group", "scope", "show"];
 
@@ -1195,4 +1195,18 @@ test("an unknown API address is not kept by the browser", async () => {
     const res = await fetch(`${base}/api/no_such_thing`);
     assert.strictEqual(res.status, 404);
     assert.strictEqual(res.headers.get("cache-control"), "no-store");
+});
+
+// 19.22: Polymer type leaves the panel; the DNA, RNA and Protein switches say the same.
+test("Polymer type is hidden in the panel, and each type is a mix of the three switches", async () => {
+    let reg = await (await fetch(base + "/api/fields")).json();
+    assert.equal(reg.filters.find((f) => f.key === "polymer_type").hidden, true);
+    assert.ok(reg.filters.filter((f) => f.key !== "polymer_type").every((f) => !f.hidden));
+
+    let sw = (dna, rna, protein) => [["has_dna", dna, "DNA"], ["has_rna", rna, "RNA"], ["has_protein", protein, "protein"]]
+        .map(([k, on, says]) => `${k}=${encodeURIComponent(`${on ? "With" : "Without"} ${says}`)}`).join("&");
+    let types = { "DNA": sw(1, 0, 0), "RNA": sw(0, 1, 0), "DNA/RNA": sw(1, 1, 0),
+                  "Protein/DNA": sw(1, 0, 1), "Protein/RNA": sw(0, 1, 1), "Protein/DNA/RNA": sw(1, 1, 1) };
+    for (let [type, q] of Object.entries(types))
+        assert.equal(await count_of(q), await count_of("polymer_type=" + encodeURIComponent(type)), type);
 });

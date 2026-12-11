@@ -456,6 +456,7 @@
             "label": "Polymer type",
             "group": "Structure Components",
             "kind": "pills",
+            "hidden": true,
             "options": [
                 {
                     "value": "DNA",

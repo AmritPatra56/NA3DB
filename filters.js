@@ -598,9 +598,10 @@ export const FILTERS = [
         }
     })),
 
+    // Not drawn in the panel (19.22): the DNA, RNA and Protein switches say the same. Links still work.
     {
         key: "polymer_type", label: "Polymer type",
-        group: "Structure Components", kind: "pills", any: true,
+        group: "Structure Components", kind: "pills", any: true, hidden: true,
         options: ["DNA", "RNA", "DNA/RNA",
                   "Protein/DNA", "Protein/RNA", "Protein/DNA/RNA",
                   "Protein", "Oligosaccharide", "Protein/Oligosaccharide", "Other"].map(option),
@@ -1194,9 +1195,9 @@ export function public_registry() {
         default_page_size: DEFAULT_PAGE_SIZE,
         max_page_size: MAX_PAGE_SIZE,
 
-        filters: in_panel_order(FILTERS).map(({ key, label, group, kind, prominent, options, any, first,
+        filters: in_panel_order(FILTERS).map(({ key, label, group, kind, prominent, hidden, options, any, first,
                                placeholder, hint, pair_with, revealed_by, suggest }) =>
-            ({ key, label, group, kind, prominent, options, any, first,
+            ({ key, label, group, kind, prominent, hidden, options, any, first,
                placeholder, hint, pair_with, revealed_by, suggest })),
 
         columns: COLUMNS.map(({ key, label, group, scope, show }) =>

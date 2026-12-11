@@ -75,7 +75,7 @@ export const setIn = (registry, group, panel) =>
   fieldsOf(registry, group).filter((f) => isSet(panel.values[f.key]) || (f.partner && isSet(panel.values[f.partner.key]))).length;
 
 export function fieldsOf(registry, group) {
-  const mine = registry.filters.filter((f) => f.group === group.name && !f.prominent);
+  const mine = registry.filters.filter((f) => f.group === group.name && !f.prominent && !f.hidden);
   const partners = new Set(mine.filter((f) => f.kind === "range" && f.pair_with).map((f) => f.pair_with));
   return mine.filter((f) => !partners.has(f.key)).map((f) => ({ ...f, partner: mine.find((x) => x.key === f.pair_with) }));
 }

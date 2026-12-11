@@ -90,3 +90,10 @@ test("a group counts its fields that hold a value, a range once", () => {
   const panel = panelFromParams(new URLSearchParams("entry_id=1A1T&experimental_method=X-RAY+DIFFRACTION&xray_resolution_max=2"), registry);
   expect(setIn(registry, demo, panel)).toBe(3);
 });
+
+test("a hidden filter is not drawn in its group, but a link still sets it (19.22)", () => {
+  const group = registry.groups.find((g) => g.name === "Structure Components");
+  expect(fieldsOf(registry, group).map((f) => f.key)).not.toContain("polymer_type");
+  expect(fieldsOf(registry, group).map((f) => f.key)).toContain("entity_name");
+  expect(from("polymer_type=RNA").values.polymer_type).toEqual(["RNA"]);
+});
