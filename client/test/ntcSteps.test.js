@@ -109,3 +109,10 @@ test("the wheel is three tiers, with the shallow crossings called out", () => {
     expect(["O4end", "C4end", "O4exo", "C1end"].map(puckerTier)).toEqual(["other", "other", "other", "other"]);
     expect(puckerTier(null)).toBe("other");
 });
+
+test("steps join into runs, broken wherever a phosphate is missing", () => {
+    const { runs } = ntcSteps(CIF, 1);
+    // Step 1 has no phosphate on its first residue, so the run starts at step 2.
+    expect(runs).toHaveLength(1);
+    expect(runs[0].map((s) => s.id)).toEqual(["2"]);
+});

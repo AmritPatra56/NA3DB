@@ -195,5 +195,30 @@ export function ntcSteps(text, model = 1) {
         });
     }
 
-    return { model, steps, spurs, unplaceable };
+    return { model, steps, spurs, unplaceable, runs: runsOf(steps) };
+}
+
+/**
+ * The steps in unbroken order along each chain.
+ *
+ * A run is what can be drawn as one continuous curve: consecutive steps
+ * whose phosphates are all in the file and where each step starts at the
+ * residue the one before it ended on. A 5' terminus, a chain break or a
+ * missing phosphate ends a run, which is what keeps a smooth line from
+ * being drawn through a gap that is not there.
+ */
+export function runsOf(steps) {
+    const runs = [];
+    let current = null;
+
+    for (const step of steps) {
+        const joins = current !== null &&
+            current.at(-1).ends[1].key === step.ends[0].key &&
+            current.at(-1).to === step.from;
+        if (step.from === null || step.to === null) { current = null; continue; }
+        if (joins) { current.push(step); continue; }
+        current = [step];
+        runs.push(current);
+    }
+    return runs;
 }
