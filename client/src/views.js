@@ -31,8 +31,3 @@ export function keepView(view) {
   replaceAddress(path + (query ? "?" + query : "") + hash);
 }
 
-export function viewForSection(id) {
-  if (id === "base-pairs" || id === "sequence-map") return "1d";
-  if (id === "conformation") return "3d";
-  return null;
-}

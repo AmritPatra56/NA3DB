@@ -42,9 +42,9 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
   const [navFolded, toggleNav] = useRemembered("section_nav", "folded", "open");
   const body = useRef(null);
   const views = useViewsShare(body);
-  const { reading, view: followView } = useReading();
+  const { reading } = useReading();
   const narrow = useMedia(NARROW);
-  const choice = useViewChoice(entry.viewer, followView);
+  const choice = useViewChoice(entry.viewer);
   const link = usePairLink();
   const note = useHelp();
   const folds = useFolds();
