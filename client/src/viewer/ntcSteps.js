@@ -95,11 +95,13 @@ const residueKey = (chain, seq, ins) => `${chain}|${seq}|${nothing(ins) ? "" : i
 export function anchorAtoms(text, model = 1) {
     const { tags, rows } = readLoop(text, "_atom_site.");
     const at = Object.fromEntries(tags.map((t, i) => [t.slice("_atom_site.".length), i]));
-    const want = new Set(["P", "N9", "N1"]);
+    // C1' as well: the glycosidic bond is the direction a pair would
+    // have gone in, which is what a half rod on an unpaired base needs.
+    const want = new Set(["P", "N9", "N1", "C1'"]);
     const atoms = new Map();
 
     for (const fields of rows) {
-        const name = fields[at.label_atom_id]?.replace(/"/g, "");
+        const name = fields[at.label_atom_id]?.replace(/["']/g, (c) => (c === '"' ? "" : c));
         if (!want.has(name)) continue;
         if (Number(fields[at.pdbx_PDB_model_num] ?? 1) !== model) continue;
 
