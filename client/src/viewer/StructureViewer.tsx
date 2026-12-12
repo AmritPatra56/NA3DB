@@ -560,7 +560,11 @@ function Viewer({
   // The ribbon can be taken away and the rods left behind, which is the one
   // view that shows the pairing pattern on its own -- a duplex's rungs read as
   // a ladder, a tRNA's as its tertiary contacts, with no backbone over them.
-  const [showRibbon, setShowRibbon] = useState(true)
+  // The ribbon traces the backbone, and so do the step rods: drawn together
+  // the rods are inside it and the picture says the same thing twice. So the
+  // ribbon starts off wherever the file has NtC steps to draw, and on where
+  // it has none, which is the way it has always been.
+  const [showRibbon, setShowRibbon] = useState(() => steps === null)
   // The backbone's own annotation: NtC steps and sugar puckers, read from
   // the file. On by default where the file has them, because they are the
   // reason this pane shows a backbone at all.
@@ -933,6 +937,9 @@ function Viewer({
         // reason: a vector change races a molecule delete, and here there is
         // nothing left to race.
         dispatch(removeVectorsMatchingIDString(STEP_ID))
+        // `drawn === null` is the pair view, which has returned above: the
+        // whole structure's backbone over two residues would be a thicket of
+        // rods belonging to a molecule that is not on screen.
         if (showSteps && steps !== null) {
           const backbone = stepVectors(steps)
           if (backbone.length > 0) dispatch(addVectors(backbone))
@@ -1306,16 +1313,29 @@ function Viewer({
     dispatch(setRequestDrawScene(true))
   }, [showRibbon, ribbonOpacity, detail, rods, dispatch])
 
-  // Flipping the backbone switch is a vector change and nothing else: no
-  // molecule is touched, so it runs on its own rather than redrawing the
-  // scene. The remove comes first either way, so this and the draw above
-  // cannot leave two copies of the same rod behind.
+  // Flipping the backbone switch is a vector change and nothing else, so it
+  // runs on its own rather than redrawing the scene.
+  //
+  // Never while a draw is in flight, though. A vector change makes
+  // MoorhenWebMG rebuild and republish the buffer list asynchronously, and
+  // the load deletes the previous molecules in a loop that must stay atomic
+  // for exactly that reason -- a dispatch landing in the middle of it is
+  // undone, and the deleted molecule's buffers come back from the dead and
+  // stay on screen for the rest of the session. Switching the colour mode
+  // flips `atomView`, which fires this effect in the same breath as that
+  // deletion, and what came back was the whole structure drawn as atoms
+  // sitting behind the ribbon.
+  //
+  // So: while busy, do nothing and let showRods put the rods in at the point
+  // the load has made safe. `busy` is in the dependencies, so this runs
+  // again the moment the draw is over and the state is settled.
   useEffect(() => {
+    if (busy) return
     dispatch(removeVectorsMatchingIDString(STEP_ID))
-    if (!showSteps || steps === null || atomView) return
+    if (!showSteps || steps === null || atomView || detail !== null) return
     const backbone = stepVectors(steps)
     if (backbone.length > 0) dispatch(addVectors(backbone))
-  }, [showSteps, steps, atomView, dispatch])
+  }, [showSteps, steps, atomView, detail, busy, dispatch])
 
   /**
    * The protein, as a second molecule, when it has been asked for.
@@ -1895,6 +1915,22 @@ function Viewer({
                   } to a symmetry mate not drawn here`}
                 {rods.unplaceable > 0 &&
                   `, ${rods.unplaceable.toLocaleString()} with no anchor atoms`}
+                .
+              </p>
+            )}
+            {/* The backbone's own count, said for the same reason as the
+                rods': a reader looking at a sparse picture should be able to
+                tell "nothing to draw" from "drawn and not visible". */}
+            {steps !== null && showSteps && !atomView && (
+              <p className="note">
+                {steps.steps.length.toLocaleString()} NtC step
+                {steps.steps.length === 1 ? '' : 's'} and{' '}
+                {steps.spurs.length.toLocaleString()} sugar
+                {steps.spurs.length === 1 ? '' : 's'} along the backbone
+                {steps.unplaceable > 0 &&
+                  `, ${steps.unplaceable.toLocaleString()} step${
+                    steps.unplaceable === 1 ? '' : 's'
+                  } skipped for want of a phosphate (a 5' end, or a break)`}
                 .
               </p>
             )}

@@ -81,9 +81,14 @@ export const PUCKER_COLOUR = {
   other: '#000000'
 } as const
 
+/**
+ * Moorhen divides each component by 256, so they are 0-255 and there is no
+ * alpha. Written in 0-1 they come out as near-black, which on this
+ * background is indistinguishable from not having drawn them at all.
+ */
 const rgb = (hex: string) => {
-  const n = parseInt(hex.slice(1), 16)
-  return { r: ((n >> 16) & 255) / 255, g: ((n >> 8) & 255) / 255, b: (n & 255) / 255, a: 1 }
+  const n = parseInt(hex.replace('#', ''), 16)
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 }
 }
 
 const mid = (
