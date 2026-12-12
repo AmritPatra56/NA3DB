@@ -1,6 +1,7 @@
 import express from "express";
 import path from "node:path";
 import { existsSync, readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 import { search_entries, export_entries, export_molecules, export_ligands, export_dot_brackets, find_entry, entry_ref, query_problem,
          count_entries, entry_citation, entry_contents, entry_base_pairs, entry_pair_models, entry_sequence_tracks,
          entry_residues, ligand_suggestions, nonstandard_suggestions, organism_suggestions, pill_counts, database_stats, browse_counts,
@@ -10,6 +11,7 @@ import { query, DatabaseUnavailable } from "./db.js";
 import { gate } from "./gate.js";
 import { client_error_line, log_budget } from "./client_error.js";
 import { page_policy } from "./csp.js";
+import { build_assembly } from "./assembly.js";
 import help from "./help_texts.js";
 import { citation_ris, citation_bibtex, citation_text, unpublished, short_name, full_name } from "./cite.js";
 import { did_you_mean, box_suggestions, warm_box_names } from "./suggest.js";
@@ -263,8 +265,37 @@ if (cif_served) {
         res.set("Cross-Origin-Resource-Policy", "same-origin");
         res.set("Cache-Control", "public, max-age=604800");
         res.type("chemical/x-mmcif");
-        if (found.endsWith(".gz")) res.set("Content-Encoding", "gzip");
-        res.sendFile(found);
+
+        // ?assembly=1 builds the biological unit: the deposited coordinates
+        // with a copy of each chain the assembly asks for under every
+        // operator that is not the identity. The page's 2D already draws
+        // assembly 1 by default (arc_views), so this is what makes the 3D
+        // show the same molecule. Without the parameter the file goes out
+        // as it is.
+        const asked = String(req.query.assembly ?? "");
+        if (asked === "") {
+            if (found.endsWith(".gz")) res.set("Content-Encoding", "gzip");
+            res.sendFile(found);
+            return;
+        }
+
+        let text;
+        try {
+            const raw = readFileSync(found);
+            text = (found.endsWith(".gz") ? gunzipSync(raw) : raw).toString("utf8");
+        } catch {
+            res.status(500).type("text").send("Could not read the file\n");
+            return;
+        }
+
+        const built = build_assembly(text, asked === "1" || /^\d+$/.test(asked) ? asked : null);
+        // Said in the headers rather than the body, so the file stays a
+        // file: the viewer reads them to tell the reader what it is looking
+        // at, and whether an assembly was too big to build.
+        res.set("X-Assembly", built.assembly ?? "none");
+        res.set("X-Assembly-Copies", String(built.copies));
+        if (built.skipped !== null) res.set("X-Assembly-Skipped", built.skipped);
+        res.send(built.text);
     });
 }
 

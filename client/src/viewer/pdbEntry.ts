@@ -46,6 +46,12 @@ export interface FetchedEntry {
   filename: string
   /** True when it came from the precalculated directory rather than RCSB. */
   precalculated: boolean
+  /** The assembly that was built, "none" where the file names none. */
+  assembly?: string | null
+  /** Chains added to the deposited coordinates to build it. */
+  copies?: number
+  /** Why the assembly was not built, when it was too big to be worth it. */
+  tooBig?: string | null
 }
 
 /**
@@ -85,15 +91,24 @@ async function read(response: Response, onProgress: (bytes: number) => void): Pr
 
 export async function fetchEntry(
   id: string,
-  onProgress: (bytes: number) => void = () => {}
+  onProgress: (bytes: number) => void = () => {},
+  // Which molecule to ask for: the biological unit, as the page's 2D draws
+  // it, or the coordinates as deposited. Only this site's own library can
+  // build an assembly; RCSB serves the file and nothing else.
+  assembly: string | null = '1'
 ): Promise<FetchedEntry> {
   if (PRECALCULATED !== '') {
-    const response = await fetch(`${PRECALCULATED}${id}.cif`)
+    const ask = assembly === null ? '' : `?assembly=${encodeURIComponent(assembly)}`
+    const response = await fetch(`${PRECALCULATED}${id}.cif${ask}`)
     if (response.ok) {
       return {
         text: await read(response, onProgress),
         filename: `${id}.cif`,
         precalculated: true,
+        // What the server made of the request, for the panel to report.
+        assembly: response.headers.get('X-Assembly'),
+        copies: Number(response.headers.get('X-Assembly-Copies') ?? 0),
+        tooBig: response.headers.get('X-Assembly-Skipped'),
       }
     }
     // Anything other than a plain miss is worth reporting rather than hiding

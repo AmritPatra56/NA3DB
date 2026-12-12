@@ -15,6 +15,53 @@ const dir = mkdtempSync(join(tmpdir(), "na3db-cif-"));
 writeFileSync(join(dir, "100d_annotated.cif"), "data_100D\n_entry.id 100D\n");
 writeFileSync(join(dir, "1ana.cif"), "data_1ANA\n_entry.id 1ANA\n");
 writeFileSync(join(dir, "1bna_annotated.cif.gz"), gzipSync("data_1BNA\n_entry.id 1BNA\n"));
+
+// A dimer: one chain, and a second copy of it made by turning the first
+// through 180 degrees about z and moving it 10 A along x.
+const DIMER = `data_2OPS
+#
+loop_
+_pdbx_struct_assembly_gen.assembly_id
+_pdbx_struct_assembly_gen.oper_expression
+_pdbx_struct_assembly_gen.asym_id_list
+1 1,2 A
+#
+loop_
+_pdbx_struct_oper_list.id
+_pdbx_struct_oper_list.type
+_pdbx_struct_oper_list.matrix[1][1]
+_pdbx_struct_oper_list.matrix[1][2]
+_pdbx_struct_oper_list.matrix[1][3]
+_pdbx_struct_oper_list.vector[1]
+_pdbx_struct_oper_list.matrix[2][1]
+_pdbx_struct_oper_list.matrix[2][2]
+_pdbx_struct_oper_list.matrix[2][3]
+_pdbx_struct_oper_list.vector[2]
+_pdbx_struct_oper_list.matrix[3][1]
+_pdbx_struct_oper_list.matrix[3][2]
+_pdbx_struct_oper_list.matrix[3][3]
+_pdbx_struct_oper_list.vector[3]
+1 'identity operation'        1.0  0.0 0.0  0.0 0.0  1.0 0.0 0.0 0.0 0.0 1.0 0.0
+2 'crystal symmetry operation' -1.0 0.0 0.0 10.0 0.0 -1.0 0.0 0.0 0.0 0.0 1.0 0.0
+#
+loop_
+_atom_site.group_PDB
+_atom_site.id
+_atom_site.label_atom_id
+_atom_site.label_comp_id
+_atom_site.label_asym_id
+_atom_site.label_entity_id
+_atom_site.Cartn_x
+_atom_site.Cartn_y
+_atom_site.Cartn_z
+_atom_site.auth_seq_id
+_atom_site.auth_asym_id
+_atom_site.pdbx_PDB_model_num
+ATOM 1 P  DG A 1 1.000 2.000 3.000 1 A 1
+ATOM 2 N9 DG A 1 4.000 5.000 6.000 1 A 1
+#
+`;
+writeFileSync(join(dir, "2ops_annotated.cif"), DIMER);
 process.env.CIF_DIR = dir;
 
 const { default: app, cif_served } = await import("./server.js");
@@ -89,4 +136,36 @@ test("the viewer's own files carry the headers a worker needs", async (t) => {
     assert.strictEqual(res.status, 200);
     assert.strictEqual(res.headers.get("cross-origin-embedder-policy"), "require-corp");
     assert.strictEqual(res.headers.get("cross-origin-resource-policy"), "same-origin");
+});
+
+// The biological unit. A third of entries are only part of the molecule as
+// deposited, and the page's 2D already draws the assembly by default.
+test("?assembly builds the copies the file asks for", async () => {
+    let res = await fetch(`${base}/cif/2OPS.cif?assembly=1`);
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.headers.get("x-assembly"), "1");
+    assert.strictEqual(res.headers.get("x-assembly-copies"), "1");
+
+    let text = await res.text();
+    let rows = text.split("\n").filter((l) => l.trim().startsWith("ATOM"));
+    assert.strictEqual(rows.length, 4, "two atoms, and the copy of both");
+
+    // Operator 2 is a half turn about z, ten angstroms along x: the copy of
+    // the phosphate at (1, 2, 3) belongs at (9, -2, 3).
+    let copy = rows.find((r) => / P /.test(r) && /A-2/.test(r)).split(/\s+/);
+    assert.deepStrictEqual(copy.slice(7, 10), ["9.000", "-2.000", "3.000"]);
+    // Named the way the page names a copy, in both chain columns.
+    assert.match(copy.join(" "), /\bA-2\b/);
+});
+
+test("without the parameter the file goes out as it was deposited", async () => {
+    let text = await (await fetch(`${base}/cif/2OPS.cif`)).text();
+    assert.strictEqual(text.split("\n").filter((l) => l.trim().startsWith("ATOM")).length, 2);
+    assert.ok(!text.includes("A-2"));
+});
+
+test("an entry whose assembly is just the file is served unchanged", async () => {
+    let res = await fetch(`${base}/cif/100D.cif?assembly=1`);
+    assert.strictEqual(res.headers.get("x-assembly-copies"), "0", "one operator, and it is the identity");
+    assert.strictEqual(await res.text(), "data_100D\n_entry.id 100D\n");
 });

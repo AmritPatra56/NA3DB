@@ -47,6 +47,10 @@ function ViewerPane({ pdbId, colourBy = "type", focus = null, onClearFocus, hint
   // sugar puckers are stated in it rather than calculated, so they are read
   // here instead of being asked of the worker.
   const [cif, setCif] = useState(null);
+  // What the server built: the assembly's id and how many chains it added,
+  // or why it did not build one. The reader is told, because "this is more
+  // than was deposited" changes what the picture means.
+  const [built, setBuilt] = useState(null);
   const [fetchError, setFetchError] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const [index, setIndex] = useState(0);
@@ -63,11 +67,14 @@ function ViewerPane({ pdbId, colourBy = "type", focus = null, onClearFocus, hint
     setFetchError(null);
     setBytes(0);
     setCif(null);
+    setBuilt(null);
     void (async () => {
       try {
-        const { text, filename } = await fetchEntry(pdbId, (n) => { if (!cancelled) setBytes(n); });
+        const entry = await fetchEntry(pdbId, (n) => { if (!cancelled) setBytes(n); });
+        const { text, filename } = entry;
         if (cancelled) return;
         setCif(text);
+        setBuilt({ assembly: entry.assembly ?? null, copies: entry.copies ?? 0, tooBig: entry.tooBig ?? null });
         await analyze(new File([text], filename, { type: "chemical/x-mmcif" }));
       } catch (err) {
         if (!cancelled) setFetchError(err instanceof Error ? err.message : String(err));
@@ -182,6 +189,13 @@ function ViewerPane({ pdbId, colourBy = "type", focus = null, onClearFocus, hint
             <span className="dim">Model {current?.model} · {index + 1} of {models.length}</span>
             <button className="chip" onClick={() => setIndex((i) => Math.min(models.length - 1, i + 1))}
                     disabled={index === models.length - 1} aria-label="Next model">›</button>
+          </span>
+        )}
+        {built !== null && (built.copies > 0 || built.tooBig !== null) && (
+          <span className="dim">
+            {built.tooBig === null
+              ? `Assembly ${built.assembly} · ${built.copies} chain${built.copies === 1 ? "" : "s"} built by symmetry`
+              : "As deposited · the assembly is too large to draw"}
           </span>
         )}
         {selected !== null && (
