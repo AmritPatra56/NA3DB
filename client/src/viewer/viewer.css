@@ -23,6 +23,16 @@
   background: var(--bg);
 }
 
+/* Added here, not in napair_browser: the switches read as one line rather
+   than a stack. Three of them down the side of a panel this short was most
+   of its height, for three words each. */
+.pane-right .checkrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+}
+
 /* Added here, not in napair_browser: the way back out of a pair sits at the
    far end of the control bar, away from the colour chips it would otherwise
    be mistaken for. */

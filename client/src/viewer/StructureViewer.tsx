@@ -678,6 +678,19 @@ function Viewer({
     return counts
   }, [rods, inHelix])
 
+  // What is not in the picture, each said once. A reader can count neither
+  // the pairs nor the steps by eye, so the counts of what was drawn were
+  // noise; what cannot be seen at all is the part worth a line.
+  const missing = [
+    rods !== null && rods.symmetry_skipped > 0 &&
+      `${rods.symmetry_skipped.toLocaleString()} pair${rods.symmetry_skipped === 1 ? '' : 's'} to a symmetry mate not drawn`,
+    rods !== null && rods.unplaceable > 0 &&
+      `${rods.unplaceable.toLocaleString()} pair${rods.unplaceable === 1 ? '' : 's'} with no anchor atoms`,
+    steps !== null && showSteps && steps.unplaceable > 0 &&
+      `${steps.unplaceable.toLocaleString()} step${steps.unplaceable === 1 ? '' : 's'} with no phosphate (a 5' end, or a break)`
+  ].filter((line): line is string => typeof line === 'string')
+
+
   /** The kinds the picker has on, in the order the picker shows them. */
   const chosenKinds = REGION_KINDS.filter((kind) => regionKinds.includes(kind))
 
@@ -731,6 +744,12 @@ function Viewer({
   const oversized = tooLargeToDraw(pairs)
   const [drawAnyway, setDrawAnyway] = useState(false)
   const skipWhole = oversized && !drawAnyway
+
+  // Whether the regions control has anything to cluster. 6ROS has every
+  // pair to a symmetry mate and so no rods at all, and the control would be
+  // three dead buttons.
+  const canCluster = !skipWhole && regionCounts !== null && rods !== null &&
+    REGION_KINDS.some((kind) => regionCounts[kind] > 0)
 
   // A new structure, or a new model, is a new question: an override granted
   // for one of them should not silently carry over to the next. The same goes
@@ -1770,6 +1789,7 @@ function Viewer({
                 ))}
               </div>
             )}
+            <div className="checkrow">
             {!skipWhole && (
               <label className="checkline">
                 <input
@@ -1802,11 +1822,7 @@ function Viewer({
             {/* Nothing to cluster of any kind -- 6ROS, whose every pair is to
                 a symmetry mate and so has no rod -- and the whole control
                 would be three dead buttons. */}
-            {!skipWhole &&
-              regionCounts !== null &&
-              rods !== null &&
-              REGION_KINDS.some((kind) => regionCounts[kind] > 0) && (
-                <>
+            {canCluster && (
                   <label className="checkline">
                     <input
                       type="checkbox"
@@ -1823,7 +1839,9 @@ function Viewer({
                         />
                       ))}
                   </label>
-                  {showRegions && (
+            )}
+            </div>
+            {canCluster && showRegions && (
                     <div className="region-kinds">
                       {REGION_KINDS.map((kind) => {
                         // A kind with nothing to cluster is shown and disabled
@@ -1866,14 +1884,14 @@ function Viewer({
                       })}
                     </div>
                   )}
-                  {showRegions && <p className="note">{regionNote()}</p>}
+            {canCluster && showRegions && <p className="note">{regionNote()}</p>}
                   {/* The way past the limit, offered only where it bites. All
                       of them is often the wrong picture and always a slow one
                       -- a third of a second a surface -- but which of those
                       matters is the viewer's call, not this file's. Shaped
                       like the oversized-structure override above for the same
                       reason. */}
-                  {showRegions && regionReport !== null && regionReport.total > REGION_LIMIT && (
+            {canCluster && showRegions && regionReport !== null && regionReport.total > REGION_LIMIT && (
                     <button
                       className="ghost small region-more"
                       onClick={() => setDrawAllRegions((all) => !all)}
@@ -1882,9 +1900,7 @@ function Viewer({
                         ? `Draw just the ${REGION_LIMIT} largest`
                         : `Draw all ${regionReport.total}`}
                     </button>
-                  )}
-                </>
-              )}
+            )}
             {!skipWhole && shown && (
               <label className="fade-line">
                 <span className="dim">Opacity</span>
@@ -1912,46 +1928,14 @@ function Viewer({
                 above are found from.
               </p>
             )}
-            {rods !== null && !atomView && (
-              <p className="note">
-                {rods.rods.length.toLocaleString()} base pair
-                {rods.rods.length === 1 ? '' : 's'} drawn as rods
-                {rods.stubs.length > 0 &&
-                  `, ${rods.stubs.length.toLocaleString()} unpaired base${
-                    rods.stubs.length === 1 ? '' : 's'
-                  } as half rods`}
-                {/* Which of them are only unannotated. Said here because the
-                    number the summary above gives is every base in no pair,
-                    and on a structure like 5C3E most of those are in a
-                    duplex -- which is a different thing from the chain being
-                    on its own, and the one the eye should go to. */}
-                {stubsApart.inside.length > 0 &&
-                  ` (${stubsApart.inside.length.toLocaleString()} of them inside a helix)`}
-                {rods.symmetry_skipped > 0 &&
-                  `, ${rods.symmetry_skipped.toLocaleString()} pair${
-                    rods.symmetry_skipped === 1 ? '' : 's'
-                  } to a symmetry mate not drawn here`}
-                {rods.unplaceable > 0 &&
-                  `, ${rods.unplaceable.toLocaleString()} with no anchor atoms`}
-                .
-              </p>
+            {/* Only what is missing from the picture. The counts of what is
+                in it -- so many pairs as rods, so many steps along the
+                backbone -- said what the reader can see, and cost two lines
+                of a panel that has none to spare. */}
+            {rods !== null && !atomView && missing.length > 0 && (
+              <p className="note">{missing.join(' · ')}</p>
             )}
-            {/* The backbone's own count, said for the same reason as the
-                rods': a reader looking at a sparse picture should be able to
-                tell "nothing to draw" from "drawn and not visible". */}
-            {steps !== null && showSteps && !atomView && (
-              <p className="note">
-                {steps.steps.length.toLocaleString()} NtC step
-                {steps.steps.length === 1 ? '' : 's'} and{' '}
-                {steps.spurs.length.toLocaleString()} sugar
-                {steps.spurs.length === 1 ? '' : 's'} along the backbone
-                {steps.unplaceable > 0 &&
-                  `, ${steps.unplaceable.toLocaleString()} step${
-                    steps.unplaceable === 1 ? '' : 's'
-                  } skipped for want of a phosphate (a 5' end, or a break)`}
-                .
-              </p>
-            )}
+
           </>
         ) : (
           <>
