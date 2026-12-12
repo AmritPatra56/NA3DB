@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MoorhenProvider } from "moorhen/react-lib";
 import { COLOUR_MODE_LABEL, PROTEIN_COLOUR } from "./colouring";
 import { fetchEntry } from "./pdbEntry";
@@ -6,6 +6,9 @@ import { curatedResidues, fetchCurated } from "./curatedCif";
 import { ntcSteps } from "./ntcSteps.js";
 import { findPair } from "./focus.js";
 import { useNapair } from "./useNapair";
+import { fileAnnotation, fileRods } from "./fileAnnotation.js";
+import { anchorAtoms } from "./ntcSteps.js";
+import { nucleicOnly } from "./nucleicOnly.js";
 import { STAGE_LABEL } from "./types";
 import "./viewer.css";
 
@@ -47,6 +50,7 @@ function ViewerPane({ pdbId, colourBy = "type", focus = null, onClearFocus, hint
   // sugar puckers are stated in it rather than calculated, so they are read
   // here instead of being asked of the worker.
   const [cif, setCif] = useState(null);
+  const [filename, setFilename] = useState(null);
   // What the server built: the assembly's id and how many chains it added,
   // or why it did not build one. The reader is told, because "this is more
   // than was deposited" changes what the picture means.
@@ -75,24 +79,61 @@ function ViewerPane({ pdbId, colourBy = "type", focus = null, onClearFocus, hint
         if (cancelled) return;
         setCif(text);
         setBuilt({ assembly: entry.assembly ?? null, copies: entry.copies ?? 0, tooBig: entry.tooBig ?? null });
-        await analyze(new File([text], filename, { type: "chemical/x-mmcif" }));
+        setFilename(filename);
       } catch (err) {
         if (!cancelled) setFetchError(err instanceof Error ? err.message : String(err));
       }
     })();
 
     return () => { cancelled = true; };
-  }, [pdbId, attempt, analyze]);
+  }, [pdbId, attempt]);
+
+  // The annotation the file states, which is the same work the wasm would
+  // do: NApair wrote these categories when the entry was annotated, so a
+  // reader waits for a fetch rather than for a run. Null for a file that
+  // carries none -- one from RCSB, say -- and then the wasm answers as it
+  // always did.
+  const fromFile = useMemo(() => {
+    if (cif === null) return null;
+    try {
+      return fileAnnotation(cif);
+    } catch {
+      return null;
+    }
+  }, [cif]);
+
+  const annotation = fromFile ?? (status.kind === "done" ? status.annotation : null);
+
+  // The wasm is wanted only once a pair is opened: the neighbourhood within
+  // the radius and the fit of a curated reference onto the pair are
+  // calculations, not something the file states. Analysing is seconds on a
+  // duplex and a minute on a ribosome, so it waits until a reader asks for
+  // a pair rather than happening before anything is on screen.
+  const [wantWasm, setWantWasm] = useState(false);
+  const analysed = useRef(null);
+
+  useEffect(() => {
+    if (!wantWasm || cif === null || filename === null) return;
+    if (analysed.current === cif) return;
+    analysed.current = cif;
+    void analyze(new File([cif], filename, { type: "chemical/x-mmcif" }));
+  }, [wantWasm, cif, filename, analyze]);
 
   // What the page is pointing at, opened in the viewer: the pair itself and
   // the curated reference laid over it, exactly as the NAPAIR browser's own
   // table does it. Kept apart from `focus` so a pair that is still loading
   // leaves the previous one on screen rather than emptying the view.
   const [selected, setSelected] = useState(null);
+  // The wasm's own annotation, not the file's: pairDetail is asked for by
+  // an id the wasm assigned, so the pair has to be found again in its list
+  // rather than trusted to be numbered the same way.
   const pairs = status.kind === "done" ? status.annotation.base_pairs : null;
 
   useEffect(() => {
-    if (focus?.kind !== "pair" || pairs === null) { setSelected(null); return undefined; }
+    if (focus?.kind !== "pair") { setSelected(null); return undefined; }
+    // Asking for a pair is what makes the wasm worth starting.
+    setWantWasm(true);
+    if (pairs === null) return undefined;
     const found = findPair(pairs, focus.at, focus.model ?? null);
     if (found === null) { setSelected(null); return undefined; }
 
@@ -126,7 +167,28 @@ function ViewerPane({ pdbId, colourBy = "type", focus = null, onClearFocus, hint
 
   // Parsing the whole file is milliseconds on a decamer and tens of them on a
   // ribosome, so it is done once per entry and model rather than per draw.
-  const shownModel = status.kind === "done" ? (status.annotation.models?.[index]?.model ?? 1) : 1;
+  const shownModel = annotation?.models?.[index]?.model ?? 1;
+
+  // The anchor atoms of each model, read once rather than per draw: on a
+  // ribosome that is a pass over a hundred thousand rows, and a colour-mode
+  // change alone asks for the rods again.
+  const atomsByModel = useRef(new Map());
+  useEffect(() => { atomsByModel.current = new Map(); }, [cif]);
+  const atomsFor = useCallback((model) => {
+    const cache = atomsByModel.current;
+    if (!cache.has(model)) cache.set(model, anchorAtoms(cif, model));
+    return cache.get(model);
+  }, [cif]);
+
+  // What the wasm used to be asked for, answered from the file instead. The
+  // signatures are its own, so StructureViewer cannot tell the difference.
+  const fileStructureView = useCallback(
+    async (mode, model) => ({ mode, atoms: 0, mmcif: nucleicOnly(cif, model), rules: [] }),
+    [cif]);
+  const filePairVectors = useCallback(
+    async (mode, model) => fileRods(fromFile, atomsFor(model), { mode, model }),
+    [fromFile, atomsFor]);
+  const fileExportMmcif = useCallback(async () => cif, [cif]);
   const steps = useMemo(() => {
     if (cif === null) return null;
     try {
@@ -139,7 +201,8 @@ function ViewerPane({ pdbId, colourBy = "type", focus = null, onClearFocus, hint
     }
   }, [cif, shownModel]);
 
-  const trouble = fetchError ?? (status.kind === "error" ? status.message : null);
+  // A wasm error only matters where the wasm is what the view depends on.
+  const trouble = fetchError ?? (fromFile === null && status.kind === "error" ? status.message : null);
   if (trouble !== null) {
     return (
       <div className="pane-right">
@@ -152,7 +215,7 @@ function ViewerPane({ pdbId, colourBy = "type", focus = null, onClearFocus, hint
     );
   }
 
-  if (status.kind !== "done") {
+  if (annotation === null) {
     const running = status.kind === "running";
     return (
       <div className="pane-right">
@@ -163,7 +226,7 @@ function ViewerPane({ pdbId, colourBy = "type", focus = null, onClearFocus, hint
     );
   }
 
-  const models = status.annotation.models ?? [];
+  const models = annotation.models ?? [];
   const current = models[index];
 
   return (
@@ -210,7 +273,7 @@ function ViewerPane({ pdbId, colourBy = "type", focus = null, onClearFocus, hint
       </div>
       <Suspense fallback={<div className="viewer-busy">Loading the 3D viewer…</div>}>
         <StructureViewer
-          annotation={status.annotation}
+          annotation={annotation}
           detail={selected?.detail ?? null}
           referenceText={selected?.referenceText ?? null}
           bodyframeText={null}
@@ -218,10 +281,10 @@ function ViewerPane({ pdbId, colourBy = "type", focus = null, onClearFocus, hint
           radius={RADIUS}
           model={current?.model ?? 1}
           showProtein={showProtein}
-          structureView={structureView}
-          pairVectors={pairVectors}
+          structureView={fromFile === null ? structureView : fileStructureView}
+          pairVectors={fromFile === null ? pairVectors : filePairVectors}
           steps={steps}
-          exportMmcif={exportMmcif}
+          exportMmcif={fromFile === null ? exportMmcif : fileExportMmcif}
           hint={hint ?? "drag to turn, scroll to zoom"}
         />
       </Suspense>
