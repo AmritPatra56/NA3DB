@@ -1,8 +1,9 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { MoorhenProvider } from "moorhen/react-lib";
 import { COLOUR_MODE_LABEL, PROTEIN_COLOUR } from "./colouring";
 import { fetchEntry } from "./pdbEntry";
 import { curatedResidues, fetchCurated } from "./curatedCif";
+import { ntcSteps } from "./ntcSteps.js";
 import { findPair } from "./focus.js";
 import { useNapair } from "./useNapair";
 import { STAGE_LABEL } from "./types";
@@ -42,6 +43,10 @@ function ViewerPane({ pdbId, colourBy = "type", focus = null, onClearFocus, hint
 
   const { status, analyze, exportMmcif, pairDetail, pairVectors, structureView } = useNapair();
   const [bytes, setBytes] = useState(0);
+  // The file itself, kept after the wasm has had it: the NtC steps and the
+  // sugar puckers are stated in it rather than calculated, so they are read
+  // here instead of being asked of the worker.
+  const [cif, setCif] = useState(null);
   const [fetchError, setFetchError] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const [index, setIndex] = useState(0);
@@ -57,10 +62,12 @@ function ViewerPane({ pdbId, colourBy = "type", focus = null, onClearFocus, hint
     let cancelled = false;
     setFetchError(null);
     setBytes(0);
+    setCif(null);
     void (async () => {
       try {
         const { text, filename } = await fetchEntry(pdbId, (n) => { if (!cancelled) setBytes(n); });
         if (cancelled) return;
+        setCif(text);
         await analyze(new File([text], filename, { type: "chemical/x-mmcif" }));
       } catch (err) {
         if (!cancelled) setFetchError(err instanceof Error ? err.message : String(err));
@@ -109,6 +116,21 @@ function ViewerPane({ pdbId, colourBy = "type", focus = null, onClearFocus, hint
 
     return () => { cancelled = true; };
   }, [focus, pairs, pairDetail]);
+
+  // Parsing the whole file is milliseconds on a decamer and tens of them on a
+  // ribosome, so it is done once per entry and model rather than per draw.
+  const shownModel = status.kind === "done" ? (status.annotation.models?.[index]?.model ?? 1) : 1;
+  const steps = useMemo(() => {
+    if (cif === null) return null;
+    try {
+      const found = ntcSteps(cif, shownModel);
+      return found.steps.length > 0 ? found : null;
+    } catch {
+      // An entry with no NtC annotation, or a loop this reader does not
+      // understand: the pane simply has no backbone to draw.
+      return null;
+    }
+  }, [cif, shownModel]);
 
   const trouble = fetchError ?? (status.kind === "error" ? status.message : null);
   if (trouble !== null) {
@@ -184,6 +206,7 @@ function ViewerPane({ pdbId, colourBy = "type", focus = null, onClearFocus, hint
           showProtein={showProtein}
           structureView={structureView}
           pairVectors={pairVectors}
+          steps={steps}
           exportMmcif={exportMmcif}
           hint={hint ?? "drag to turn, scroll to zoom"}
         />

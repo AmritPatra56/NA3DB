@@ -43,6 +43,7 @@ import {
   type UnpairedInHelix,
 } from './regions'
 import { BODYFRAME_CHAINS, transformCif } from './curatedCif'
+import { PUCKER_COLOUR, stepVectors, STEP_ID, type NtcSteps } from './stepRods'
 import {
   BAND_LABEL,
   CANONICAL,
@@ -427,6 +428,12 @@ interface ViewerProps {
   showProtein: boolean
   structureView: (mode: string, model: number, canonical: string) => Promise<StructureView>
   pairVectors: (mode: string, model: number, canonical: string) => Promise<PairRods>
+  /**
+   * The backbone side of the picture, read from the file rather than
+   * calculated: one rod per dinucleotide step and one spur per sugar
+   * (ntcSteps.js). Null where the file carries no NtC annotation.
+   */
+  steps: NtcSteps | null
   exportMmcif: () => Promise<string>
   /**
    * What the line under the view says about the whole structure.
@@ -449,6 +456,7 @@ function Viewer({
   showProtein,
   structureView,
   pairVectors,
+  steps,
   exportMmcif,
   hint,
 }: ViewerProps) {
@@ -553,6 +561,10 @@ function Viewer({
   // view that shows the pairing pattern on its own -- a duplex's rungs read as
   // a ladder, a tRNA's as its tertiary contacts, with no backbone over them.
   const [showRibbon, setShowRibbon] = useState(true)
+  // The backbone's own annotation: NtC steps and sugar puckers, read from
+  // the file. On by default where the file has them, because they are the
+  // reason this pane shows a backbone at all.
+  const [showSteps, setShowSteps] = useState(true)
   // Regions of interest: a translucent envelope over each cluster of whatever
   // the chosen kinds pick out. Off by default -- it is a second reading of the
   // same data, and the rods come first.
@@ -916,6 +928,15 @@ function Viewer({
           ),
         ]
         if (vectors.length > 0) dispatch(addVectors(vectors))
+
+        // The backbone's rods go in at the same point and for the same
+        // reason: a vector change races a molecule delete, and here there is
+        // nothing left to race.
+        dispatch(removeVectorsMatchingIDString(STEP_ID))
+        if (showSteps && steps !== null) {
+          const backbone = stepVectors(steps)
+          if (backbone.length > 0) dispatch(addVectors(backbone))
+        }
       }
 
       // Everything this run put in the scene, so that a run which loses the
@@ -1284,6 +1305,17 @@ function Viewer({
     }
     dispatch(setRequestDrawScene(true))
   }, [showRibbon, ribbonOpacity, detail, rods, dispatch])
+
+  // Flipping the backbone switch is a vector change and nothing else: no
+  // molecule is touched, so it runs on its own rather than redrawing the
+  // scene. The remove comes first either way, so this and the draw above
+  // cannot leave two copies of the same rod behind.
+  useEffect(() => {
+    dispatch(removeVectorsMatchingIDString(STEP_ID))
+    if (!showSteps || steps === null || atomView) return
+    const backbone = stepVectors(steps)
+    if (backbone.length > 0) dispatch(addVectors(backbone))
+  }, [showSteps, steps, atomView, dispatch])
 
   /**
    * The protein, as a second molecule, when it has been asked for.
@@ -1715,6 +1747,18 @@ function Viewer({
                 {!atomView && (
                   <span className="swatch" style={{ background: RIBBON_COLOUR }} />
                 )}
+              </label>
+            )}
+            {!skipWhole && steps !== null && steps.steps.length > 0 && (
+              <label className="checkline">
+                <input
+                  type="checkbox"
+                  checked={showSteps}
+                  onChange={(e) => setShowSteps(e.target.checked)}
+                />
+                <span>NtC steps and puckers</span>
+                <span className="swatch" style={{ background: PUCKER_COLOUR.north }} />
+                <span className="swatch" style={{ background: PUCKER_COLOUR.south }} />
               </label>
             )}
             {/* Nothing to cluster of any kind -- 6ROS, whose every pair is to
