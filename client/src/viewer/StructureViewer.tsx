@@ -565,6 +565,11 @@ function Viewer({
   // ribbon starts off wherever the file has NtC steps to draw, and on where
   // it has none, which is the way it has always been.
   const [showRibbon, setShowRibbon] = useState(() => steps === null)
+  // Plain draws atoms rather than a ribbon, and the one switch in the panel
+  // means whichever of the two is on screen. They need separate state: with
+  // a single flag, starting the ribbon off started plain off too, and plain
+  // -- the mode for looking at the model itself -- drew nothing at all.
+  const [showAtoms, setShowAtoms] = useState(true)
   // The backbone's own annotation: NtC steps and sugar puckers, read from
   // the file. On by default where the file has them, because they are the
   // reason this pane shows a backbone at all.
@@ -600,6 +605,11 @@ function Viewer({
   const [ribbonOpacity, setRibbonOpacity] = useState(1)
   const [problem, setProblem] = useState<string | null>(null)
   const [busy, setBusy] = useState(true)
+  // The same thing as `busy`, written synchronously. State is a render
+  // behind: on the render where a load starts, an effect reading `busy`
+  // still sees false, which is exactly the effect that must not dispatch
+  // then. The state stays for the dependency lists, the ref for the guard.
+  const drawing = useRef(false)
   // What the last whole-structure draw put on screen as rods, kept so the
   // panel can say how many there are and how many pairs could not get one.
   const [rods, setRods] = useState<PairRods | null>(null)
@@ -622,6 +632,9 @@ function Viewer({
    * rods are fetched as always and simply not drawn.
    */
   const atomView = colourMode === 'uniform'
+  // Which of the two the panel's switch means, and sets, in this mode.
+  const shown = atomView ? showAtoms : showRibbon
+  const setShown = atomView ? setShowAtoms : setShowRibbon
 
   /**
    * The unpaired bases that sit inside a helix after all.
@@ -834,6 +847,8 @@ function Viewer({
       // showRods. Clearing them here would start Moorhen's vector rebuild in
       // the middle of the deletion below, and the two undo each other.
 
+      drawing.current = true
+
       // Nothing past the draw limit, and the bail comes before coot's runtime
       // is loaded and before the wasm is asked to write the model out -- both
       // of those are part of what makes a ribosome unviewable, so neither is
@@ -849,6 +864,7 @@ function Viewer({
           mol.delete()
           dispatch(removeMolecule(mol))
         }
+        drawing.current = false
         if (!cancelled) {
           // After the deletion, for the reason showRods gives.
           dispatch(removeVectorsMatchingIDString(ROD_ID))
@@ -859,6 +875,7 @@ function Viewer({
       }
 
       if (!(await ready())) {
+        drawing.current = false
         if (!cancelled) {
           setProblem('the 3D viewer did not finish starting up')
           setBusy(false)
@@ -1243,6 +1260,7 @@ function Viewer({
       } catch (err) {
         if (!cancelled) setProblem(err instanceof Error ? err.message : String(err))
       } finally {
+        drawing.current = false
         if (cancelled) {
           // Whatever this run managed to draw before it was overtaken. Undone
           // here rather than left to the next run, which cannot see it.
@@ -1299,7 +1317,7 @@ function Viewer({
     if (detail !== null) return
     for (const mol of (moleculesRef.current ?? []) as MoorhenMolecule[]) {
       for (const rep of mol.representations) {
-        if (!showRibbon) {
+        if (!shown) {
           rep.hide()
           continue
         }
@@ -1311,7 +1329,7 @@ function Viewer({
       }
     }
     dispatch(setRequestDrawScene(true))
-  }, [showRibbon, ribbonOpacity, detail, rods, dispatch])
+  }, [shown, ribbonOpacity, detail, rods, dispatch])
 
   // Flipping the backbone switch is a vector change and nothing else, so it
   // runs on its own rather than redrawing the scene.
@@ -1330,7 +1348,7 @@ function Viewer({
   // the load has made safe. `busy` is in the dependencies, so this runs
   // again the moment the draw is over and the state is settled.
   useEffect(() => {
-    if (busy) return
+    if (drawing.current) return
     dispatch(removeVectorsMatchingIDString(STEP_ID))
     if (!showSteps || steps === null || atomView || detail !== null) return
     const backbone = stepVectors(steps)
@@ -1756,8 +1774,8 @@ function Viewer({
               <label className="checkline">
                 <input
                   type="checkbox"
-                  checked={showRibbon}
-                  onChange={(e) => setShowRibbon(e.target.checked)}
+                  checked={shown}
+                  onChange={(e) => setShown(e.target.checked)}
                 />
                 {/* The same switch either way -- it hides the molecule's
                     representations, whichever they are -- but calling an
@@ -1867,7 +1885,7 @@ function Viewer({
                   )}
                 </>
               )}
-            {!skipWhole && showRibbon && (
+            {!skipWhole && shown && (
               <label className="fade-line">
                 <span className="dim">Opacity</span>
                 <input
