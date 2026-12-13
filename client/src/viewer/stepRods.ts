@@ -68,8 +68,8 @@ export const STEP_ID = 'ntcstep-'
  * stay the loudest thing in the view; these trace a backbone that the ribbon
  * already draws, and at equal weight the picture reads as a thicket.
  */
-const STEP_RADIUS = 0.42
-const SPUR_RADIUS = 0.3
+const STEP_RADIUS = 0.53
+const SPUR_RADIUS = 0.38
 
 /**
  * How many cylinders a step is drawn as.
@@ -104,8 +104,8 @@ const OVERLAP = 0.22
  * black is the one colour that disappears.
  */
 export const PUCKER_COLOUR = {
-  north: '#FFEBA1',
-  south: '#C8CFFF',
+  north: vivid('#FFEBA1'),
+  south: vivid('#C8CFFF'),
   other: '#000000'
 } as const
 
@@ -114,6 +114,57 @@ export const PUCKER_COLOUR = {
  * alpha. Written in 0-1 they come out as near-black, which on this
  * background is indistinguishable from not having drawn them at all.
  */
+/**
+ * The same colour, as it has to be to survive being lit.
+ *
+ * DNATCO's nine were chosen as flat fills behind text on a white page, so
+ * several of them are very pale -- #FFEBA1 for A-form, #C8CFFF for B --
+ * and a lit cylinder washes a pale fill out to something near white. The
+ * hue is the part that carries the meaning and is kept exactly; only the
+ * saturation and the lightness are pushed, so the rods still read as the
+ * same colours the sequence map uses, and a palette change on the page
+ * still arrives here on its own.
+ *
+ * A grey has no hue to keep -- "no NtC class" is #F2F2F2 -- so it is only
+ * taken down to a mid grey, which is visible against both the ribbon and
+ * the background.
+ */
+export function vivid(hex: string): string {
+  const n = parseInt(hex.replace('#', ''), 16)
+  const r = ((n >> 16) & 255) / 255
+  const g = ((n >> 8) & 255) / 255
+  const b = (n & 255) / 255
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const l = (max + min) / 2
+  const d = max - min
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1))
+
+  let h = 0
+  if (d !== 0) {
+    if (max === r) h = ((g - b) / d) % 6
+    else if (max === g) h = (b - r) / d + 2
+    else h = (r - g) / d + 4
+  }
+
+  // Saturation is pushed hard; lightness only as far as 0.62, because the
+  // palette uses it to tell two colours of one hue apart -- B-form is pale
+  // blue and BII dark blue, and flattening both to mid-lightness would make
+  // the commonest pair in DNA one colour.
+  const wantS = d === 0 ? 0 : Math.max(s, 0.85)
+  const wantL = d === 0 ? 0.55 : Math.min(l, 0.62)
+
+  const c = (1 - Math.abs(2 * wantL - 1)) * wantS
+  const x = c * (1 - Math.abs((h % 2) - 1))
+  const m = wantL - c / 2
+  const sector = Math.floor(((h % 6) + 6) % 6)
+  const [rr, gg, bb] = [
+    [c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]
+  ][sector]
+  const byte = (v: number) => Math.round((v + m) * 255).toString(16).padStart(2, '0')
+  return `#${byte(rr)}${byte(gg)}${byte(bb)}`
+}
+
 const rgb = (hex: string) => {
   const n = parseInt(hex.replace('#', ''), 16)
   return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 }
@@ -227,7 +278,7 @@ export function stepVectors(steps: NtcSteps) {
     const points: Point[] = [run[0].from as Point, ...run.map((s) => s.to as Point)]
 
     run.forEach((step, k) => {
-      const [first, second] = ntc_fill(step.ntc ?? 'NANT')
+      const [first, second] = ntc_fill(step.ntc ?? 'NANT').map(vivid)
       const text = stepLabel(step)
       const p0 = points[k - 1] ?? points[k]
       const p1 = points[k]
