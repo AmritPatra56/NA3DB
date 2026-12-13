@@ -1,8 +1,9 @@
 import { expect, test } from "vitest";
 import { anchorAtoms, ntcSteps, puckerTier, readLoop } from "../src/viewer/ntcSteps.js";
 
-// Two residues of one chain: a step between them, and no phosphate on the
-// first, which is what a 5' terminus looks like.
+// Three residues of one chain: two steps, with no phosphate on the first
+// residue, which is what a 5' terminus looks like and used to cost it a
+// step. C5' is the anchor now, and every nucleotide has one.
 const CIF = `data_TEST
 loop_
 _ndb_struct_ntc_step.id
@@ -52,12 +53,15 @@ _atom_site.Cartn_z
 _atom_site.auth_seq_id
 _atom_site.auth_asym_id
 _atom_site.pdbx_PDB_model_num
-ATOM N9 . DG . 0.0 0.0 0.0 1 A 1
-ATOM P  . DC . 6.0 0.0 0.0 2 A 1
-ATOM N1 . DC . 1.0 1.0 0.0 2 A 1
-ATOM P  . DG . 12.0 0.0 0.0 3 A 1
-ATOM N9 . DG . 2.0 2.0 0.0 3 A 1
-ATOM P  . DG . 99.0 99.0 99.0 3 A 2
+ATOM N9  . DG . 0.0 0.0 0.0 1 A 1
+ATOM C5' . DG . 0.0 5.0 0.0 1 A 1
+ATOM P   . DC . 6.0 0.0 0.0 2 A 1
+ATOM N1  . DC . 1.0 1.0 0.0 2 A 1
+ATOM C5' . DC . 6.0 5.0 0.0 2 A 1
+ATOM P   . DG . 12.0 0.0 0.0 3 A 1
+ATOM N9  . DG . 2.0 2.0 0.0 3 A 1
+ATOM C5' . DG . 12.0 5.0 0.0 3 A 1
+ATOM C5' . DG . 99.0 99.0 99.0 3 A 2
 #
 `;
 
@@ -68,39 +72,39 @@ test("a loop comes back as its tags and rows", () => {
     expect(rows[1][2]).toBe("BB00");
 });
 
-test("the anchor atoms are the phosphate and the glycosidic nitrogen", () => {
+test("the anchor atoms are C5' and the glycosidic nitrogen", () => {
     const atoms = anchorAtoms(CIF, 1);
     // A purine answers on N9 and a pyrimidine on N1, so one lookup serves both.
     expect(atoms.get("A|1|").base).toEqual([0, 0, 0]);
     expect(atoms.get("A|2|").base).toEqual([1, 1, 0]);
-    expect(atoms.get("A|1|").P).toBeUndefined();
+    // The 5' terminus has no phosphate and does not need one.
+    expect(atoms.get("A|1|")["C5'"]).toEqual([0, 5, 0]);
     // Model 2's atom is not model 1's.
-    expect(atoms.get("A|3|").P).toEqual([12, 0, 0]);
+    expect(atoms.get("A|3|")["C5'"]).toEqual([12, 5, 0]);
 });
 
-test("a step carries its NtC, confal and golden step, and runs P to P", () => {
+test("a step carries its NtC, confal and golden step, and runs C5' to C5'", () => {
     const { steps } = ntcSteps(CIF, 1);
     expect(steps).toHaveLength(2);
     expect(steps[0]).toMatchObject({ ntc: "AA00", cana: "AAA", confal: 78, golden: "344d_A_DC_2_DG_3" });
-    expect(steps[1].from).toEqual([6, 0, 0]);
-    expect(steps[1].to).toEqual([12, 0, 0]);
+    expect(steps[1].from).toEqual([6, 5, 0]);
+    expect(steps[1].to).toEqual([12, 5, 0]);
     expect(steps[1].label).toBe("A/DC2 → A/DG3");
 });
 
-test("a 5' terminus has no phosphate, so its step is counted rather than drawn", () => {
+test("a 5' terminus keeps its step, having a C5' like every other residue", () => {
     const { steps, unplaceable } = ntcSteps(CIF, 1);
-    expect(steps[0].from).toBeNull();
-    expect(unplaceable).toBe(1);
+    expect(steps[0].from).toEqual([0, 5, 0]);
+    expect(unplaceable).toBe(0);
 });
 
-test("a spur runs from the base to that residue's own phosphate", () => {
+test("a spur runs from the base across the sugar to C5'", () => {
     const { spurs } = ntcSteps(CIF, 1);
-    // Residue 1 has no phosphate, so it has no spur.
-    expect(spurs.map((s) => s.seq)).toEqual(["2", "3"]);
-    expect(spurs[0]).toMatchObject({ pn: "C3end", tier: "north", from: [1, 1, 0], to: [6, 0, 0] });
+    expect(spurs.map((s) => s.seq)).toEqual(["1", "2", "3"]);
+    expect(spurs[0]).toMatchObject({ pn: "C3end", tier: "north", from: [0, 0, 0], to: [0, 5, 0] });
     // Residue 2 is named by both steps and they agree; the first writing wins.
-    expect(spurs[0].p).toBe(15.6);
-    expect(spurs[1]).toMatchObject({ pn: "C2end", tier: "south" });
+    expect(spurs[1].p).toBe(15.6);
+    expect(spurs[2]).toMatchObject({ pn: "C2end", tier: "south" });
 });
 
 test("the wheel is three tiers, with the shallow crossings called out", () => {
@@ -110,9 +114,15 @@ test("the wheel is three tiers, with the shallow crossings called out", () => {
     expect(puckerTier(null)).toBe("other");
 });
 
-test("steps join into runs, broken wherever a phosphate is missing", () => {
+test("steps join into one run along a chain, and break where an anchor is missing", () => {
     const { runs } = ntcSteps(CIF, 1);
-    // Step 1 has no phosphate on its first residue, so the run starts at step 2.
     expect(runs).toHaveLength(1);
-    expect(runs[0].map((s) => s.id)).toEqual(["2"]);
+    expect(runs[0].map((s) => s.id)).toEqual(["1", "2"]);
+
+    // Take C5' away from the middle residue and the chain is cut in two,
+    // with neither step drawable through the gap.
+    const gapped = CIF.replace("ATOM C5' . DC . 6.0 5.0 0.0 2 A 1\n", "");
+    const { runs: cut, unplaceable } = ntcSteps(gapped, 1);
+    expect(cut).toHaveLength(0);
+    expect(unplaceable).toBe(2);
 });

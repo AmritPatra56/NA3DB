@@ -6,8 +6,8 @@ import { ntc_fill } from '../../../public/cana.js'
  * The shapes are Moorhen's vectors, the same ones the pair rods are made of
  * (rodVectors in StructureViewer), so the three read as one ladder: a rung
  * across the duplex between the glycosidic nitrogens, a spur from each
- * nitrogen out to that residue's own phosphate, and a rod from phosphate to
- * phosphate along the backbone.
+ * nitrogen across the sugar to C5', and a rod from C5' to C5' along the
+ * backbone.
  *
  * Colour follows the page rather than inventing a scheme. A step is drawn in
  * two halves, each the DNATCO class colour of one nucleotide's conformation
@@ -54,7 +54,7 @@ export interface NtcSteps {
   model: number
   steps: NtcStep[]
   spurs: PuckerSpur[]
-  /** Steps with no phosphate at one end: a 5' terminus, or a chain break. */
+  /** Steps with no C5' at one end, which is vanishingly rare. */
   unplaceable: number
   /** Consecutive steps along one chain, which draw as one curve. */
   runs: NtcStep[][]
@@ -77,10 +77,10 @@ const SPUR_RADIUS = 0.3
  * Moorhen's vectors are straight cylinders and nothing else -- no tube, no
  * sphere to round a joint, no tessellation to turn up -- so a smooth line
  * has to be made of short ones. Eight per step follows the backbone closely
- * enough that the corners at the phosphates stop reading as corners.
+ * enough that the corners at each sugar stop reading as corners.
  *
  * Past a few thousand steps it drops to one, which is a straight rod from
- * phosphate to phosphate: by then the structure is too large for the
+ * C5' to C5': by then the structure is too large for the
  * difference to be visible anyway, and eight times the geometry is not
  * worth paying for.
  */

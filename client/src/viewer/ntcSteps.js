@@ -85,8 +85,14 @@ export const puckerTier = (pn) => PUCKER_TIER[pn] ?? "other";
 const residueKey = (chain, seq, ins) => `${chain}|${seq}|${nothing(ins) ? "" : ins}`;
 
 /**
- * The anchor atoms of every nucleotide in one model: the phosphate, and the
- * glycosidic nitrogen the pair rods already end on.
+ * The anchor atoms of every nucleotide in one model: C5', and the glycosidic
+ * nitrogen the pair rods already end on.
+ *
+ * C5' rather than the phosphate, which the backbone rods used to run
+ * between. A chain's first nucleotide carries no phosphate -- half of them
+ * do not, across 236 nucleic chains -- so every chain lost its first step
+ * to an atom that was never going to be there. C5' belongs to the residue
+ * itself and is in 14,660 of 14,662 nucleotides, against 99.3% for P.
  *
  * The first altloc of an atom wins, which is the same choice the rods make:
  * a second conformation would otherwise draw a second rod a fraction of an
@@ -95,9 +101,10 @@ const residueKey = (chain, seq, ins) => `${chain}|${seq}|${nothing(ins) ? "" : i
 export function anchorAtoms(text, model = 1) {
     const { tags, rows } = readLoop(text, "_atom_site.");
     const at = Object.fromEntries(tags.map((t, i) => [t.slice("_atom_site.".length), i]));
-    // C1' as well: the glycosidic bond is the direction a pair would
-    // have gone in, which is what a half rod on an unpaired base needs.
-    const want = new Set(["P", "N9", "N1", "C1'"]);
+    // C5' is where the backbone rods run between, and C1' is the other end
+    // of the glycosidic bond, which is the direction a pair would have gone
+    // in and so what a half rod on an unpaired base needs.
+    const want = new Set(["C5'", "N9", "N1", "C1'"]);
     const atoms = new Map();
 
     for (const fields of rows) {
@@ -123,8 +130,8 @@ export function anchorAtoms(text, model = 1) {
 /**
  * The steps of one model, with everything a rod needs to be drawn and
  * labelled. Steps whose anchor atoms are missing are counted rather than
- * dropped silently: a 5' terminal residue carries no phosphate, so the first
- * step of every chain is one of them, and so is every step across a break.
+ * dropped silently, though with C5' as the anchor there are almost none:
+ * two nucleotides in fourteen thousand lack one.
  */
 export function ntcSteps(text, model = 1) {
     const atoms = anchorAtoms(text, model);
@@ -164,10 +171,9 @@ export function ntcSteps(text, model = 1) {
             rmsd: number(s?.cartesian_rmsd_closest_NtC_representative),
             golden: value(s?.closest_step_golden),
             ends,
-            // P to P, the backbone the step runs along. Both phosphates have
-            // to be in the file for it to be drawn.
-            from: ends[0].atoms?.P ?? null,
-            to: ends[1].atoms?.P ?? null,
+            // C5' to C5', the backbone the step runs along.
+            from: ends[0].atoms?.["C5'"] ?? null,
+            to: ends[1].atoms?.["C5'"] ?? null,
             label: `${ends[0].chain}/${ends[0].comp}${ends[0].seq} → ${ends[1].chain}/${ends[1].comp}${ends[1].seq}`
         };
         if (step.from === null || step.to === null) unplaceable++;
@@ -183,11 +189,12 @@ export function ntcSteps(text, model = 1) {
     }
 
     // The spur is the sugar: from the glycosidic nitrogen the pair rod ends
-    // on, out to this residue's own phosphate.
+    // on, across the ring to C5', where the step rod takes over. The three
+    // meet end to end, so a rung, a sugar and a step read as one chain.
     const spurs = [];
     for (const residue of residues.values()) {
         const from = residue.atoms?.base ?? null;
-        const to = residue.atoms?.P ?? null;
+        const to = residue.atoms?.["C5'"] ?? null;
         if (from === null || to === null) continue;
         spurs.push({
             key: residue.key, chain: residue.chain, seq: residue.seq, comp: residue.comp,

@@ -687,7 +687,7 @@ function Viewer({
     rods !== null && rods.unplaceable > 0 &&
       `${rods.unplaceable.toLocaleString()} pair${rods.unplaceable === 1 ? '' : 's'} with no anchor atoms`,
     steps !== null && showSteps && steps.unplaceable > 0 &&
-      `${steps.unplaceable.toLocaleString()} step${steps.unplaceable === 1 ? '' : 's'} with no phosphate (a 5' end, or a break)`
+      `${steps.unplaceable.toLocaleString()} step${steps.unplaceable === 1 ? '' : 's'} with no C5' to anchor to`
   ].filter((line): line is string => typeof line === 'string')
 
 
