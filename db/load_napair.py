@@ -105,68 +105,21 @@ def table_columns(cur) -> dict:
     return {t: set(cols) for t, cols in cur.fetchall()}
 
 
-# (table, rows) the last load_entry left out; load_cif.py puts them in its report.
-LEFT_OUT = []
-
-VERDICTS = ("preferred", "of_concern", "not_applicable")
-
-
-def _less(value, by):
-    return value if value is None or not by else str(int(value) - by)
+def rule_sql(name: str) -> str:
+    """The query of one rule in napair_rules.sql."""
+    part = (Path(__file__).resolve().parent / "napair_rules.sql").read_text().split(f"\n-- rule: {name} |")[1]
+    body = part.split("\n-- rule: ")[0].split("\n")[1:]
+    return "\n".join(l for l in body if not l.startswith("--")).strip().rstrip(";")
 
 
-def leave_out_free(data: dict) -> list:
-    """Drops rows on a free nucleotide (a GMP or CMP that is not in a chain, so label_seq_id is '?'),
-    as in 11BQ, 5D4D and 9MTD. A dropped pair takes its annotation and validation with it, and
-    NApair's counts drop by the same, so napair_rules.sql still holds. Returns [(table, rows)]."""
-    free = lambda r, *cols: any(r.get(c) is None for c in cols)
-    pairs = [r for r in data["ndb_base_pair_list"] if free(r, "label_seq_id_1", "label_seq_id_2")]
-    unpaired = [r for r in data["ndb_base_unpaired_list"] if free(r, "label_seq_id")]
-    if not pairs and not unpaired:
-        return []
-    gone = {r["id"] for r in pairs}
-    model = {r["id"]: r["pdb_model_num"] for r in pairs}
-    lost = {}  # model -> {column: how many fewer}
-    for r in pairs:
-        lost.setdefault(r["pdb_model_num"], {}).setdefault("number_of_basepairs", 0)
-        lost[r["pdb_model_num"]]["number_of_basepairs"] += 1
-    for r in data["ndb_base_pair_validation"]:
-        if r["base_pair_id"] in gone and r.get("napasco_annotation") in VERDICTS:
-            col = f"number_of_{r['napasco_annotation']}"
-            lost[model[r["base_pair_id"]]][col] = lost[model[r["base_pair_id"]]].get(col, 0) + 1
-    for r in unpaired:
-        lost.setdefault(r["pdb_model_num"], {}).setdefault("number_of_unpaired", 0)
-        lost[r["pdb_model_num"]]["number_of_unpaired"] += 1
-
-    data["ndb_base_pair_list"] = [r for r in data["ndb_base_pair_list"] if r["id"] not in gone]
-    data["ndb_base_pair_annotation"] = [r for r in data["ndb_base_pair_annotation"] if r["base_pair_id"] not in gone]
-    data["ndb_base_pair_validation"] = [r for r in data["ndb_base_pair_validation"] if r["base_pair_id"] not in gone]
-    data["ndb_base_unpaired_list"] = [r for r in data["ndb_base_unpaired_list"] if not free(r, "label_seq_id")]
-    for r in data["ndb_base_pair_overall_model"]:
-        for col, n in lost.get(r["pdb_model_num"], {}).items():
-            r[col] = _less(r.get(col), n)
-    total = {}
-    for cols in lost.values():
-        for col, n in cols.items():
-            total[col] = total.get(col, 0) + n
-    for r in data["ndb_base_pair_overall"]:
-        for col, n in total.items():
-            r[col] = _less(r.get(col), n)
-    # No scored pair left: the score was only theirs (9O47).
-    scored = lambda r: int(r.get("number_of_preferred") or 0) + int(r.get("number_of_of_concern") or 0)
-    for t, col in (("ndb_base_pair_overall_model", "napasco_global_model"), ("ndb_base_pair_overall", "napasco_global")):
-        for r in data[t]:
-            if not scored(r):
-                r[col] = None
-    return [(t, n) for t, n in (("ndb_base_pair_list", len(pairs)), ("ndb_base_unpaired_list", len(unpaired))) if n]
+FREE_SQL = rule_sql("free_nucleotide_is_nonpolymer")
 
 
 def load_entry(conn, eid: str, data: dict, known: dict, reload: bool) -> dict:
-    """Writes one entry in one transaction. Returns {table: rows}; LEFT_OUT says what was dropped.
+    """Writes one entry in one transaction. Returns {table: rows}.
 
     Raises (and rolls back) on any refused row, unknown column or count mismatch.
     """
-    LEFT_OUT[:] = leave_out_free(data)
     with conn.transaction():
         cur = conn.cursor()
         if reload:
@@ -196,6 +149,11 @@ def load_entry(conn, eid: str, data: dict, known: dict, reload: bool) -> dict:
             n = cur.fetchone()[0]
             if n != counts[t]:
                 raise ValueError(f"{t}: {n} rows in the database, {counts[t]} in the file")
+        # An empty residue number skips the residue foreign key; only a free nucleotide may have one.
+        cur.execute(f"SELECT what FROM ({FREE_SQL}) x WHERE entry_id = %s", (eid,))
+        bad = [r[0] for r in cur.fetchall()]
+        if bad:
+            raise ValueError(f"no residue number, and not a free nucleotide of a non-polymer entity: {', '.join(bad[:5])}")
         return counts
 
 
