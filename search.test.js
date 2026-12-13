@@ -865,6 +865,13 @@ test("the stored chain numbers still agree with the residues and steps", async (
         "chain_numbers has drifted, run: TRUNCATE chain_numbers; INSERT INTO chain_numbers SELECT * FROM chain_numbers_calc");
 });
 
+// The seed stands for a finished load: an entry missing from loaded_entries is partial,
+// and the loaders and db/after_load_checks.sql treat it so.
+test("every seeded entry is recorded as fully loaded", async () => {
+    let r = await query(`SELECT count(*) AS partial FROM entry WHERE id NOT IN (SELECT entry_id FROM loaded_entries)`);
+    assert.equal(Number(r.rows[0].partial), 0, "run db/seed.sql again");
+});
+
 // Each page reads one entry's rows. An index that starts with another column (a step number,
 // a chain) makes that a lookup per row, scattered over the whole table: on the full archive
 // one ribosome's steps took 5,519 random disk reads, 28 s (18.23).
