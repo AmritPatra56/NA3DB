@@ -20,13 +20,16 @@ BEGIN
         SELECT c.oid, c.relname, c.relkind
           FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
           LEFT JOIN pg_index x ON x.indexrelid = c.oid
-         WHERE n.nspname = 'public' AND c.relkind IN ('r', 'm', 'i')
-           AND c.relname <> 'atom_site' AND x.indrelid IS DISTINCT FROM 'atom_site'::regclass
+          LEFT JOIN pg_class owner ON owner.reltoastrelid = coalesce(x.indrelid, c.oid)
+         WHERE c.relkind IN ('r', 'm', 'i', 't')
+           AND ((n.nspname = 'public' AND c.relname <> 'atom_site' AND x.indrelid IS DISTINCT FROM 'atom_site'::regclass)
+                -- long values (the 2D drawings) live in their table's TOAST table
+                OR (n.nspname = 'pg_toast' AND owner.relnamespace = 'public'::regnamespace AND owner.relname <> 'atom_site'))
          ORDER BY c.relkind <> 'i', pg_relation_size(c.oid), c.relname
     LOOP
         PERFORM pg_prewarm(r.oid, 'read');
         done := done + pg_relation_size(r.oid);
-        RAISE NOTICE '% %: % read, % min', CASE WHEN r.relkind = 'i' THEN 'index' ELSE 'table' END,
+        RAISE NOTICE '% %: % read, % min', CASE r.relkind WHEN 'i' THEN 'index' WHEN 't' THEN 'long values' ELSE 'table' END,
             r.relname, pg_size_pretty(done), round(extract(epoch FROM clock_timestamp() - started) / 60, 1);
     END LOOP;
 END $$;

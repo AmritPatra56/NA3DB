@@ -21,6 +21,17 @@ test("the prewarm list is every table and index but the atoms, indexes first", a
     const names = new Set(got.map((r) => r.relname));
     for (const r of all) assert.equal(names.has(r.relname), r.of !== "atom_site", r.relname);
     assert.ok(names.has("pdbx_poly_seq_scheme") && names.has("chain_numbers_pkey"));
+    // Long values (2D drawings) live in each table's TOAST table, read with it.
+    const { rows: toast } = await query(`
+        SELECT t.relname, i.relname AS index, c.relname AS of
+          FROM pg_class c JOIN pg_class t ON t.oid = c.reltoastrelid
+          JOIN pg_index x ON x.indrelid = t.oid JOIN pg_class i ON i.oid = x.indexrelid
+         WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'm')`);
+    assert.ok(toast.some((r) => r.of === "layout_2d"));
+    for (const r of toast) {
+        assert.equal(names.has(r.relname), r.of !== "atom_site", `${r.of} toast`);
+        assert.equal(names.has(r.index), r.of !== "atom_site", `${r.of} toast index`);
+    }
     const first_table = got.findIndex((r) => r.relkind !== "i");
     assert.ok(got.slice(first_table).every((r) => r.relkind !== "i"), "an index after a table");
 });
