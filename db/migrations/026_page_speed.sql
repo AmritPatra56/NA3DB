@@ -29,7 +29,13 @@ ALTER TABLE entry ADD COLUMN atom_count int NOT NULL DEFAULT 0;
 COMMENT ON COLUMN entry.atom_count IS
     'Atoms of model 1, without water. Derived, maintained by db/load_cif.py. See db/migrations/026.';
 
-UPDATE entry SET atom_count = atom_count_of(id);
+-- Same rule as atom_count_of, but one straight read of atom_site for all entries.
+-- One lookup per entry jumps around the disk: on the full archive that was ~15 h, this is minutes.
+UPDATE entry e SET atom_count = c.n
+  FROM (SELECT entry_id, count(*)::int AS n FROM atom_site
+         WHERE pdbx_pdb_model_num = 1 AND label_comp_id NOT IN ('HOH', 'DOD')
+         GROUP BY entry_id) c
+ WHERE c.entry_id = e.id;
 
 CREATE INDEX idx_ntc_summary_entry_step ON ndb_struct_ntc_step_summary (entry_id, step_id);
 CREATE INDEX idx_pss_entry_entity ON pdbx_poly_seq_scheme (entry_id, entity_id);
