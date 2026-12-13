@@ -23,6 +23,29 @@
   background: var(--bg);
 }
 
+/*
+ * Dark, when the page is dark.
+ *
+ * The values are NA3DB's own tokens rather than a second palette invented
+ * here, so the panel is the same greys as the sections above it and a
+ * change to the site's theme reaches the pane without being copied. The
+ * two selectors are the page's own rule (public/style.css): an explicit
+ * choice, and the device's where there is none.
+ *
+ * The viewer's names are kept -- napair_browser's rules are carried over
+ * as they stand and there are a few hundred of them -- so only this block
+ * knows that the two schemes exist.
+ */
+.pane-right.pane-right {
+  --blue: var(--accent, #2563eb);
+  --blue-dark: var(--accent-hover-line, #1d4ed8);
+  --ink: var(--text, #111827);
+  --dim: var(--text-dim, #6b7280);
+  --line: var(--border, #e5e7eb);
+  --bg: var(--bg-primary, #ffffff);
+  --bg-soft: var(--bg-secondary, #f9fafb);
+}
+
 /* Added here, not in napair_browser: the switches read as one line rather
    than a stack. Three of them down the side of a panel this short was most
    of its height, for three words each. */

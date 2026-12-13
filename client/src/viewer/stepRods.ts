@@ -103,6 +103,21 @@ const OVERLAP = 0.22
  * from all of them; it wants revisiting against a dark background, where
  * black is the one colour that disappears.
  */
+/**
+ * The pucker tiers.
+ *
+ * North and south are DNATCO's A and B class colours, so a sugar and the
+ * step beside it agree when the conformation is what the class implies.
+ * The third is neither -- it marks the shallow crossings east and west of
+ * the two wells, 1.1% of residues -- so it is the one colour here that is
+ * not DNATCO's, and it has to be visible against whichever background the
+ * page is wearing.
+ */
+export const puckerColour = (tier: 'north' | 'south' | 'other', dark = false) =>
+  tier === 'other' ? (dark ? '#ffffff' : '#000000')
+    : tier === 'north' ? vivid('#FFEBA1')
+      : vivid('#C8CFFF')
+
 export const PUCKER_COLOUR = {
   north: vivid('#FFEBA1'),
   south: vivid('#C8CFFF'),
@@ -270,7 +285,7 @@ export function spurLabel(spur: PuckerSpur): string {
  * and the join is where that is said. Where both halves agree the seam is
  * invisible and it reads as a single rod.
  */
-export function stepVectors(steps: NtcSteps) {
+export function stepVectors(steps: NtcSteps, dark = false) {
   const out = []
 
   const samples = steps.steps.length > SAMPLES_SMALL_ENOUGH ? 1 : SAMPLES
@@ -312,7 +327,7 @@ export function stepVectors(steps: NtcSteps) {
   }
 
   for (const spur of steps.spurs) {
-    out.push(cylinder(`s${spur.key}`, spur.from, spur.to, PUCKER_COLOUR[spur.tier],
+    out.push(cylinder(`s${spur.key}`, spur.from, spur.to, puckerColour(spur.tier, dark),
                       SPUR_RADIUS, spurLabel(spur)))
   }
 

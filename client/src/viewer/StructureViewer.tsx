@@ -17,6 +17,8 @@ import {
   setMainMenuOpen,
   setOrigin,
   setRequestDrawScene,
+  setBackgroundColor,
+  setIsDark,
   setResetClippingFogging,
   setHoveredAtom,
   setZoom,
@@ -43,7 +45,8 @@ import {
   type UnpairedInHelix,
 } from './regions'
 import { BODYFRAME_CHAINS, transformCif } from './curatedCif'
-import { PUCKER_COLOUR, stepVectors, STEP_ID, type NtcSteps } from './stepRods'
+import { puckerColour, stepVectors, STEP_ID, type NtcSteps } from './stepRods'
+import { SCENE_BACKGROUND, usePageIsDark } from './pageTheme'
 import {
   BAND_LABEL,
   CANONICAL,
@@ -549,6 +552,15 @@ function Viewer({
   }
 
   const backgroundColor = useSelector((s: RootState) => s.sceneSettings.backgroundColor)
+
+  // The pane sits in the page, so it wears what the page is wearing. Both
+  // are set: the scene's own background, and the flag Moorhen's interface
+  // reads for its menus and dialogs.
+  const dark = usePageIsDark()
+  useEffect(() => {
+    dispatch(setBackgroundColor(dark ? SCENE_BACKGROUND.dark : SCENE_BACKGROUND.light))
+    dispatch(setIsDark(dark))
+  }, [dark, dispatch])
   const defaultBondSmoothness = useSelector(
     (s: RootState) => s.sceneSettings.defaultBondSmoothness
   )
@@ -977,7 +989,7 @@ function Viewer({
         // whole structure's backbone over two residues would be a thicket of
         // rods belonging to a molecule that is not on screen.
         if (showSteps && steps !== null) {
-          const backbone = stepVectors(steps)
+          const backbone = stepVectors(steps, dark)
           if (backbone.length > 0) dispatch(addVectors(backbone))
         }
       }
@@ -1370,9 +1382,9 @@ function Viewer({
     if (drawing.current) return
     dispatch(removeVectorsMatchingIDString(STEP_ID))
     if (!showSteps || steps === null || atomView || detail !== null) return
-    const backbone = stepVectors(steps)
+    const backbone = stepVectors(steps, dark)
     if (backbone.length > 0) dispatch(addVectors(backbone))
-  }, [showSteps, steps, atomView, detail, busy, dispatch])
+  }, [showSteps, steps, atomView, detail, busy, dark, dispatch])
 
   /**
    * The protein, as a second molecule, when it has been asked for.
@@ -1815,8 +1827,8 @@ function Viewer({
                   onChange={(e) => setShowSteps(e.target.checked)}
                 />
                 <span>NtC steps and puckers</span>
-                <span className="swatch" style={{ background: PUCKER_COLOUR.north }} />
-                <span className="swatch" style={{ background: PUCKER_COLOUR.south }} />
+                <span className="swatch" style={{ background: puckerColour('north', dark) }} />
+                <span className="swatch" style={{ background: puckerColour('south', dark) }} />
               </label>
             )}
             {/* Nothing to cluster of any kind -- 6ROS, whose every pair is to
