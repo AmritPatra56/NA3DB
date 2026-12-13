@@ -248,6 +248,8 @@ def mark_loaded(conn, cur, entry_id, path):
     # Every polymer chain, whatever its type (migration 018).
     cur.execute("UPDATE entry SET analog_families = analog_families_of(%s) WHERE id = %s",
                 (entry_id, entry_id))
+    # Shown on the page; counted here once, not from atom_site on each visit (migration 026).
+    cur.execute("UPDATE entry SET atom_count = atom_count_of(%s) WHERE id = %s", (entry_id, entry_id))
 
     cur.execute("""
         INSERT INTO loaded_entries (entry_id, source) VALUES (%s, %s)

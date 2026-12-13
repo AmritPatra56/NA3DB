@@ -852,6 +852,29 @@ test("the stored analog families still agree with the residues", async () => {
         "analog_families has drifted, run: UPDATE entry SET analog_families = analog_families_of(id)");
 });
 
+test("the stored atom counts still agree with the atoms", async () => {
+    let r = await query(`SELECT count(*) AS wrong FROM entry e WHERE e.atom_count IS DISTINCT FROM atom_count_of(e.id)`);
+    assert.equal(Number(r.rows[0].wrong), 0,
+        "atom_count has drifted, run: UPDATE entry SET atom_count = atom_count_of(id)");
+});
+
+// Each page reads one entry's rows. An index that starts with another column (a step number,
+// a chain) makes that a lookup per row, scattered over the whole table: on the full archive
+// one ribosome's steps took 5,519 random disk reads, 28 s (18.23).
+const ENTRY_FIRST_INDEXES = [
+    ["ndb_struct_ntc_step_summary", "entry_id, step_id"],
+    ["ndb_struct_ntc_step", "entry_id, label_asym_id_1"],
+    ["pdbx_poly_seq_scheme", "entry_id, entity_id"]
+];
+
+test("the tables a page joins by entry have an index that starts with the entry (18.23)", async () => {
+    let r = await query("SELECT tablename, indexdef FROM pg_indexes WHERE schemaname = 'public'");
+    for (const [table, columns] of ENTRY_FIRST_INDEXES) {
+        assert.ok(r.rows.some((x) => x.tablename === table && x.indexdef.includes(`btree (${columns})`)),
+            `${table} has no index on (${columns}), run: node --env-file-if-exists=.env db/migrate.mjs`);
+    }
+});
+
 test("a PNA strand filed as DNA is an analog, and the entry is still found as DNA", async () => {
     const ROLLBACK = new Error("rollback");
     let found;

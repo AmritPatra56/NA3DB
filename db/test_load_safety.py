@@ -121,6 +121,12 @@ class LoadSafety(unittest.TestCase):
         self.assertEqual(S["atom_site"], 5)
         self.assertEqual(self.seen(), ("Old title", 5, 1, 1))
 
+    def test_the_atom_count_is_stored_with_the_entry(self):
+        # The page shows it from entry.atom_count, not by counting atom_site (migration 026, 18.23).
+        self.load(self.file("Atoms", 5))
+        with lc.psycopg.connect(self.uri) as c:
+            self.assertEqual(c.execute("SELECT atom_count FROM entry WHERE id = %s", (ID,)).fetchone()[0], 5)
+
     def analog_families(self):
         with lc.psycopg.connect(self.uri) as c:
             return c.execute("SELECT analog_families FROM entry WHERE id = %s", (ID,)).fetchone()[0]
