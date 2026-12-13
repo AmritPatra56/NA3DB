@@ -518,6 +518,84 @@ class CuratedLink(WithZZNP):
         self.assertEqual(self.counts(), [0] * 7)
 
 
+
+def with_free(unpaired=False, side=None):
+    """napair() plus one row on a free nucleotide (label_seq_id '?'), as in 11BQ, 5D4D and 9MTD.
+    The file's counts include it, as NApair's do."""
+    text = napair()
+    if unpaired:
+        text = text.replace("1 1 1 A 3 A . ? A 3 ?", "1 1 1 A 3 A . ? A 3 ?\n2 1 2 B ? GMP . ? B 101 ?")
+        text = text.replace(f"{ID} 75.84 1 1 0 0 1", f"{ID} 75.84 1 1 0 0 2")
+        text = text.replace(f"{ID} 1 75.84 1 1 0 0 1", f"{ID} 1 75.84 1 1 0 0 2")
+    if side:
+        free = "B 2 ? GMP ? ."
+        pair = (f"2 1 A 1 1 G ? . 1 {free} 1 A 1 B 101" if side == 2
+                else f"2 1 {free} 1 A 1 1 G ? . 1 B 101 A 1")
+        text = text.replace(PAIR, PAIR + "\n" + pair)
+        text = text.replace("1 1 cis Watson-Crick Watson-Crick 1 cWW cWW_G-C cWW_G-C_1 ?",
+                            "1 1 cis Watson-Crick Watson-Crick 1 cWW cWW_G-C cWW_G-C_1 ?\n"
+                            "2 2 cis Watson-Crick Watson-Crick 1 cWW cWW_G-C cWW_G-C_1 ?")
+        text = text.replace(f"1 1 0.209 75.84 preferred {NEAREST} ?",
+                            f"1 1 0.209 75.84 preferred {NEAREST} ?\n2 2 0.3 70.0 preferred {NEAREST} ?")
+        text = text.replace(f"{ID} 75.84 1 1 0 0", f"{ID} 75.84 2 2 0 0")
+        text = text.replace(f"{ID} 1 75.84 1 1 0 0", f"{ID} 1 75.84 2 2 0 0")
+    return text
+
+
+class FreeNucleotides(WithZZNP):
+    """A row on a free nucleotide has no residue number. It is left out, its pair's annotation
+    and validation go with it, and NApair's counts drop by the same, so the rules still hold (18.22)."""
+
+    def broken_rules(self):
+        with ln.psycopg.connect(self.uri) as c:
+            return {n for n, (_, sql) in rules().items()
+                    if c.execute(f"SELECT count(*) FROM ({sql}) x WHERE coalesce(to_jsonb(x) ->> 'entry_id', %s) = %s",
+                                 (ID, ID)).fetchone()[0]}
+
+    def totals(self):
+        with ln.psycopg.connect(self.uri) as c:
+            return c.execute("""SELECT o.number_of_basepairs, o.number_of_preferred, o.number_of_unpaired,
+                                       m.number_of_basepairs, m.number_of_preferred, m.number_of_unpaired
+                                FROM ndb_base_pair_overall o JOIN ndb_base_pair_overall_model m USING (entry_id)
+                                WHERE entry_id = %s""", (ID,)).fetchone()
+
+    def test_an_unpaired_free_nucleotide_is_left_out(self):
+        self.load(with_free(unpaired=True))
+        self.assertEqual(self.counts(), [1, 1, 1, 1, 1, 1, 1])
+        self.assertEqual(self.totals(), (1, 1, 1, 1, 1, 1))
+        self.assertEqual(ln.LEFT_OUT, [("ndb_base_unpaired_list", 1)])
+        self.assertEqual(self.broken_rules(), set())
+
+    def test_a_pair_with_a_free_nucleotide_on_either_side_is_left_out(self):
+        for side in (1, 2):
+            with self.subTest(side=side):
+                self.setUp()
+                self.load(with_free(side=side))
+                self.assertEqual(self.counts(), [1, 1, 1, 1, 1, 1, 1])
+                self.assertEqual(self.totals(), (1, 1, 1, 1, 1, 1))
+                self.assertEqual(ln.LEFT_OUT, [("ndb_base_pair_list", 1)])
+                self.assertEqual(self.broken_rules(), set())
+
+    def test_when_the_only_scored_pair_is_left_out_the_score_goes_too(self):
+        self.load(napair(pair="1 1 A 1 1 G ? . 1 B 2 ? GMP ? . 1 A 1 B 101"))
+        self.assertEqual(self.counts(), [1, 1, 1, 0, 0, 0, 1])
+        with ln.psycopg.connect(self.uri) as c:
+            self.assertEqual(c.execute("""SELECT o.napasco_global, m.napasco_global_model FROM ndb_base_pair_overall o
+                                          JOIN ndb_base_pair_overall_model m USING (entry_id) WHERE entry_id = %s""",
+                                       (ID,)).fetchone(), (None, None))
+        self.assertEqual(self.broken_rules(), set())
+
+    def test_the_structure_loads_and_the_report_says_what_was_left_out(self):
+        lc = OneFile.lc
+        self.remove_entry()
+        path = Path(self.dir.name) / f"{ID.lower()}_annotated.cif"
+        path.write_text(STRUCTURE + with_free(unpaired=True, side=2))
+        with ln.psycopg.connect(self.uri) as c:
+            self.assertTrue(lc.load_one(c, str(path), ID))
+        self.assertEqual(self.counts(), [1, 1, 1, 1, 1, 1, 1])
+        self.assertEqual([t for t, _ in lc.SKIPS], ["ndb_base_pair_list", "ndb_base_unpaired_list"])
+        self.assertIn("free nucleotide", lc.SKIPS[0][1])
+
 def rules():
     """{name: (kind, sql)} from napair_rules.sql, the same file db/napair_rules.js reads."""
     out = {}

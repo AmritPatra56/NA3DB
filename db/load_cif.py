@@ -189,6 +189,7 @@ def load_pairs(conn, entry_id, text):
     with conn.cursor() as cur:
         known = ln.table_columns(cur)
     S = ln.load_entry(conn, entry_id, data, known, reload=False)
+    SKIPS.extend((t, f"{n} row(s) left out: a free nucleotide, no residue number") for t, n in ln.LEFT_OUT)
     log.info("    NApair: %d pairs, %d unpaired", S["ndb_base_pair_list"], S["ndb_base_unpaired_list"])
     return S
 
