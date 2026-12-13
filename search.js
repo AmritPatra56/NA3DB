@@ -1369,16 +1369,12 @@ export async function same_sequence_members(members, q = query) {
              FROM entry e
              LEFT JOIN struct s ON s.entry_id = e.id
             WHERE e.id = ANY($1)`, [entries]),
-        q(`SELECT s.entry_id AS entry, s.entity_id AS entity, s.asym_id AS label, min(s.pdb_strand_id) AS auth,
-                  count(DISTINCT s.seq_id) FILTER (WHERE s.auth_mon_id IS NOT NULL AND s.auth_mon_id NOT IN ('?', ''))::int AS seen,
-                  count(DISTINCT s.seq_id)::int AS length
-             FROM pdbx_poly_seq_scheme s
-             JOIN unnest($1::text[], $2::text[]) AS m(entry, entity) ON s.entry_id = m.entry AND s.entity_id = m.entity
-            -- Says the same as the join, but lets Postgres use the entry_id
-            -- index instead of reading all 4.7 million rows (1.4 s).
-            WHERE s.entry_id = ANY($1)
-            GROUP BY s.entry_id, s.entity_id, s.asym_id
-            ORDER BY s.entry_id, length(s.asym_id), s.asym_id`,
+        // Stored at load (migration 028): counting 200 to 500 entries' residues took 3 to 4.5 s.
+        q(`SELECT n.entry_id AS entry, n.entity_id AS entity, n.asym_id AS label, n.auth, n.seen, n.length, n.confal
+             FROM chain_numbers n
+             JOIN unnest($1::text[], $2::text[]) AS m(entry, entity) ON n.entry_id = m.entry AND n.entity_id = m.entity
+            WHERE n.entry_id = ANY($1)
+            ORDER BY n.entry_id, length(n.asym_id), n.asym_id`,
           [members.map((m) => m.entry), members.map((m) => m.entity)])
     ]);
     let by_entry = new Map(about.rows.map((r) => [r.entry, { ...r, resolution: r.resolution === null ? null : Number(r.resolution) }]));
@@ -1451,31 +1447,35 @@ export async function chain_tracks(chains, q = query) {
 
 const chain_id = (c) => `${c.entry}:${c.label}`;
 const chain_title = (c) => `${c.entry} ${c.auth ?? c.label}`;
-const mean_confal = (steps) => {
+export const mean_confal = (steps) => {
     let sure = steps.filter((s) => s.ntc && s.ntc !== "NANT" && s.confal !== null).map((s) => Number(s.confal));
     return sure.length ? Math.round(sure.reduce((x, y) => x + y, 0) / sure.length) : null;
 };
 
+// The table's order: this page, then best resolution, then id (client/src/sameSeq.js sortedEntries).
+const entry_order = (x, y) => (y.this - x.this) || ((x.resolution ?? Infinity) - (y.resolution ?? Infinity)) ||
+    x.entry.localeCompare(y.entry);
+
+const summary_of = (ref, ref_tracks, c, t) => {
+    let s = compare_chains({ name: chain_title(ref), ...ref_tracks }, { name: chain_title(c), ...t }, { picture: false }).summary;
+    return { verdict: s.verdict, headline: s.headline, differences: s.differences };
+};
+
+// Every entry with the sequence, and the best model of all, from each chain's stored numbers.
+// No chain is compared here: a ribosome chain has 200 to 500 others, and comparing even ten
+// reads tens of thousands of steps and pairs. The page asks same_sequence_summaries for the rows it shows.
 export async function same_sequence(id, q = query) {
     let upper = as_text(id).trim().toUpperCase();
     let groups = await Promise.all((await same_sequence_groups(id, q)).map(async (g) => {
         let { about, chains } = await same_sequence_members(g.members, q);
         if (!chains.length) return null;
-        let tracks = await chain_tracks(chains, q);
         let [type, seq] = g.key.split("\n");
         let ref = chains.find((c) => c.entry.toUpperCase() === upper) ?? chains[0];
-        let ref_tracks = tracks.get(`${ref.entry} ${ref.label}`);
         let rows = chains.map((c) => {
-            let t = tracks.get(`${c.entry} ${c.label}`);
             let a = about.get(c.entry) ?? {};
-            let summary = null;
-            if (c !== ref) {
-                let s = compare_chains({ name: chain_title(ref), ...ref_tracks }, { name: chain_title(c), ...t }, { picture: false }).summary;
-                summary = { verdict: s.verdict, headline: s.headline, differences: s.differences };
-            }
             return { id: chain_id(c), entry: c.entry, label: c.label, auth: c.auth, name: chain_title(c),
-                     seen: c.seen, length: c.length, confal: mean_confal(t.steps), pairs: t.pairs.length,
-                     resolution: a.resolution ?? null, summary };
+                     seen: c.seen, length: c.length, confal: c.confal,
+                     resolution: a.resolution ?? null, summary: null };
         });
         let best = [...rows].sort(best_rank)[0];
         let entries = [];
@@ -1490,9 +1490,33 @@ export async function same_sequence(id, q = query) {
             e.chains.push(r);
         }
         return { kind: POLY_KINDS[type] ?? "Other", type, length: seq.length,
-                 ref: chain_id(ref), best: best.id, entries };
+                 ref: chain_id(ref), best: best.id, entries: entries.sort(entry_order) };
     }));
     return groups.filter(Boolean);
+}
+
+// The next rows of a same-sequence table: each chain compared with ref, keyed ENTRY:LABEL.
+// Chains without ref's sequence are left out.
+export async function same_sequence_summaries(ref_id, ids, q = query) {
+    let parse = (s) => { let [entry, label] = as_text(s).split(":"); return { entry: (entry ?? "").trim().toUpperCase(), label: (label ?? "").trim() }; };
+    let want = [parse(ref_id), ...ids.map(parse)];
+    let index = await sequence_index(q);
+    let r = await q(`SELECT a.entry_id AS entry, a.id AS label, a.entity_id AS entity
+                       FROM struct_asym a JOIN unnest($1::text[], $2::text[]) AS w(entry, label)
+                         ON a.entry_id = w.entry AND a.id = w.label
+                      WHERE a.entry_id = ANY($1)`, [want.map((w) => w.entry), want.map((w) => w.label)]);
+    let key_of = (x) => index.by_entity.get(`${x.entry.toUpperCase()} ${x.entity}`);
+    let ref_row = r.rows.find((x) => x.entry === want[0].entry && x.label === want[0].label);
+    let key = ref_row && key_of(ref_row);
+    if (!key) return {};
+    let same = r.rows.filter((x) => key_of(x) === key);
+    let { chains } = await same_sequence_members(same.map((x) => ({ entry: x.entry, entity: x.entity })), q);
+    let pick = (x) => chains.find((c) => c.entry === x.entry && c.label === x.label);
+    let ref = pick(ref_row);
+    let others = same.filter((x) => x !== ref_row).map(pick).filter(Boolean);
+    let tracks = await chain_tracks([ref, ...others], q);
+    let ref_tracks = tracks.get(`${ref.entry} ${ref.label}`);
+    return Object.fromEntries(others.map((c) => [chain_id(c), summary_of(ref, ref_tracks, c, tracks.get(`${c.entry} ${c.label}`))]));
 }
 
 export async function compare_same_sequence(a_id, b_id, q = query) {

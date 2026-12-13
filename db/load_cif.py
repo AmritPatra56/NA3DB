@@ -250,6 +250,9 @@ def mark_loaded(conn, cur, entry_id, path):
                 (entry_id, entry_id))
     # Shown on the page; counted here once, not from atom_site on each visit (migration 026).
     cur.execute("UPDATE entry SET atom_count = atom_count_of(%s) WHERE id = %s", (entry_id, entry_id))
+    # Same sequence lists each chain and picks the best model from these (migrations 027, 028).
+    cur.execute("DELETE FROM chain_numbers WHERE entry_id = %s", (entry_id,))
+    cur.execute("INSERT INTO chain_numbers SELECT * FROM chain_numbers_calc WHERE entry_id = %s", (entry_id,))
 
     cur.execute("""
         INSERT INTO loaded_entries (entry_id, source) VALUES (%s, %s)

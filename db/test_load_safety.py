@@ -127,6 +127,26 @@ class LoadSafety(unittest.TestCase):
         with lc.psycopg.connect(self.uri) as c:
             self.assertEqual(c.execute("SELECT atom_count FROM entry WHERE id = %s", (ID,)).fetchone()[0], 5)
 
+    def test_each_chains_numbers_are_stored_with_the_entry(self):
+        # Same sequence lists ~200 chains and picks the best model from these, not from residues and steps (migration 028, 18.23).
+        path = self.file("Steps", 5)
+        self.load(path)
+        with lc.psycopg.connect(self.uri) as c:
+            c.execute("INSERT INTO struct_asym (id, entry_id, entity_id) VALUES ('A', %s, '1') ON CONFLICT DO NOTHING", (ID,))
+            for n, seen in ((1, "G"), (2, None)):
+                c.execute("""INSERT INTO pdbx_poly_seq_scheme (id, asym_id, entry_id, entity_id, seq_id, mon_id, pdb_strand_id, auth_mon_id)
+                             VALUES ((SELECT coalesce(max(id), 0) + 1 FROM pdbx_poly_seq_scheme), 'A', %s, '1', %s, 'G', 'A', %s)""",
+                          (ID, n, seen))
+            for step, confal in ((1, 40), (2, 61)):
+                c.execute("""INSERT INTO ndb_struct_ntc_step (id, entry_id, label_asym_id_1, label_asym_id_2, label_seq_id_1, label_seq_id_2)
+                             VALUES (%s, %s, 'A', 'A', %s, %s)""", (step, ID, step, step + 1))
+                c.execute("INSERT INTO ndb_struct_ntc_step_summary (step_id, entry_id, assigned_ntc, confal_score) VALUES (%s, %s, 'AA00', %s)",
+                          (step, ID, confal))
+            with c.cursor() as cur:
+                lc.mark_loaded(c, cur, ID, path)
+            self.assertEqual(c.execute("SELECT asym_id, seen, length, confal FROM chain_numbers WHERE entry_id = %s", (ID,)).fetchall(),
+                             [("A", 1, 2, 51)])
+
     def analog_families(self):
         with lc.psycopg.connect(self.uri) as c:
             return c.execute("SELECT analog_families FROM entry WHERE id = %s", (ID,)).fetchone()[0]

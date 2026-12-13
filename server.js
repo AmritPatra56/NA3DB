@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { search_entries, export_entries, export_molecules, export_ligands, export_dot_brackets, find_entry, entry_ref, query_problem,
          count_entries, entry_citation, entry_contents, entry_base_pairs, entry_pair_models, entry_sequence_tracks,
          entry_residues, ligand_suggestions, nonstandard_suggestions, organism_suggestions, pill_counts, database_stats, browse_counts,
-         same_sequence, same_sequence_count, compare_same_sequence, entry_ntc_classes, entry_assemblies, entry_napasco,
+         same_sequence, same_sequence_count, compare_same_sequence, same_sequence_summaries, sequence_index, entry_ntc_classes, entry_assemblies, entry_napasco,
          entry_layouts_2d, ids_not_found } from "./search.js";
 import { query, DatabaseUnavailable } from "./db.js";
 import { gate } from "./gate.js";
@@ -488,6 +488,21 @@ app.get("/api/same_sequence/compare", async (req, res) => {
     res.json(result);
 });
 
+// "Show more" in a same-sequence table: 20 entries, a few chains each (18.23).
+export const SUMMARIES_MAX = 100;
+
+app.get("/api/same_sequence/summaries", async (req, res) => {
+    let ref = String(req.query.ref ?? "");
+    let chains = String(req.query.chains ?? "").split(",").filter(Boolean);
+    let chain = /^[^:,]+:[^:,]+$/;
+
+    if (!chain.test(ref) || !chains.length || !chains.every((c) => chain.test(c)) || chains.length > SUMMARIES_MAX) {
+        res.status(400).json({ error: `Give ?ref=ENTRY:CHAIN&chains=ENTRY:CHAIN,... with at most ${SUMMARIES_MAX} chains` });
+        return;
+    }
+    res.json({ summaries: await same_sequence_summaries(ref, chains) });
+});
+
 // A structures export holds 2 of the 10 database connections, the others 1,
 // so 2 at a time leaves at least 6 for everyone browsing. A zip download asks
 // for 4 at once and simply waits its turn; a flood is turned away.
@@ -597,6 +612,8 @@ if (import.meta.main) {
     let server = app.listen(port, () => {
         console.log(`app is running on port ${port}`);
         warm_box_names();
+        // Built now, not on the first same-sequence visit (7 s on the full archive, 18.23).
+        sequence_index().catch((err) => console.error("sequence index:", err.message));
     });
 
     // Node as PID 1 ignores SIGTERM unless handled.

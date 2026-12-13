@@ -1,6 +1,6 @@
 import { pairKey } from "./lbn.js";
 
-export const ROWS_SHOWN = 10;        // entries listed before "Show all"
+export const MORE_ROWS = 20;         // entries each "Show more" adds (18.23)
 export const VERDICT_ICON = { same: "✓", same_fold: "≈", different_fold: "≠", no_pairs: "•" };
 export const BEST_NOTE = "Best resolution, then the most confident backbone, then the most nucleotides modelled";
 
@@ -9,6 +9,15 @@ export const methodShort = (m) => String(m ?? "").replace(/ DIFFRACTION$/, "").r
 
 export const sortedEntries = (group) => [...group.entries].sort((x, y) =>
   (y.this - x.this) || ((x.resolution ?? Infinity) - (y.resolution ?? Infinity)) || x.entry.localeCompare(y.entry));
+
+// The table comes without comparisons; the rows shown are compared on asking (18.23).
+export const FIRST_ROWS = 10;
+export const shownEntries = (group, count) => sortedEntries(group).slice(0, count);
+export const missingChains = (group, entries) => entries
+  .flatMap((e) => e.chains.filter((c) => c.id !== group.ref && !c.summary).map((c) => c.id));
+
+export const withSummaries = (group, sums) => ({ ...group, entries: group.entries.map((e) => ({
+  ...e, chains: e.chains.map((c) => (sums[c.id] ? { ...c, summary: sums[c.id] } : c)) })) });
 
 export const refName = (group) => group.entries.flatMap((e) => e.chains).find((c) => c.id === group.ref).name;
 

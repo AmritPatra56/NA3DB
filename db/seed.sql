@@ -1913,6 +1913,7 @@ UPDATE entry e SET has_nonstandard_residue = EXISTS (
     WHERE eps.entry_id = e.id AND ep.type ILIKE '%nucleotide%' AND cc.mon_nstd_flag = 'n');
 UPDATE entry SET analog_families = analog_families_of(id);
 UPDATE entry SET atom_count = atom_count_of(id);
+INSERT INTO chain_numbers SELECT * FROM chain_numbers_calc;
 COMMIT;
 
 -- The search box reads the doc materialized view, which is a copy built when

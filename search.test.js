@@ -858,6 +858,13 @@ test("the stored atom counts still agree with the atoms", async () => {
         "atom_count has drifted, run: UPDATE entry SET atom_count = atom_count_of(id)");
 });
 
+test("the stored chain numbers still agree with the residues and steps", async () => {
+    let r = await query(`SELECT count(*) AS wrong FROM chain_numbers s FULL JOIN chain_numbers_calc c USING (entry_id, asym_id)
+                          WHERE (s.entity_id, s.auth, s.seen, s.length, s.confal) IS DISTINCT FROM (c.entity_id, c.auth, c.seen, c.length, c.confal)`);
+    assert.equal(Number(r.rows[0].wrong), 0,
+        "chain_numbers has drifted, run: TRUNCATE chain_numbers; INSERT INTO chain_numbers SELECT * FROM chain_numbers_calc");
+});
+
 // Each page reads one entry's rows. An index that starts with another column (a step number,
 // a chain) makes that a lookup per row, scattered over the whole table: on the full archive
 // one ribosome's steps took 5,519 random disk reads, 28 s (18.23).
