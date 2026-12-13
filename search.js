@@ -599,7 +599,10 @@ export async function export_dot_brackets(query_params, q = query) {
           `SELECT concat_ws(' ', entry_id, id, pdb_model_num, label_asym_id_1, label_seq_id_1, label_comp_id_1,
                             label_asym_id_2, label_seq_id_2, label_comp_id_2) AS r
              FROM ndb_base_pair_list
-            WHERE entry_id = ANY($1) AND struct_oper_id_1 = '1' AND struct_oper_id_2 = '1'`,
+            WHERE entry_id = ANY($1) AND struct_oper_id_1 = '1' AND struct_oper_id_2 = '1'
+              -- A free nucleotide has no position, so no place in a chain's dot-bracket (18.22);
+              -- concat_ws would also drop its empty number and shift the columns after it.
+              AND label_seq_id_1 IS NOT NULL AND label_seq_id_2 IS NOT NULL`,
         [ids])).rows.flatMap(({ r }) => {
             let [entry_id, base_pair_id, model, asym_1, pos_1, comp_id_1, asym_2, pos_2, comp_id_2] = r.split(" ");
             return cww.has(`${entry_id} ${base_pair_id}`)

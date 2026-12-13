@@ -1042,6 +1042,18 @@ async function with_pairs(rows, work = (q) => entry_base_pairs("ZZ03", q)) {
 
 const kinds = (pairs) => pairs.map((p) => `${p.res_1}-${p.res_2} ${p.kind}`);
 
+test("a pair with a free nucleotide is listed by its residue name and author number (18.22)", async () => {
+    let pairs = await with_pairs([[1, "A", "G", 1, "A", "C", 2, "cWW"],
+                                  [1, "A", "G", 3, "F", "GMP", null, "cWW"]]);
+    let free = pairs.find((p) => p.label_2 === "F");
+
+    assert.equal(free.res_2, "GMP101");
+    assert.equal(free.pos_2, null);
+    let rows = base_pair_section(pairs).rows;
+    assert.deepEqual(rows.map((r) => r.pair), ["G1 – C2", "G3 – GMP101"]);
+    assert.equal(rows[1].chain, "A / F");
+});
+
 test("a pair with a modified base is judged on its parent: G-5MC is Watson-Crick", async () => {
     let pairs = await with_pairs([[1, "B", "G", 30, "B", "5MC", 40, "cWW"],
                                   [1, "B", "A", 31, "B", "PSU", 39, "cWW"],

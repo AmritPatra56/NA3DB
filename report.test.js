@@ -389,6 +389,16 @@ test("base_pairs.dbn keeps canonical cWW pairs of the file's own chains, first m
     assert.deepEqual(got.unannotated, []);
 });
 
+test("a pair with a free nucleotide stays out of base_pairs.dbn and leaves the other pairs in place (18.22)", async () => {
+    let got = await rolled_back(async (q) => {
+        await pair_fixture(q);
+        await insert_napair_pairs(q, "ZZ09", [{ model: 1, a1: "A", s1: 6, c1: "U", a2: "F", s2: null, c2: "A", family: "cWW" }], 100);
+        return export_dot_brackets({ entry_id: "ZZ09" }, q);
+    });
+
+    assert.equal(got.text, ">ZZ09|Chains X, Y\nGGGAAACCCU&GCAU\n((([..)))(&..)]\n");
+});
+
 test("an entry with no annotation gets no record and is named instead", async () => {
     let got = await dot_brackets("ZZ08");
 
