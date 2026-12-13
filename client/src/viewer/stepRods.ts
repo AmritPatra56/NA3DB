@@ -147,12 +147,17 @@ export function vivid(hex: string): string {
     else h = (r - g) / d + 4
   }
 
-  // Saturation is pushed hard; lightness only as far as 0.62, because the
-  // palette uses it to tell two colours of one hue apart -- B-form is pale
-  // blue and BII dark blue, and flattening both to mid-lightness would make
-  // the commonest pair in DNA one colour.
+  // A third of the way down towards 0.62, not all the way to it. The point
+  // is a colour that survives being lit, not a different colour: taken to
+  // the floor, A-form's pale yellow arrived as amber and no longer matched
+  // the swatch beside it on the page. A third is enough to stop the wash-out
+  // and still read as the same colour.
+  //
+  // Lightness also has to be left room because the palette uses it to tell
+  // two colours of one hue apart -- B-form is pale blue and BII dark blue --
+  // and flattening both would make the commonest pair in DNA one colour.
   const wantS = d === 0 ? 0 : Math.max(s, 0.85)
-  const wantL = d === 0 ? 0.55 : Math.min(l, 0.62)
+  const wantL = d === 0 ? 0.71 : l > 0.62 ? 0.62 + (l - 0.62) * 0.65 : l
 
   const c = (1 - Math.abs(2 * wantL - 1)) * wantS
   const x = c * (1 - Math.abs((h % 2) - 1))
