@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { test, expect, afterEach } from "vitest";
-import { screen, cleanup, within } from "@testing-library/react";
+import { screen, cleanup, within, waitFor } from "@testing-library/react";
 import { renderAt } from "./render.jsx";
 import { rich } from "../src/rich.jsx";
 
@@ -11,7 +11,8 @@ test("the help opens at the first level and says who it is for", async () => {
   expect(await screen.findByRole("heading", { level: 1, name: "Help" })).toBeTruthy();
   expect(screen.getByText("New to structure databases")).toBeTruthy();
   expect(screen.getByRole("heading", { level: 2, name: "What this site is" })).toBeTruthy();
-  expect(document.title).toBe("NA3DB · Help · Beginner");
+  // The title is set just after the page draws, so a busy run can look too early.
+  await waitFor(() => expect(document.title).toBe("NA3DB · Help · Beginner"));
 });
 
 test("the level in the address is the level shown, so a depth can be bookmarked", async () => {
