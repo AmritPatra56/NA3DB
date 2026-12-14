@@ -275,6 +275,7 @@ class Parse(unittest.TestCase):
 @unittest.skipUnless(ENV.exists(), "no .env.test")
 class WithZZNP(unittest.TestCase):
     """ZZNP's structure is loaded once per class; its NApair rows are cleared before each test."""
+    structure = STRUCTURE
 
     @classmethod
     def setUpClass(cls):
@@ -284,7 +285,7 @@ class WithZZNP(unittest.TestCase):
         lc = _module("load_cif")
         cls.remove_entry()
         path = Path(cls.dir.name) / f"{ID.lower()}.cif"
-        path.write_text(STRUCTURE)
+        path.write_text(cls.structure)
         with ln.psycopg.connect(cls.uri) as c:
             assert lc.load_one(c, str(path), ID), "the ZZNP structure did not load"
             # ZZNP's score names NEAREST; add it unless a loaded curated set already has it.
@@ -518,6 +519,119 @@ class CuratedLink(WithZZNP):
         self.assertEqual(self.counts(), [0] * 7)
 
 
+
+def with_free(unpaired=False, side=None):
+    """napair() plus one row on a free nucleotide (label_seq_id '?'), as in 11BQ, 5D4D and 9MTD.
+    The file's counts include it, as NApair's do."""
+    text = napair()
+    if unpaired:
+        text = text.replace("1 1 1 A 3 A . ? A 3 ?", "1 1 1 A 3 A . ? A 3 ?\n2 1 2 B ? GMP . ? B 101 ?")
+        text = text.replace(f"{ID} 75.84 1 1 0 0 1", f"{ID} 75.84 1 1 0 0 2")
+        text = text.replace(f"{ID} 1 75.84 1 1 0 0 1", f"{ID} 1 75.84 1 1 0 0 2")
+    if side:
+        free = "B 2 ? GMP ? ."
+        pair = (f"2 1 A 1 1 G ? . 1 {free} 1 A 1 B 101" if side == 2
+                else f"2 1 {free} 1 A 1 1 G ? . 1 B 101 A 1")
+        text = text.replace(PAIR, PAIR + "\n" + pair)
+        text = text.replace("1 1 cis Watson-Crick Watson-Crick 1 cWW cWW_G-C cWW_G-C_1 ?",
+                            "1 1 cis Watson-Crick Watson-Crick 1 cWW cWW_G-C cWW_G-C_1 ?\n"
+                            "2 2 cis Watson-Crick Watson-Crick 1 cWW cWW_G-C cWW_G-C_1 ?")
+        text = text.replace(f"1 1 0.209 75.84 preferred {NEAREST} ?",
+                            f"1 1 0.209 75.84 preferred {NEAREST} ?\n2 2 0.3 70.0 preferred {NEAREST} ?")
+        text = text.replace(f"{ID} 75.84 1 1 0 0", f"{ID} 75.84 2 2 0 0")
+        text = text.replace(f"{ID} 1 75.84 1 1 0 0", f"{ID} 1 75.84 2 2 0 0")
+    return text
+
+
+# ZZNP plus a free GMP: entity 2 is non-polymer, chain B, so it has no residue number.
+STRUCTURE_FREE = STRUCTURE.replace(
+    "_entity.id 1\n_entity.type polymer\n_entity.pdbx_description 'test RNA'\n",
+    "loop_\n_entity.id\n_entity.type\n_entity.pdbx_description\n1 polymer 'test RNA'\n2 non-polymer 'free GMP'\n"
+    "_pdbx_entity_nonpoly.entity_id 2\n_pdbx_entity_nonpoly.name 'free GMP'\n_pdbx_entity_nonpoly.comp_id GMP\n").replace(
+    "_struct_asym.id A\n_struct_asym.entity_id 1\n",
+    "loop_\n_struct_asym.id\n_struct_asym.entity_id\nA 1\nB 2\n")
+
+
+class FreeNucleotides(WithZZNP):
+    """A row on a free nucleotide (a non-polymer GMP, so no residue number) loads as NApair wrote it,
+    with NApair's counts and score as published. An empty residue number anywhere else is refused (18.22)."""
+    structure = STRUCTURE_FREE
+
+    def broken_rules(self):
+        with ln.psycopg.connect(self.uri) as c:
+            return {n for n, (k, sql) in rules().items()
+                    if k == "rule" and c.execute(f"SELECT count(*) FROM ({sql}) x WHERE coalesce(to_jsonb(x) ->> 'entry_id', %s) = %s",
+                                                 (ID, ID)).fetchone()[0]}
+
+    def totals(self):
+        with ln.psycopg.connect(self.uri) as c:
+            return c.execute("""SELECT o.napasco_global, o.number_of_basepairs, o.number_of_preferred, o.number_of_unpaired,
+                                       m.number_of_basepairs, m.number_of_preferred, m.number_of_unpaired
+                                FROM ndb_base_pair_overall o JOIN ndb_base_pair_overall_model m USING (entry_id)
+                                WHERE entry_id = %s""", (ID,)).fetchone()
+
+    def test_an_unpaired_free_nucleotide_loads_as_written(self):
+        self.load(with_free(unpaired=True))
+        self.assertEqual(self.counts(), [1, 1, 1, 1, 1, 1, 2])
+        self.assertEqual(self.totals(), (75.84, 1, 1, 2, 1, 1, 2))
+        with ln.psycopg.connect(self.uri) as c:
+            self.assertEqual(c.execute("""SELECT label_asym_id, label_seq_id, label_comp_id, auth_seq_id
+                                          FROM ndb_base_unpaired_list WHERE entry_id = %s AND label_entity_id = '2'""",
+                                       (ID,)).fetchone(), ("B", None, "GMP", "101"))
+        self.assertEqual(self.broken_rules(), set())
+
+    def test_a_pair_with_a_free_nucleotide_on_either_side_loads_as_written(self):
+        for side in (1, 2):
+            with self.subTest(side=side):
+                self.setUp()
+                self.load(with_free(side=side))
+                self.assertEqual(self.counts(), [1, 1, 1, 2, 2, 2, 1])
+                self.assertEqual(self.totals(), (75.84, 2, 2, 1, 2, 2, 1))
+                self.assertEqual(self.broken_rules(), set())
+
+    def test_no_residue_number_on_a_chain_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "no residue number"):
+            self.load(napair().replace("1 1 1 A 3 A . ? A 3 ?", "1 1 1 A ? A . ? A 3 ?"))
+        self.assertEqual(self.counts(), [0] * 7)
+
+    def test_a_free_nucleotide_must_be_the_compound_of_its_entity(self):
+        with self.assertRaisesRegex(ValueError, "no residue number"):
+            self.load(with_free(unpaired=True).replace("2 B ? GMP", "2 B ? CMP"))
+        self.assertEqual(self.counts(), [0] * 7)
+
+    def test_the_structure_loads_with_its_free_nucleotide_rows(self):
+        lc = OneFile.lc
+        self.remove_entry()
+        path = Path(self.dir.name) / f"{ID.lower()}_annotated.cif"
+        path.write_text(STRUCTURE_FREE + with_free(side=2))
+        with ln.psycopg.connect(self.uri) as c:
+            self.assertTrue(lc.load_one(c, str(path), ID))
+        self.assertEqual(self.counts(), [1, 1, 1, 2, 2, 2, 1])
+        self.assertEqual(lc.SKIPS, [])
+        self.assertEqual(self.broken_rules(), set())
+
+    def test_the_rules_also_see_a_free_nucleotide(self):
+        """Its chain alone names it, so an empty residue number must not hide it from the rules."""
+        free2 = "label_asym_id_2 = 'B' AND label_seq_id_2 IS NULL"
+        breaks = {
+            "never_paired_and_unpaired": (with_free(unpaired=True, side=2), None),
+            "pair_not_with_itself": (with_free(side=2), "UPDATE ndb_base_pair_list SET label_asym_id_1 = 'B', label_entity_id_1 = '2', "
+                                     f"label_seq_id_1 = NULL, label_comp_id_1 = 'GMP' WHERE {free2}"),
+            "pair_listed_again_reversed": (with_free(side=2), copy_row("ndb_base_pair_list", """{"id": 3,
+                "label_asym_id_1": "B", "label_entity_id_1": "2", "label_seq_id_1": null, "label_comp_id_1": "GMP", "auth_asym_id_1": "B", "auth_seq_id_1": "101",
+                "label_asym_id_2": "A", "label_entity_id_2": "1", "label_seq_id_2": 1, "label_comp_id_2": "G", "auth_asym_id_2": "A", "auth_seq_id_2": "1"}""").replace(
+                "LIMIT 1", f"AND {free2} LIMIT 1")),
+        }
+        for name, (text, change) in breaks.items():
+            with self.subTest(rule=name), ln.psycopg.connect(self.uri) as c:
+                with c.transaction(force_rollback=True):
+                    ln.load_entry(c, ID, ln.parse(text), ln.table_columns(c.cursor()), False)
+                    if change:
+                        c.execute(change)
+                    sql = rules()[name][1]
+                    self.assertGreater(c.execute(f"SELECT count(*) FROM ({sql}) x WHERE entry_id = %s", (ID,)).fetchone()[0], 0)
+
+
 def rules():
     """{name: (kind, sql)} from napair_rules.sql, the same file db/napair_rules.js reads."""
     out = {}
@@ -555,6 +669,7 @@ BREAKS = {
                                           '{"id": 2, "label_seq_id": 1, "label_comp_id": "G", "auth_seq_id": "1"}'),
     "author_numbers_match_structure": "UPDATE ndb_base_pair_list SET auth_seq_id_1 = '99'",
     "class_letters_are_parent_bases": "UPDATE ndb_base_pair_annotation SET class = 'cWW_A-C', sub_class = 'cWW_A-C_1'",
+    "free_nucleotide_is_nonpolymer": "UPDATE ndb_base_unpaired_list SET label_seq_id = NULL",
     "pair_listed_again_reversed": copy_row("ndb_base_pair_list", """{"id": 2,
         "label_seq_id_1": 2, "label_comp_id_1": "C", "auth_seq_id_1": "2",
         "label_seq_id_2": 1, "label_comp_id_2": "G", "auth_seq_id_2": "1"}"""),

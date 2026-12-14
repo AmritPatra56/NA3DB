@@ -414,6 +414,8 @@ async function insert_atoms(q, rows) {
                                         pdbx_pdb_model_num) VALUES ('ZZ01', $1, $2, $3)`,
                 [asym, comp, model]);
     }
+    // As load_cif.py does once the atoms are in (migration 026).
+    await q("UPDATE entry SET atom_count = atom_count_of('ZZ01') WHERE id = 'ZZ01'");
 }
 
 test("Atoms counts model 1 only, not every NMR model", async () => {
@@ -434,6 +436,17 @@ test("Atoms leaves out water but keeps a ligand", async () => {
 
 test("Atoms is 0 for an entry with no coordinates", async () => {
     assert.equal(await with_fixture((q) => column_of("atom_count", "ZZ01", q)), 0);
+});
+
+test("Atoms is the stored count, not counted from the atoms on each visit (18.23)", async () => {
+    // Counting a ribosome's atoms read 7,431 disk blocks of a 105 GB table: 58 s on a cold page.
+    let n = await with_fixture(async (q) => {
+        await q(`INSERT INTO atom_site (entry_id, label_asym_id, label_comp_id, pdbx_pdb_model_num)
+                 VALUES ('ZZ01', 'B', 'G', 1)`);
+        await q("UPDATE entry SET atom_count = 7 WHERE id = 'ZZ01'");
+        return column_of("atom_count", "ZZ01", q);
+    });
+    assert.equal(n, 7);
 });
 
 async function with_residues(rows, work) {
@@ -1041,6 +1054,18 @@ async function with_pairs(rows, work = (q) => entry_base_pairs("ZZ03", q)) {
 }
 
 const kinds = (pairs) => pairs.map((p) => `${p.res_1}-${p.res_2} ${p.kind}`);
+
+test("a pair with a free nucleotide is listed by its residue name and author number (18.22)", async () => {
+    let pairs = await with_pairs([[1, "A", "G", 1, "A", "C", 2, "cWW"],
+                                  [1, "A", "G", 3, "F", "GMP", null, "cWW"]]);
+    let free = pairs.find((p) => p.label_2 === "F");
+
+    assert.equal(free.res_2, "GMP101");
+    assert.equal(free.pos_2, null);
+    let rows = base_pair_section(pairs).rows;
+    assert.deepEqual(rows.map((r) => r.pair), ["G1 – C2", "G3 – GMP101"]);
+    assert.equal(rows[1].chain, "A / F");
+});
 
 test("a pair with a modified base is judged on its parent: G-5MC is Watson-Crick", async () => {
     let pairs = await with_pairs([[1, "B", "G", 30, "B", "5MC", 40, "cWW"],

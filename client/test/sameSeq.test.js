@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { resolution, methodShort, sortedEntries, refName, leadText, modelled, diffPick } from "../src/sameSeq.js";
+import { resolution, methodShort, sortedEntries, refName, leadText, modelled, diffPick, FIRST_ROWS, MORE_ROWS, shownEntries, missingChains, withSummaries } from "../src/sameSeq.js";
 
 const chain = (id, name) => ({ id, name, seen: 76, length: 76, confal: null });
 const group = { kind: "RNA", length: 76, ref: "A", entries: [
@@ -43,4 +43,27 @@ test("a picked difference lights its nucleotides in this entry's chain", () => {
   expect(diffPick(d, 3, "1B23").ends).toEqual(["A 34"]);
   expect(diffPick(d, 1, "4V9R")).toBe(null);
   expect(diffPick(d, 9, "1B23")).toBe(null);
+});
+
+// 18.23: the table comes without comparisons; they are asked for, a page of rows at a time.
+const done = { verdict: "same", headline: "No differences", differences: [] };
+const big = { kind: "RNA", length: 76, ref: "1AAA:A", entries: ["1AAA", "1BBB", "1CCC", "1DDD"].map((entry, n) => ({
+  entry, this: n === 0, resolution: null,
+  chains: [{ id: `${entry}:A`, summary: n === 1 ? done : null },
+           ...(entry === "1CCC" ? [{ id: "1CCC:B", summary: null }] : [])] })) };
+
+test("the first rows are shown, more on asking", () => {
+  expect([FIRST_ROWS, MORE_ROWS]).toEqual([10, 20]);
+  expect(shownEntries(big, 3).map((e) => e.entry)).toEqual(["1AAA", "1BBB", "1CCC"]);
+});
+
+test("the comparisons asked for are the shown rows not yet compared, never the chain compared against", () => {
+  expect(missingChains(big, shownEntries(big, 3))).toEqual(["1CCC:A", "1CCC:B"]);
+  expect(missingChains(big, shownEntries(big, 1))).toEqual([]);
+});
+
+test("the answers fill in the rows", () => {
+  const more = withSummaries(big, { "1CCC:A": done, "1CCC:B": done });
+  expect(missingChains(more, shownEntries(more, 4))).toEqual(["1DDD:A"]);
+  expect(more.entries[2].chains.map((c) => c.summary)).toEqual([done, done]);
 });

@@ -852,6 +852,43 @@ test("the stored analog families still agree with the residues", async () => {
         "analog_families has drifted, run: UPDATE entry SET analog_families = analog_families_of(id)");
 });
 
+test("the stored atom counts still agree with the atoms", async () => {
+    let r = await query(`SELECT count(*) AS wrong FROM entry e WHERE e.atom_count IS DISTINCT FROM atom_count_of(e.id)`);
+    assert.equal(Number(r.rows[0].wrong), 0,
+        "atom_count has drifted, run: UPDATE entry SET atom_count = atom_count_of(id)");
+});
+
+test("the stored chain numbers still agree with the residues and steps", async () => {
+    let r = await query(`SELECT count(*) AS wrong FROM chain_numbers s FULL JOIN chain_numbers_calc c USING (entry_id, asym_id)
+                          WHERE (s.entity_id, s.auth, s.seen, s.length, s.confal) IS DISTINCT FROM (c.entity_id, c.auth, c.seen, c.length, c.confal)`);
+    assert.equal(Number(r.rows[0].wrong), 0,
+        "chain_numbers has drifted, run: TRUNCATE chain_numbers; INSERT INTO chain_numbers SELECT * FROM chain_numbers_calc");
+});
+
+// The seed stands for a finished load: an entry missing from loaded_entries is partial,
+// and the loaders and db/after_load_checks.sql treat it so.
+test("every seeded entry is recorded as fully loaded", async () => {
+    let r = await query(`SELECT count(*) AS partial FROM entry WHERE id NOT IN (SELECT entry_id FROM loaded_entries)`);
+    assert.equal(Number(r.rows[0].partial), 0, "run db/seed.sql again");
+});
+
+// Each page reads one entry's rows. An index that starts with another column (a step number,
+// a chain) makes that a lookup per row, scattered over the whole table: on the full archive
+// one ribosome's steps took 5,519 random disk reads, 28 s (18.23).
+const ENTRY_FIRST_INDEXES = [
+    ["ndb_struct_ntc_step_summary", "entry_id, step_id"],
+    ["ndb_struct_ntc_step", "entry_id, label_asym_id_1"],
+    ["pdbx_poly_seq_scheme", "entry_id, entity_id"]
+];
+
+test("the tables a page joins by entry have an index that starts with the entry (18.23)", async () => {
+    let r = await query("SELECT tablename, indexdef FROM pg_indexes WHERE schemaname = 'public'");
+    for (const [table, columns] of ENTRY_FIRST_INDEXES) {
+        assert.ok(r.rows.some((x) => x.tablename === table && x.indexdef.includes(`btree (${columns})`)),
+            `${table} has no index on (${columns}), run: node --env-file-if-exists=.env db/migrate.mjs`);
+    }
+});
+
 test("a PNA strand filed as DNA is an analog, and the entry is still found as DNA", async () => {
     const ROLLBACK = new Error("rollback");
     let found;

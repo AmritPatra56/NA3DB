@@ -3,7 +3,7 @@
 **A search engine for the 3D structures of DNA and RNA.** Live at **[a.na3db.org](https://a.na3db.org)**.
 
 Every entry is a real molecule whose structure was measured in a lab and
-published. NA3DB puts 1,489 of them behind one search box, so you can:
+published. NA3DB puts 21,553 of them behind one search box, so you can:
 
 - **find** them by id, molecule, author, organism, ion, ligand or a piece of sequence
 - **paste** a list of PDB ids and get just those
@@ -13,7 +13,7 @@ published. NA3DB puts 1,489 of them behind one search box, so you can:
   linked so a base you point at lights up in both
 - **read** any one in full, compare chains with the same sequence, and **download** the data
 
-**1,489 structures · 50.7 million atoms · 1,487 confal scores · 96 NtC classes**
+**21,553 structures · 671 million atoms · 18,486 with a 2D drawing · 96 NtC classes**
 
 Where the data comes from:
 
@@ -25,7 +25,7 @@ Where the data comes from:
 | the 2D drawings | [R2DT](https://github.com/r2dt-bio/R2DT), drawn from NApair's pairs |
 | the 3D view | [Moorhen](https://moorhen.org/), in the reader's browser |
 
-**Now:** 1,489 structures are loaded. The full archive, about 21,000, comes next.
+**Now:** the full archive Kuba annotated is loaded: 21,553 structures, live since 13 December 2026.
 
 ## Contents
 
@@ -42,7 +42,7 @@ Where the data comes from:
 
 7. [Set it up in five commands](#7-set-it-up-in-five-commands)
 8. [Day to day](#8-day-to-day): run, test, load the real data, change the schema
-9. [Shipping to a.na3db.org](#9-shipping-to-ana3dborg)
+9. [Shipping to a.na3db.org](#9-shipping-to-ana3dborg): updates, the server, the full load, backups
 
 **How it works inside**
 
@@ -64,16 +64,16 @@ names, source organisms and modified nucleotides all at once.
 
 | you type | you get |
 | --- | --- |
-| `119D` | 1 structure, by its PDB id |
-| `tRNA` | 163 structures of transfer RNA |
-| `ribozyme` | 20 structures of RNA that acts as an enzyme |
-| `Z-DNA` | 7 structures of left-handed DNA |
-| `Escherichia coli` | 191 structures from *E. coli* |
-| `Leonard` | 2 structures by an author of that name |
-| `PSU` | 90 structures containing pseudouridine |
+| `119D` | the structure with that PDB id, listed first |
+| `tRNA` | 2,206 structures of transfer RNA |
+| `ribozyme` | 262 structures of RNA that acts as an enzyme |
+| `Z-DNA` | 102 structures of left-handed DNA |
+| `Escherichia coli` | 2,733 structures from *E. coli* |
+| `Leonard` | 33 structures by authors of that name |
+| `PSU` | 1,208 structures containing pseudouridine |
 
-The **Ligand** box in the filters finds what is bound: `SAM` gives 10
-structures, `MG` gives 507 with a magnesium ion.
+The **Ligand** box in the filters finds what is bound: `SAM` gives 131
+structures, `MG` gives 7,275 with a magnesium ion.
 
 Two more ways in:
 
@@ -92,7 +92,7 @@ Good to know:
 - **It finds text inside words:** `tRNA` also finds `tRNApro`.
 - **Quotes ask for an exact phrase:** `"yeast tRNA"`.
 - **A typo is not corrected silently:** `ribozime` finds nothing and offers
-  `ribozyme (20)` as a link.
+  `ribozyme (262)` as a link.
 
 Below the box on the front page, five **Browse** cards ask simple questions,
 so you can build a search without typing. Each row has a count and a `Yes`
@@ -413,8 +413,8 @@ points Vite at another server.
 **Test.** Against real code, no mocks of the database:
 
 ```bash
-npm test                     # server: about 750 tests on na3db_test
-cd client && npm test        # pages: about 250 Vitest tests, no database
+npm test                     # server: about 770 tests on na3db_test
+cd client && npm test        # pages: about 270 Vitest tests, no database
 cd client && npm run lint    # ESLint
 npm run e2e                  # the site in a real browser (Playwright), desktop and phone
 deploy/check.sh              # all of the above plus the loader tests, in order; stops at the first failure
@@ -514,7 +514,7 @@ node --env-file=.env db/build_citations.mjs    # citations.json: one checked ref
 ```
 
 **Change the schema.** Add the next numbered file to `db/migrations/`, like
-`017_what_it_does.sql`, then run:
+`029_what_it_does.sql`, then run:
 
 ```bash
 node --env-file-if-exists=.env db/migrate.mjs
@@ -538,6 +538,12 @@ new one instead.
    restarts the app and checks `/api/health`. The database is not touched. If
    the new version does not answer, it prints the two commands that bring the
    previous one back.
+4. The build pushes part of the database out of RAM, so read it back in
+   (about 30 min; the site works meanwhile, first visits are slower):
+
+   ```bash
+   podman exec -i na3db-main-db psql -U na3db -d na3db -X -f - < /opt/na3db/main/app/db/prewarm.sql
+   ```
 
 | file | what it does |
 | --- | --- |
@@ -558,108 +564,32 @@ The server is still reached as `root@na3db.org` for ssh.
 
 Passwords live only on the server, never in git.
 
-### The full load (on the server)
-
-Kuba's annotated files are on the server (`/data/cif_files`, 21,553 files,
-113 GB), so the full load runs there. It goes into its own database on the
-big disk while the site keeps running on the old one; the site moves over
-only after the new one is checked.
+### What runs on the server
 
 | what | where |
 | --- | --- |
-| new database | container `na3db-full-db`, files in `/data/na3db/pgdata`, only on `127.0.0.1:5433` |
-| loaders' Python | `/opt/na3db/main/venv` (gemmi, psycopg) |
-| connection | `/opt/na3db/main/env/load.env` (database `na3db`), readable by root only |
-| curated set, lists | `/data/na3db/input/` |
-| backups, 2D drawings | `/data/na3db/backups/`, `/data/na3db/layouts/` |
-| reports, logs | `/data/na3db/` (`load-report-*.tsv`, `cif.log`, `2d.log`) |
+| the website | container `na3db-main-app`, in the pod `na3db-main`, on `127.0.0.1:4100` behind nginx |
+| the live database | container `na3db-main-db`, same pod: the full archive, files in `/data/na3db/pgdata` (141 GB) |
+| the old database | container `na3db-old-db`, stopped, volume `na3db_main_pgdata`: the 1,489 structures that were live before 13 December 2026. **Keep it**: it is the way back |
+| passwords | `/opt/na3db/main/env/` (`app.env`, `db.env`, `load.env`), readable by root only |
+| backups | `/data/backups/` (weekly), and `/data/backups/pre-full-load/`, the old database's last dump, kept outside the weekly rotation |
+| Kuba's annotated files | `/data/cif_files` (21,553 files, 113 GB) |
+| what the full load left | `/data/na3db/`: load reports, logs, 2D drawings (`layouts/`) |
 
-Run it inside `tmux`, so it keeps going when the ssh connection drops
-(`tmux new -s load`; come back with `tmux attach -t load`). Every command
-below starts from these names:
-
-```bash
-cd /data/na3db && git -C /opt/na3db/main/app pull --ff-only
-P=/opt/na3db/main/venv/bin/python; A=/opt/na3db/main/app/db; E=/opt/na3db/main/env/load.env
-```
-
-**1. Tables.** Builds every migration in the new database. Safe to run twice.
+The live database runs with more memory than the old one:
 
 ```bash
-podman run --rm --network host --env-file $E -v $A:/app/db:ro -w /app \
-    localhost/na3db_main_app:latest node db/migrate.mjs
-```
-
-**2. Curated set, then the structures** (structure, DNATCO and NApair pairs
-from each file in one go).
-
-```bash
-$P $A/load_napair_curated.py --file input/ndb-bp-ext-curated.cif --env $E
-$P $A/load_cif.py --env-file $E --backup backups --cif-dir /data/cif_files 2>&1 | tee -a cif.log
-```
-
-To load only some entries (the test run), give `--cif-dir` a folder of links:
-`mkdir some; for i in $(tr A-Z a-z < input/test500.txt); do ln -s /data/cif_files/${i}_annotated.cif some/; done`.
-
-**3. The 2D drawings**, in this order. `--cifs` must be the real folder, not
-a folder of links: R2DT runs in a container that sees only that folder.
-
-```bash
-$P $A/make_layouts_2d.py --env-file $E --cifs /data/cif_files --out layouts --jobs 24 2>&1 | tee -a 2d.log
-$P $A/load_layouts_2d.py --env-file $E --dir layouts
-$P $A/make_group_layouts_2d.py --env-file $E --out layouts --jobs 24 2>&1 | tee -a 2d.log
-$P $A/load_layouts_2d.py --env-file $E --dir layouts
-```
-
-**Watching it.** `tail -f cif.log` or `tail -f 2d.log`; the loader prints
-each file, the 2D scripts print one line per chain. How far the load is:
-
-```bash
-podman exec na3db-full-db psql -U na3db -d na3db -Atc "select count(*) from loaded_entries"
-```
-
-**Stopping and starting again.** Ctrl+C at any point, then run the same
-command again. `load_cif.py` skips finished entries and reuses its backup
-from the same run (under 3 days old); a stopped entry left nothing behind.
-The 2D scripts skip drawings already made and chains that could not be drawn
-(`--retry` tries those again).
-
-**Check the result.** Every query should come back clean, apart from the
-counts its comments say are expected:
-
-```bash
-podman exec -i na3db-full-db psql -U na3db -d na3db -X -P pager=off -f - < $A/after_load_checks.sql
-```
-
-The load report (`load-report-*.tsv`) lists every table a file could not
-give and every entry kept out. Entries also on the live site can be compared
-with it table by table, as the test run did.
-
-**4. Move the site over.** About a minute without the site. The new data
-takes the place of the old database inside the site's pod, so the app's
-settings do not change. First, once, the site's read-only account, with the
-password the app already uses:
-
-```bash
-podman exec -i na3db-full-db psql -U na3db -d na3db -v ON_ERROR_STOP=1 < $A/web_role.sql
-pw=$(grep ^DB_PASSWORD= /opt/na3db/main/env/app.env | cut -d= -f2-)
-podman exec -i na3db-full-db psql -U na3db -d na3db -v pw="$pw" <<< "alter role na3db_web password :'pw';"; unset pw
-```
-
-Then the switch:
-
-```bash
-podman stop na3db-full-db && podman rm na3db-full-db
-podman stop na3db-main-db && podman rm na3db-main-db       # its data stays in the volume na3db_main_pgdata
 podman run -d --name na3db-main-db --pod na3db-main --restart=always --shm-size=1g \
     --env-file /opt/na3db/main/env/db.env \
     -v /data/na3db/pgdata:/var/lib/postgresql/data -v /opt/na3db/main/dump:/dump:ro \
     docker.io/library/postgres:16 -c shared_buffers=4GB -c effective_cache_size=24GB \
     -c work_mem=32MB -c maintenance_work_mem=2GB -c max_connections=50
-podman restart na3db-main-app && sleep 3 && curl -s http://127.0.0.1:4100/api/health
 ```
 
-**Going back** to the old database, which is still in its volume:
+That is also the command to make the container again if it is ever removed;
+the data stays in `/data/na3db/pgdata`.
+
+**Going back to the old database**, about a minute without the site:
 
 ```bash
 podman stop na3db-main-db && podman rm na3db-main-db
@@ -671,17 +601,73 @@ podman run -d --name na3db-main-db --pod na3db-main --restart=always \
 podman restart na3db-main-app
 ```
 
-**5. After the switch.** Refresh `taxonomy.json` and `citations.json` for
-the new entries (the commands under "Load the real data" above), commit them
-and ship with `deploy/update.sh`. From then on the server, not the laptop,
-holds the main copy of the data: run `deploy/backup.sh` after every data load
-(it also runs every Sunday night).
+To come back to the full archive, run the same two first lines, then the
+`podman run` above it, then `podman restart na3db-main-app`.
 
-### A copy off the server
+### How the full archive was loaded
 
-The server's disk holds things that are nowhere else: the password files in
-`/opt/na3db/main/env`, the 3D viewer build and the live nginx file. About once
-a week, on the laptop:
+Done once, 10 to 13 December 2026, on the server. It took about two days.
+The site kept running on the old database meanwhile.
+
+1. A new, empty database in its own container (`na3db-full-db`, on
+   `127.0.0.1:5433`), and every migration in it.
+2. The NApair curated set, then `load_cif.py` over `/data/cif_files`, 12
+   loaders at once.
+3. The 2D drawings, 24 to 32 jobs at once, in the order of section 8.
+4. `ANALYZE`, then the checks in `db/after_load_checks.sql`, and the pages
+   compared with the old site.
+5. The switch: the new data took the place of the old database inside the
+   site's pod, so the app's settings did not change.
+
+What came out:
+
+- **All 21,553 files loaded.** 20 entries first failed because NApair pairs a
+  free nucleotide there (a nucleotide on its own, not in a chain, so it has
+  no residue number). They now load as written (migration 025).
+- **18,486 structures have a 2D drawing.** For the others R2DT could not
+  draw any chain; the reason for each chain is in `layouts/log.tsv` and
+  `layouts/log_groups.tsv`.
+- **The 1,489 we had before** were not loaded again: Kuba's files have the
+  same DNATCO and NApair versions. The 11 of them that are not in Kuba's set
+  are no longer on the site.
+
+The commands, for a load of the same size (run inside `tmux`, so a dropped
+ssh connection does not stop it):
+
+```bash
+cd /data/na3db && git -C /opt/na3db/main/app pull --ff-only
+P=/opt/na3db/main/venv/bin/python; A=/opt/na3db/main/app/db; E=/opt/na3db/main/env/load.env
+
+podman run --rm --network host --env-file $E -v $A:/app/db:ro -w /app \
+    localhost/na3db_main_app:latest node db/migrate.mjs                      # tables
+$P $A/load_napair_curated.py --file input/ndb-bp-ext-curated.cif --env $E    # curated set
+$P $A/load_cif.py --env-file $E --backup backups --cif-dir /data/cif_files 2>&1 | tee -a cif.log
+$P $A/make_layouts_2d.py --env-file $E --cifs /data/cif_files --out layouts --jobs 24 2>&1 | tee -a 2d.log
+$P $A/load_layouts_2d.py --env-file $E --dir layouts
+$P $A/make_group_layouts_2d.py --env-file $E --out layouts --jobs 24 2>&1 | tee -a 2d.log
+$P $A/load_layouts_2d.py --env-file $E --dir layouts
+podman exec -i na3db-full-db psql -U na3db -d na3db -X -P pager=off -f - < $A/after_load_checks.sql
+```
+
+`load.env` points at `127.0.0.1:5433`, the load's own database. That
+container is gone now, so the next load needs one again (see
+[Not done yet](#15-not-done-yet)).
+
+Every step can be stopped with Ctrl+C and run again: finished entries and
+drawings are skipped. `--cifs` must be the real folder, not a folder of
+links, because R2DT runs in a container that sees only that folder.
+
+### Backups
+
+`deploy/backup.sh` dumps the live database into `/data/backups` every Sunday
+at 03:00 (`/etc/cron.d/na3db-backup`) and keeps the newest 4. Run it by hand
+after every data load too. On the full archive a dump takes about 90 minutes.
+The server now holds the only full copy of the data, so Michal's backup
+should copy `/data/backups` off the server (asked Dec 2026).
+
+The server also holds a few things that are nowhere else: the password
+files, the 3D viewer build and the live nginx file. About once a week, on the
+laptop:
 
 ```bash
 deploy/pull_copy.sh                                   # into ~/na3db-server-copies/<date>/
@@ -693,12 +679,6 @@ only you can read, because it holds passwords; the last 4 are kept, and a copy
 that fails half way is removed. `restore_drill.sh` loads the dump into a new,
 empty database, says how long it took, compares every table's row count with
 the laptop's `na3db`, and removes the database again (`--keep` leaves it).
-
-After the full load the server holds the only full copy of the data.
-`deploy/backup.sh` dumps it into `/data/backups` every Sunday at 03:00
-(`/etc/cron.d/na3db-backup`) and should be run by hand after every data load;
-the newest 4 are kept. A dump of the full database takes about 90 minutes.
-Michal's backup should copy `/data/backups` off the server (asked Dec 2026).
 
 ### The 3D viewer
 
@@ -821,7 +801,7 @@ only shows what `/api` sends. Every page address returns the same
 
 | file | job |
 | --- | --- |
-| `migrations/*.sql` | the schema, one file per change, applied in number order (001 to 024) |
+| `migrations/*.sql` | the schema, one file per change, applied in number order (001 to 028) |
 | `migrate.mjs` | applies what has not run yet. Safe to run twice. |
 | `load_cif.py` | reads the CIF files (structure, DNATCO, NApair pairs) into the tables |
 | `load_napair.py`, `load_napair_curated.py` | read NApair's base pairs and its curated reference set |
@@ -928,7 +908,7 @@ All JSON unless noted. Filters go in the query string, the same as on the websit
 | endpoint | returns |
 | --- | --- |
 | `GET /api/health` | `{"ok":true,"database":"up"}`, or `503` |
-| `GET /api/stats` | `{"total":1489,"updated":...}` |
+| `GET /api/stats` | `{"total":21553,"updated":...}` |
 | `GET /api/fields` | every filter, column and sort the API understands (never the SQL) |
 | `GET /api/count` | how many entries a search finds |
 | `GET /api/ids?ids=1B23,9ZZZ` | which ids of a pasted list NA3DB does not have: `{"not_found":["9ZZZ"]}` |
@@ -998,30 +978,48 @@ here is a `500`. Error messages never show the host, port or query.
 
 ## 14. Speed
 
-On the real 1,489 structures, warm:
+On the full archive (21,553 structures), measured on the live site:
 
-| | |
-| --- | --- |
-| one entry by id | 4 ms |
-| first page | 11 ms |
-| any single filter | 5 to 36 ms |
-| last page | 11 ms |
-| export, every row | about 1 s |
+| | first visit | after that |
+| --- | --- | --- |
+| a typical structure page | 0.65 s (9 in 10 under 1.5 s) | under 0.3 s |
+| a big ribosome (`4V9F`) | about 10 s | 0.1 s |
+| a search for `ribosome` | about 7 s | 0.2 s |
+| a report download, thousands of structures | 15 s to over 2 minutes | |
 
-Comfortable up to about 20,000 entries. Past that, three things need work:
-store `polymer_type` as a column, page by key instead of offset, and cap the
-total count. All three are in `search.js` and the schema; the browser would
-not change.
+**Why the first visit is slow: the disk.** The database is 141 GB, 105 GB
+of it atom coordinates. The part the pages read is about 36 GB, and the
+server has 58 GB of memory, shared with everything else on it. What is not in
+memory is read from a slow disk (about 70 reads a second). A faster disk (SSD)
+and more memory would fix it; both were asked for in December 2026.
 
-The database takes 9.6 GB, 7.6 GB of it atom coordinates.
+**What helps meanwhile:**
+
+- **Prewarm** reads the page tables into memory, about 30 minutes. Run it
+  after every update and after a restart of the database (section 9).
+- **Indexes start with the entry**, so one structure's rows sit together on
+  the disk, and the atom count is stored at load, not counted per visit
+  (migration 026).
+- **Downloads get a minute** instead of the 15 s a page gets, and nginx waits
+  130 s on `/api/export`. The biggest ones can still fail; a ZIP made ahead of
+  time is planned.
+- **Only a few heavy requests run at once** (`gate.js`): the rest wait their
+  turn, so a busy moment slows the site instead of breaking it.
 
 ## 15. Not done yet
 
-- **Only 1,489 structures so far.** The full archive, about 21,000, is next;
-  the server now has the space for it.
+- **First visits and big downloads are slow**, until the server gets a faster
+  disk and more memory (section 14).
+- **Organism names and citations are from the 1,489.** Run the three scripts
+  at the end of "Load the real data" (section 8) on the full archive, commit
+  `taxonomy.json` and `citations.json`, and ship.
+- **The next load needs its own database again.** `load.env` points at the
+  load database on `127.0.0.1:5433`, which was removed after the switch.
+- **A failed big download says 500**, not 503 ("busy, try again").
 - **3D is not in the linked view yet.** 1D and 2D are linked; linking 3D
   needs work on the viewer side.
 - **Some entries have no 2D drawing**, where R2DT cannot draw them.
+
 - **Two structures have no confal score** (`2JJA`, `363D`). DNATCO gave none. Expected.
 - **Some molecule names miss a space** (`DNA-directedRNA polymerase`, 47 rows),
   as in the source data.
@@ -1030,3 +1028,17 @@ The database takes 9.6 GB, 7.6 GB of it atom coordinates.
   still only used by the tables.
 - **Modified nucleotides are missing from the 3D view**, for want of their
   dictionaries in the monomer library (section 9).
+=======
+- **Questions for Kuba:** free nucleotides are written `?` where `.` is
+  usual; `1BJ6` and `9FVD` have no NAPASCO_global though their pairs are
+  scored; `8UYJ` has a model 20 in NApair but atoms only in models 1 to 19
+  and 30.
+- **Some molecule names miss a space** (`DNA-directedRNA polymerase`), as in
+  the source data.
+- **The 3D view fetches its own coordinates.** The viewer downloads the entry
+  from RCSB and annotates it in WebAssembly, so it ignores the 105 GB of
+  atoms in our own database. A precalculated library served from here would
+  save both the download and the compute.
+- **The 3D viewer is light only**, so it stays white inside a dark page.
+- **The card pictures are empty frames**, kept for a snapshot of the 3D structure.
+

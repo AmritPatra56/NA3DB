@@ -18,6 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import psycopg
+from gemmi import cif
 
 sys.path.insert(0, os.path.dirname(__file__))
 from load_cif import load_env_file, external_uri
@@ -29,8 +30,8 @@ PATCH = Path(__file__).resolve().parent / "r2dt" / "cif_basepairs.py"
 # NApair's pairs inside one chain, in the asymmetric unit, from the entry's first model;
 # each pair with its first annotation's family (as the site shows it, 12.9).
 INSIDE = """
-SELECT entry_id, asym_id, id, auth_seq_id_1, auth_seq_id_2
-  FROM (SELECT l.entry_id, l.label_asym_id_1 AS asym_id, l.id, l.auth_seq_id_1, l.auth_seq_id_2,
+SELECT entry_id, asym_id, id, seq_1, seq_2
+  FROM (SELECT l.entry_id, l.label_asym_id_1 AS asym_id, l.id, l.label_seq_id_1 AS seq_1, l.label_seq_id_2 AS seq_2,
                COALESCE(l.pdb_model_num, 1) AS model,
                min(COALESCE(l.pdb_model_num, 1)) OVER (PARTITION BY l.entry_id) AS first_model,
                l.label_asym_id_1 = l.label_asym_id_2
@@ -49,7 +50,7 @@ SELECT s.entry_id, s.asym_id, min(s.pdb_strand_id)
  GROUP BY 1, 2 ORDER BY 1, 2"""
 
 PAIRS = """
-SELECT i.auth_seq_id_1, i.auth_seq_id_2,
+SELECT i.seq_1, i.seq_2,
        (SELECT a.lw_family_name FROM ndb_base_pair_annotation a
          WHERE (a.entry_id, a.base_pair_id) = (i.entry_id, i.id) ORDER BY a.id LIMIT 1)
   FROM (""" + INSIDE.format(where="WHERE l.entry_id = %(e)s") + """) i
@@ -85,10 +86,17 @@ def place(drawn: str, residues: list):
         [r for r in residues if r[3]],
         [r for r in residues if r[3] and r[2] != "0"],
     )
+    fits = lambda rs: all(letter(r[1]) is None or same(letter(r[1]), d) for r, d in zip(rs, drawn))
     for rs in tries:
-        if len(rs) != len(drawn): continue
-        if all(letter(r[1]) is None or same(letter(r[1]), d) for r, d in zip(rs, drawn)):
+        if len(rs) == len(drawn) and fits(rs):
             return [r[0] for r in rs]
+    # A template can leave out ends it has no place for, like a tRNA's CCA tail (1EHZ):
+    # the drawing is then one run of the modelled residues, if it fits in only one place.
+    for rs in tries[1:]:
+        found = {tuple(r[0] for r in rs[k:k + len(drawn)]) for k in range(len(rs) - len(drawn) + 1)
+                 if fits(rs[k:k + len(drawn)])}
+        if len(found) == 1:
+            return list(found.pop())
     return None
 
 
@@ -112,6 +120,25 @@ def layout(entry: str, chain: str, residues: list, folder: Path):
         "width": round(max(xs) - x0, 1), "height": round(max(ys) - y0, 1),
         "points": [[i, round(r["x"] - x0, 1), round(r["y"] - y0, 1)] for i, r in zip(ids, drawn)],
     }, None
+
+
+def chain_cif(src: Path, asym: str, out: Path) -> None:
+    """Copy the CIF with atom_site cut to one chain of the first model, each residue
+    numbered by its position and without insertion codes, so R2DT keeps every residue
+    and its numbers match the pairs file. The other tables stay (R2DT checks for them)."""
+    doc = cif.read(str(src))
+    block = doc[0]
+    table = block.find_mmcif_category("_atom_site.")
+    tags = [t[len("_atom_site."):] for t in table.tags]
+    col = {t: i for i, t in enumerate(tags)}
+    rows = [list(r) for r in table if r[col["label_asym_id"]] == asym]
+    first = min(int(r[col["pdbx_PDB_model_num"]]) for r in rows)
+    rows = [r for r in rows if int(r[col["pdbx_PDB_model_num"]]) == first]
+    for r in rows:
+        r[col["auth_seq_id"]] = r[col["label_seq_id"]]
+        r[col["pdbx_PDB_ins_code"]] = "?"
+    block.set_mmcif_category("_atom_site.", {t: [r[i] for r in rows] for t, i in col.items()}, raw=True)
+    doc.write_file(str(out))
 
 
 def cif_path(cifs, entry: str) -> Path:
@@ -142,7 +169,8 @@ def remembered_skips(log: Path) -> set:
 
 
 def pairs_tsv(rows) -> str:
-    """The NA3DB_PAIRS file our cif_basepairs.py reads: author numbers and family per pair."""
+    """The NA3DB_PAIRS file our cif_basepairs.py reads: the two positions and family per pair
+    (positions, since chain_cif numbers the chain by position)."""
     return "".join(f"{a}\t{b}\t{lw}\n" for a, b, lw in rows)
 
 
@@ -159,9 +187,14 @@ def one(job, args):
     out = Path(args.out) / f"{entry}_{chain}.json"
     pairs_file = Path(args.work) / f"{entry}_{chain}.pairs.tsv"
     pairs_file.write_text(pairs_tsv(pairs))
-    cif = cif_path(args.cifs, entry)
+    src = cif_path(args.cifs, entry)
     t0 = time.time()
-    why = "no CIF file" if not cif.exists() else None
+    why = "no CIF file" if not src.exists() else None
+    if not why:
+        # Numbered by position, as the pairs file is (see chain_cif).
+        cif = Path(args.work) / f"{entry}_{chain}" / f"{entry.lower()}.cif"
+        cif.parent.mkdir(exist_ok=True)
+        chain_cif(src, chain, cif)
     for free in (False, True):
         if why == "no CIF file": break
         with tempfile.TemporaryDirectory(dir=args.work) as tmp:
