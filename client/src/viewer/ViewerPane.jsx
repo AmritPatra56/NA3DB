@@ -42,7 +42,15 @@ function ViewerPane({ pdbId, colourBy = "type", focus = null, onClearFocus, hint
   // The switch in the section header drives all three views, so the 3D
   // follows it like the 1D and the 2D do. Picking "Plain" in the pane is a
   // local override, and it lasts until the reader moves that switch again.
-  useEffect(() => { setColourMode(FROM_PAGE[colourBy] ?? "class"); }, [colourBy]);
+  //
+  // Adjusted while rendering rather than in an effect: an effect would draw
+  // the pane once in the old colours before correcting itself, and these are
+  // thousands of vectors to send twice.
+  const [pageColour, setPageColour] = useState(colourBy);
+  if (pageColour !== colourBy) {
+    setPageColour(colourBy);
+    setColourMode(FROM_PAGE[colourBy] ?? "class");
+  }
 
   const { status, analyze, exportMmcif, pairDetail, pairVectors, structureView } = useNapair();
   const [bytes, setBytes] = useState(0);
@@ -129,17 +137,24 @@ function ViewerPane({ pdbId, colourBy = "type", focus = null, onClearFocus, hint
   // rather than trusted to be numbered the same way.
   const pairs = status.kind === "done" ? status.annotation.base_pairs : null;
 
-  useEffect(() => {
-    if (focus?.kind !== "pair") { setSelected(null); return undefined; }
+  const [pointedAt, setPointedAt] = useState(focus);
+  if (pointedAt !== focus) {
+    setPointedAt(focus);
+    // Pointing somewhere else closes the open pair at once, rather than a
+    // render later with the wrong pair still on screen.
+    if (focus?.kind !== "pair") setSelected(null);
     // Asking for a pair is what makes the wasm worth starting.
-    setWantWasm(true);
-    if (pairs === null) return undefined;
-    const found = findPair(pairs, focus.at, focus.model ?? null);
-    if (found === null) { setSelected(null); return undefined; }
+    else setWantWasm(true);
+  }
+
+  useEffect(() => {
+    if (focus?.kind !== "pair" || pairs === null) return undefined;
 
     let cancelled = false;
     void (async () => {
       try {
+        const found = findPair(pairs, focus.at, focus.model ?? null);
+        if (found === null) { if (!cancelled) setSelected(null); return; }
         let detail = await pairDetail(found.annotation_id, RADIUS);
         let referenceText = null;
 
