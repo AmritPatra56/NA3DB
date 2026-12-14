@@ -418,11 +418,16 @@ export const FILTERS = [
     {
         key: "assigned_ntc", label: "Assigned NtC", group: "3D Features", kind: "text",
         answered_by: "assigned_ntc",
-        // Classes are four characters; a long value would scan every step and hit the 15 s timeout.
-        max_length: 8,
+        // The start of a class, in capitals as stored: the (assigned_ntc, entry_id) index
+        // (migration 029) answers it, and "aa" finds the AA family. "Contains" read all
+        // 14.6 million steps and hit the 15 s limit (20.12). Classes are four characters.
+        pattern: (v) => {
+            let c = v.trim().toUpperCase();
+            return /^[A-Z0-9]{1,8}$/.test(c) ? c + "%" : null;
+        },
         where: `AND EXISTS (SELECT 1 FROM ndb_struct_ntc_step_summary ss
                             WHERE ss.entry_id = e.id
-                              AND ss.assigned_ntc ILIKE ?)`
+                              AND ss.assigned_ntc LIKE ?)`
     },
 
     {

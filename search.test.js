@@ -296,6 +296,37 @@ for (const [filters, expected] of text_answers) {
     });
 }
 
+// 20.12: '%BB00%' read every step of every entry (14.6 million) and hit the 15 s limit on
+// live. A start of the class uses the (assigned_ntc, entry_id) index; "aa" finds the AA family.
+test("Assigned NtC matches the start of the class, in capitals", () => {
+    assert.deepEqual(build_where({ assigned_ntc: " bb0 " }).values, ["BB0%"]);
+    assert.match(build_where({ assigned_ntc: "BB00" }).where, /assigned_ntc LIKE \$1/);
+    for (const odd of ["%", "B_00", "AA 00", "AA000000X"]) {
+        assert.match(build_where({ assigned_ntc: odd }).where, /FALSE/, `${odd} is no class`);
+    }
+});
+
+test("Assigned NtC finds a class and its family, not a class that only contains the text", async () => {
+    const ROLLBACK = new Error("rollback");
+    let found = {};
+    try {
+        await transaction(async (q) => {
+            await q(`INSERT INTO entry (id) VALUES ('ZZ96')`);
+            await q(`INSERT INTO ndb_struct_ntc_step (id, entry_id, pdb_model_number) VALUES (1, 'ZZ96', 1)`);
+            await q(`INSERT INTO ndb_struct_ntc_step_summary (step_id, entry_id, assigned_ntc) VALUES (1, 'ZZ96', 'BB00')`);
+            for (const asked of ["BB00", "bb00", "BB", "B00", "BB01"]) {
+                let { where, values } = build_where({ assigned_ntc: asked });
+                let r = await q(`SELECT count(*) AS n FROM entry e WHERE e.id = 'ZZ96' AND ${where}`, values);
+                found[asked] = Number(r.rows[0].n);
+            }
+            throw ROLLBACK;
+        });
+    } catch (err) {
+        if (err !== ROLLBACK) throw err;
+    }
+    assert.deepEqual(found, { BB00: 1, bb00: 1, BB: 1, B00: 0, BB01: 0 });
+});
+
 test("a filter with no value is left out of the WHERE entirely", () => {
     assert.deepEqual(build_where({}), { where: "TRUE", values: [] });
 });

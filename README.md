@@ -868,7 +868,7 @@ only shows what `/api` sends. Every page address returns the same
 
 | file | job |
 | --- | --- |
-| `migrations/*.sql` | the schema, one file per change, applied in number order (001 to 028) |
+| `migrations/*.sql` | the schema, one file per change, applied in number order (001 to 029) |
 | `migrate.mjs` | applies what has not run yet. Safe to run twice. |
 | `load_cif.py` | reads the CIF files (structure, DNATCO, NApair pairs) into the tables |
 | `load_napair.py`, `load_napair_curated.py` | read NApair's base pairs and its curated reference set |
@@ -1019,7 +1019,8 @@ Filter parameters:
 | parameter | matches |
 | --- | --- |
 | `q` | the one search box |
-| `entry_id`, `author_name`, `entity_name`, `source_organism`, `nonstandard_residue`, `expression_host`, `assigned_ntc` | contains, any case. `entry_id` also takes a list: `1B23,119D,1FUF` |
+| `entry_id`, `author_name`, `entity_name`, `source_organism`, `nonstandard_residue`, `expression_host` | contains, any case. `entry_id` also takes a list: `1B23,119D,1FUF` |
+| `assigned_ntc` | the start of an NtC class, any case: `bb00` finds BB00, `AA` the AA family |
 | `ligand` | the exact code (`SAM`, `MG`), or 3+ letters of the name |
 | `na_sequence` | a piece of one RNA or DNA chain, 4+ letters; U = T, IUPAC codes work (`GNRA`) |
 | `taxonomy_id` | exact number |
