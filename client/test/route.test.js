@@ -5,7 +5,8 @@ test("pages match in any case, with one slash at the end or none", () => {
   expect(routeOf("/").name).toBe("landing");
   expect(routeOf("/SEARCH/").name).toBe("search");
   expect(routeOf("/report/").name).toBe("report");
-  expect(routeOf("/Help/").name).toBe("unwritten");
+  expect(routeOf("/Help/").name).toBe("help");
+  expect(routeOf("/cite/").name).toBe("unwritten");
   expect(routeOf("/structure/1ttt")).toEqual({ name: "structure", id: "1ttt" });
   expect(routeOf("/structure/1TTT/")).toEqual({ name: "structure", id: "1TTT" });
 });
@@ -43,5 +44,5 @@ test("the rail: what is lit, whether Report shows, what the links carry", () => 
   expect(railOf({ name: "search" }, "?q=a")).toEqual({ active: "search", report: true, carry: "?q=a" });
   expect(railOf({ name: "report" }, "?q=a")).toEqual({ active: "report", report: true, carry: "?q=a" });
   expect(railOf({ name: "structure", id: "1ttt" }, "?view=2d")).toEqual({ active: "search", report: true, carry: "?entry_id=1TTT" });
-  for (const name of ["missing", "error", "unwritten"]) expect(railOf({ name }, "?q=a")).toEqual({ active: null, report: true, carry: "" });
+  for (const name of ["missing", "error", "unwritten", "help"]) expect(railOf({ name }, "?q=a")).toEqual({ active: null, report: true, carry: "" });
 });
