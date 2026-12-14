@@ -2153,6 +2153,21 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     border: 1px dashed var(--input-border);
     border-radius: 10px;
 }
+
+/* With a picture in it the slot is the picture: the dashed frame was only ever
+   there to hold the space until one was drawn. */
+.card_picture:has(.structure_thumb),
+.grid_tile_picture:has(.structure_thumb) {
+    background: transparent;
+    border-color: transparent;
+}
+
+.structure_thumb {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
 .card_picture {
     grid-area: picture;
     align-self: start;
