@@ -808,6 +808,20 @@ test("the analog families in the database are the ones the site offers", async (
     assert.deepEqual(stored.sort(), ANALOGS.map((a) => a.value).sort());
 });
 
+// Rebuilt from NAKB's change records for the full archive (db/migrations/030).
+test("the analog codes follow NAKB: new families, L-DNA as mirror image, a code in two families", async () => {
+    let families = async (code) => (await query(
+        "SELECT family FROM analog_residue WHERE comp_id = $1 ORDER BY family", [code])).rows.map((r) => r.family);
+    assert.deepEqual(await families("TFT"), ["TNA"]);
+    assert.deepEqual(await families("CAR"), ["araNA"]);
+    assert.deepEqual(await families("A6A"), ["ANA"]);
+    assert.deepEqual(await families("0DA"), ["L-RNA"], "mirror-image DNA");
+    assert.deepEqual(await families("CFL"), ["2F"], "2'-fluoro-arabino (FANA)");
+    assert.deepEqual(await families("F2T"), ["2F", "PS"]);
+    for (const code of ["CCC", "A23", "02I", "5IC", "OMG", "PSU"]) assert.deepEqual(await families(code), [], code);
+    assert.equal(ANALOGS.find((a) => a.value === "L-RNA").label, "Mirror-image DNA and RNA (L-DNA, L-RNA)");
+});
+
 test("an analog finds the entries holding any of its codes, in any chain", async () => {
     for (const a of ANALOGS) {
         let direct = Number((await query(

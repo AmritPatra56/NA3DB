@@ -191,14 +191,17 @@ export const MODIFICATIONS = [
 export const modification_codes = (values) =>
     values.flatMap((v) => MODIFICATIONS.find((m) => m.value === v)?.codes ?? []);
 
-// The families of analog_residue (db/migrations/018), most studied first. Never rename a value: bookmarks use it.
+// The families of analog_residue (db/migrations/018, 030), most studied first. Never rename a value: bookmarks use it.
 export const ANALOGS = [
     { value: "PNA",   label: "Peptide nucleic acid (PNA)" },
     { value: "LNA",   label: "Locked nucleic acid (LNA)" },
     { value: "HNA",   label: "Hexitol nucleic acid (HNA)" },
     { value: "GNA",   label: "Glycol nucleic acid (GNA)" },
     { value: "tcDNA", label: "Tricyclo-DNA (tcDNA)" },
-    { value: "L-RNA", label: "Mirror-image RNA (L-RNA)" },
+    { value: "TNA",   label: "Threose nucleic acid (TNA)" },
+    { value: "ANA",   label: "Altritol nucleic acid (ANA)" },
+    { value: "araNA", label: "Arabinose nucleic acid (araNA)" },
+    { value: "L-RNA", label: "Mirror-image DNA and RNA (L-DNA, L-RNA)" },
     { value: "2F",    label: "2′-fluoro (2′-F)" },
     { value: "MOE",   label: "2′-O-methoxyethyl (MOE)" },
     { value: "PS",    label: "Phosphorothioate (PS)" }
