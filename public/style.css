@@ -4726,7 +4726,7 @@ html:has(.seqmap_dialog[open]) { overflow: hidden; }
 
 .help_figure figcaption {
     margin-top: 10px;
-    font-size: 12.5px;
+    font-size: 13px;
     line-height: 1.55;
     color: var(--text-muted);
 }
@@ -4762,7 +4762,7 @@ html:has(.seqmap_dialog[open]) { overflow: hidden; }
 }
 
 .help_slot figcaption {
-    font-size: 12.5px;
+    font-size: 13px;
     line-height: 1.5;
     color: var(--text-muted);
 }
@@ -4802,7 +4802,7 @@ html:has(.seqmap_dialog[open]) { overflow: hidden; }
 }
 
 .fig_note {
-    font-size: 10.5px;
+    font-size: 11px;
     fill: var(--text-dim);
 }
 
@@ -4887,7 +4887,7 @@ html:has(.seqmap_dialog[open]) { overflow: hidden; }
     border-radius: 6px;
     background: var(--bg-secondary);
     font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
-    font-size: 12.5px;
+    font-size: 13px;
     line-height: 1.5;
 }
 
