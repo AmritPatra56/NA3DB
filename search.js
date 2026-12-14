@@ -574,15 +574,20 @@ export async function export_ligands(query_params, q = query) {
 export async function export_dot_brackets(query_params, q = query) {
     let ids = await export_ids(query_params, q);
 
+    // From the nucleic acid molecules to their chains: starting from every chain, tRNA's
+    // 2,206 structures (with ribosomes) checked 789,264 chains, 37 s; this way 1 s (18.24).
     let chains = (await q(
-        `SELECT a.entry_id, a.id AS asym,
+        `WITH na AS MATERIALIZED (
+             SELECT entry_id, entity_id, pdbx_seq_one_letter_code_can
+               FROM entity_poly
+              WHERE entry_id = ANY($1) AND type ILIKE '%nucleotide%')
+         SELECT a.entry_id, a.id AS asym,
                 (SELECT s.pdb_strand_id FROM pdbx_poly_seq_scheme s
                   WHERE s.asym_id = a.id AND s.entry_id = a.entry_id LIMIT 1) AS auth,
-                regexp_replace(ep.pdbx_seq_one_letter_code_can, '\\s', '', 'g') AS sequence
-           FROM struct_asym a
-           JOIN entity_poly ep ON ep.entry_id = a.entry_id AND ep.entity_id = a.entity_id
-          WHERE a.entry_id = ANY($1) AND ep.type ILIKE '%nucleotide%'
-          ORDER BY array_position($1, a.entry_id), length(ep.entity_id), ep.entity_id,
+                regexp_replace(na.pdbx_seq_one_letter_code_can, '\\s', '', 'g') AS sequence
+           FROM na
+           JOIN struct_asym a ON a.entry_id = na.entry_id AND a.entity_id = na.entity_id
+          ORDER BY array_position($1, a.entry_id), length(na.entity_id), na.entity_id,
                    length(a.id), a.id`, [ids])).rows;
 
     // Joined in JS: the planner looped over 370,000 pairs and took 16 s.
