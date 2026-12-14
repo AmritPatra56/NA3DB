@@ -19,7 +19,7 @@ export default defineConfig({
   ],
   webServer: {
     command: `node --env-file=${ENV} server.js`,
-    env: { PORT: String(PORT), VIEWER_DIR: process.env.VIEWER_DIR ?? "../interface/viewer" },
+    env: { PORT: String(PORT) },
     url: `http://localhost:${PORT}/`,
     reuseExistingServer: false,
     timeout: 30_000,

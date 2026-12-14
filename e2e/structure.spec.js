@@ -52,16 +52,17 @@ test("the 1D and 2D views open", async ({ page }) => {
   await expect(page.locator("#views svg").first()).toBeVisible();
 });
 
-test("the 3D frame opens cross-origin isolated", async ({ page }) => {
+// The viewer sits in the page since Kuba's #43, so the page itself must be
+// cross-origin isolated: Moorhen needs SharedArrayBuffer.
+test("the 3D viewer opens in the page, cross-origin isolated", async ({ page, request }) => {
+  const entry = await (await request.get("/api/entries/4OPJ")).json();
+  test.skip(!entry.viewer, "no viewer files in public/moorhen on this machine");
   await page.goto("/structure/4OPJ");
   expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
   await page.getByRole("tab", { name: /^3D/ }).click();
-  const start = page.getByRole("button", { name: "Show the 3D model" });
-  if (await start.isVisible()) await start.click();
-  const frame = page.locator("iframe.view_3d_frame");
-  await expect(frame).toBeVisible();
-  const inside = frame.contentFrame();
-  await expect.poll(() => inside.locator("body").evaluate(() => crossOriginIsolated), { timeout: 20_000 }).toBe(true);
+  await expect(page.locator("#views .colour-bar")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("#views canvas").first()).toBeVisible();
+  await expect(page.locator("iframe")).toHaveCount(0);
 });
 
 test.describe("on phone", () => {
