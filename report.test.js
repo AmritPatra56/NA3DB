@@ -161,9 +161,16 @@ async function molecule_fixture(q) {
     await q(`INSERT INTO struct_asym (id, entry_id, entity_id) VALUES
              ('A', 'ZZ09', '1'), ('B', 'ZZ09', '2'), ('C', 'ZZ09', '2'),
              ('D', 'ZZ09', '3'), ('E', 'ZZ09', '10')`);
-    await q(`INSERT INTO pdbx_poly_seq_scheme (asym_id, entry_id, entity_id, seq_id, mon_id, pdb_strand_id) VALUES
-             ('A', 'ZZ09', '1', 1, 'MET', 'P'), ('B', 'ZZ09', '2', 1, 'G', 'R'), ('B', 'ZZ09', '2', 2, 'PSU', 'R'),
-             ('C', 'ZZ09', '2', 1, 'G', 'b'), ('D', 'ZZ09', '3', 1, 'DA', 'T'), ('E', 'ZZ09', '10', 1, 'G', 'U')`);
+    // The authors number the tRNA from 10, with an inserted 11A; copy C from 101.
+    await q(`INSERT INTO pdbx_poly_seq_scheme (asym_id, entry_id, entity_id, seq_id, mon_id, pdb_strand_id,
+                                               pdb_seq_num, pdb_ins_code) VALUES
+             ('A', 'ZZ09', '1', 1, 'MET', 'P', '1', NULL),
+             ('B', 'ZZ09', '2', 1, 'G', 'R', '10', NULL), ('B', 'ZZ09', '2', 2, 'PSU', 'R', '11', NULL),
+             ('B', 'ZZ09', '2', 3, '5MC', 'R', '11', 'A'), ('B', 'ZZ09', '2', 5, 'PSU', 'R', '13', NULL),
+             ('B', 'ZZ09', '2', 5, 'U', 'R', '13', NULL),
+             ('C', 'ZZ09', '2', 1, 'G', 'b', '101', NULL), ('C', 'ZZ09', '2', 2, 'PSU', 'b', '102', NULL),
+             ('C', 'ZZ09', '2', 3, '5MC', 'b', '103', NULL), ('C', 'ZZ09', '2', 5, 'PSU', 'b', '105', NULL),
+             ('D', 'ZZ09', '3', 1, 'DA', 'T', '1', NULL), ('E', 'ZZ09', '10', 1, 'G', 'U', '1', NULL)`);
     await q(`INSERT INTO entity_poly_seq (entity_id, entry_id, num, mon_id) VALUES
              ('2', 'ZZ09', 1, 'G'), ('2', 'ZZ09', 2, 'PSU'), ('2', 'ZZ09', 3, '5MC'),
              ('2', 'ZZ09', 4, 'U'), ('2', 'ZZ09', 5, 'PSU'), ('2', 'ZZ09', 5, 'U'),
@@ -204,11 +211,15 @@ test("Molecules: author chains, copies, name, type, length and sequence", async 
     assert.deepEqual([dna.molecule_type, dna.chains, dna.copies], ["DNA", "T", 1]);
 });
 
-test("Molecules: modified residues by position, a two-residue position once", async () => {
+// 20.10: Michaela found 1B23's download said H2U 19,20 where the page says H2U 20,21. The page and
+// papers use the authors' numbers (first chain, as on the page); the place in `sequence` has its own column.
+test("Molecules: modified residues by the authors' numbers, and by place in the sequence", async () => {
     let [rna, dna] = (await molecules({})).results;
 
-    assert.equal(rna.modified, "PSU 2,5; 5MC 3");
+    assert.equal(rna.modified, "PSU 11,13; 5MC 11A", "the first chain's numbers, with the inserted 11A");
+    assert.equal(rna.modified_positions, "PSU 2,5; 5MC 3", "a two-residue position once");
     assert.equal(dna.modified, null);
+    assert.equal(dna.modified_positions, null);
 });
 
 test("Molecules: how each was made, and where", async () => {

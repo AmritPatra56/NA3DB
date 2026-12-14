@@ -1054,6 +1054,7 @@ export const MOLECULE_COLUMNS = [
       select: `regexp_replace(ep.pdbx_seq_one_letter_code_can, '\\s', '', 'g')` },
 
     { key: "modified", label: "Modified residues", select: `mods.v` },
+    { key: "modified_positions", label: "Modified residues (place in sequence)", select: `mods.v_pos` },
 
     { key: "organism", label: "Organism",
       select: `(SELECT string_agg(DISTINCT trim(s.organism), '; ')
@@ -1077,18 +1078,37 @@ export const MOLECULE_COLUMNS = [
                  WHERE ${SAME_ENTITY("g")} AND trim(g.pdbx_host_org_scientific_name) <> '')` }
 ];
 
+// Two ways to number a modified residue (20.10): the authors' number, as the page and papers give it
+// (1B23: H2U 20,21; PSU 32,39,55), and its place in the `sequence` column (H2U 19,20; PSU 31,38,53).
+// The authors' number is the first chain's, as on the page (entry_residues). The two halves read
+// separately: one shared list of residues kept Postgres from reading entity_poly_seq in parallel (3x slower).
+const nucleic_entity = (t) => `EXISTS (SELECT 1 FROM entity_poly na
+                                     WHERE na.entry_id = ${t}.entry_id AND na.entity_id = ${t}.entity_id
+                                       AND na.type ILIKE '%nucleotide%')`;
+
 export const modified_sql = (nucleic_only) => `
-    SELECT c.entry_id, c.entity_id, string_agg(c.mon_id || ' ' || c.nums, '; ' ORDER BY c.first) AS v
+    SELECT c.entry_id, c.entity_id,
+           string_agg(c.mon_id || ' ' || c.auths, '; ' ORDER BY c.first) AS v,
+           string_agg(c.mon_id || ' ' || c.nums, '; ' ORDER BY c.first) AS v_pos
       FROM (SELECT p.entry_id, p.entity_id, p.mon_id, min(p.num) AS first,
-                   string_agg(p.num::text, ',' ORDER BY p.num) AS nums
+                   string_agg(p.num::text, ',' ORDER BY p.num) AS nums,
+                   string_agg(COALESCE(au.auth, p.num::text), ',' ORDER BY p.num) AS auths
               FROM (SELECT DISTINCT eps.entry_id, eps.entity_id, eps.num, eps.mon_id
                       FROM entity_poly_seq eps
                      WHERE eps.entry_id = ANY($1)
                        AND eps.mon_id IN (SELECT id FROM chem_comp WHERE mon_nstd_flag = 'n')
-                       ${nucleic_only ? `AND EXISTS (SELECT 1 FROM entity_poly na
-                                                      WHERE na.entry_id = eps.entry_id
-                                                        AND na.entity_id = eps.entity_id
-                                                        AND na.type ILIKE '%nucleotide%')` : ""}) p
+                       ${nucleic_only ? `AND ${nucleic_entity("eps")}` : ""}) p
+              LEFT JOIN (
+                   SELECT f.entry_id, f.entity_id, s.seq_id,
+                          min(s.pdb_seq_num::text || COALESCE(NULLIF(s.pdb_ins_code, ''), '')) AS auth
+                     FROM (SELECT DISTINCT ON (a.entry_id, a.entity_id) a.entry_id, a.entity_id, a.id
+                             FROM struct_asym a
+                            WHERE a.entry_id = ANY($1) ${nucleic_only ? `AND ${nucleic_entity("a")}` : ""}
+                            ORDER BY a.entry_id, a.entity_id, length(a.id), a.id) f
+                     JOIN pdbx_poly_seq_scheme s ON s.asym_id = f.id AND s.entry_id = f.entry_id
+                    WHERE s.mon_id IN (SELECT id FROM chem_comp WHERE mon_nstd_flag = 'n')
+                    GROUP BY f.entry_id, f.entity_id, s.seq_id) au
+                ON (au.entry_id, au.entity_id, au.seq_id) = (p.entry_id, p.entity_id, p.num)
              GROUP BY p.entry_id, p.entity_id, p.mon_id) c
      GROUP BY c.entry_id, c.entity_id`;
 
@@ -1128,7 +1148,7 @@ export const REPORT_TABLES = [
         groups: [
             { name: "Molecule", keys: ["pdb_id", "molecule_id", "chains", "copies",
                                        "molecule_name", "molecule_type", "length"] },
-            { name: "Sequence", keys: ["sequence", "modified"] },
+            { name: "Sequence", keys: ["sequence", "modified", "modified_positions"] },
             { name: "Source", keys: ["organism", "taxonomy_id", "obtained", "expression_host"] }
         ],
         defaults: ["pdb_id", "molecule_id", "chains", "molecule_name", "molecule_type",
