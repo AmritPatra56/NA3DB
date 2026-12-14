@@ -96,3 +96,16 @@ test("a misspelt organism is offered as the one we hold, in its own box", async 
     assert.deepEqual(await did_you_mean({ expression_host: "escherichia colli" })
         .then((o) => o.map((x) => x.value)), ["Escherichia coli"]);
 });
+
+// 193D gives "STREPTOMYCES" with no taxid; it showed as a second Streptomyces with the same count.
+test("a name that differs only in capitals is one suggestion, under the taxonomy's name", async () => {
+    let groups = [{ taxid: null, organism: "STREPTOMYCES", ids: ["193D"] },
+                  { taxid: 1883, organism: "Streptomyces", ids: ["4V9J"] }];
+    let rows = await organism_suggestions("capitals_test", async () => ({ rows: groups }));
+    assert.deepEqual(rows.map((r) => [r.code, r.entries]), [["Streptomyces", 2]]);
+
+    let phage = [{ taxid: null, organism: "BACTERIOPHAGE RB69", ids: ["1AAA"] },
+                 { taxid: null, organism: "Bacteriophage RB69", ids: ["1BBB"] }];
+    rows = await organism_suggestions("capitals_test_2", async () => ({ rows: phage }));
+    assert.deepEqual(rows.map((r) => [r.code, r.entries]), [["Bacteriophage RB69", 2]]);
+});

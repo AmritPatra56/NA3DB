@@ -1312,14 +1312,20 @@ export async function organism_suggestions(role, q = query) {
     }
     let groups = (await q(ORGANISM_ROWS[role])).rows;
 
+    // By name_key: "STREPTOMYCES" with no taxid is the same as Streptomyces. The taxonomy's
+    // spelling wins, then one not in capitals.
+    const shouting = (text) => text === text.toUpperCase();
     let names = new Map();
     for (const g of groups) {
         let t = g.taxid === null ? null : taxon(g.taxid);
         let code = t ? t.name : g.organism;
-        if (code && !names.has(code)) names.set(code, t ? t.common.join(", ") : "");
+        if (!code) continue;
+        let seen = names.get(name_key(code));
+        let better = !seen || (t && !seen.known) || (!t && !seen.known && shouting(seen.code) && !shouting(code));
+        if (better) names.set(name_key(code), { code, name: t ? t.common.join(", ") : "", known: !!t });
     }
 
-    let rows = [...names].map(([code, name]) => {
+    let rows = [...names.values()].map(({ code, name }) => {
         let lower = code.toLowerCase();
         let taxa = new Set(taxa_named(code));
         let ids = new Set();
