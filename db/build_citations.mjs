@@ -310,8 +310,11 @@ export function name_journals(records) {
 // ── run ──
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+    // --rows file.json: the same rows taken from another database (the live one), for example with
+    //   SELECT json_agg(r) FROM (<the query below>) r
+    let from_file = process.argv.indexOf("--rows");
     let { query, close } = await import("../db.js");
-    let rows = (await query(`
+    let rows = from_file > 0 ? JSON.parse(readFileSync(process.argv[from_file + 1], "utf8")) : (await query(`
         SELECT c.entry_id, c.title, c.journal_abbrev, c.journal_volume, c.page_first, c.page_last,
                c.year, c.journal_id_issn, c.pdbx_database_id_doi AS doi, c.pdbx_database_id_pubmed AS pmid,
                COALESCE((SELECT json_agg(a.name ORDER BY a.ordinal) FROM citation_author a

@@ -442,8 +442,11 @@ test("the card and the structure page agree on every shared row", async () => {
     let page = new Map(one.rows.map((r) => [r.label, r.value]));
 
     let shown_as_table = ["Entity name", "Source organism"];
+    // The page takes these from the checked paper (cited_rows); the card keeps the PDB's.
+    let from_paper = one.citation?.source === "reference" ? ["Authors", "Published"] : [];
 
     for (const row of body.results[0].card) {
+        if (from_paper.includes(row.label)) continue;
         if (shown_as_table.includes(row.label)) {
             assert.ok(one.entities.length > 0, `${row.label}: the page has no molecules`);
             continue;
@@ -909,7 +912,7 @@ test("the citation downloads as RIS for EndNote and Zotero, named after the entr
     assert.match(res.headers.get("content-disposition"), /^attachment; filename="4TNA\.ris"$/);
     let body = await res.text();
     assert.match(body, /^TY  - JOUR\r\n/);
-    assert.match(body, /\r\nAU  - Hingerty, B\.E\.\r\n/);
+    assert.match(body, /\r\nAU  - Hingerty, B\.\r\nAU  - Brown, R\. S\.\r\n/);
     assert.match(body, /\r\nER  - \r\n$/);
 });
 
@@ -918,7 +921,7 @@ test("the citation downloads as BibTeX", async () => {
     assert.equal(res.status, 200);
     assert.equal(res.headers.get("content-type"), "application/x-bibtex; charset=utf-8");
     assert.match(res.headers.get("content-disposition"), /filename="4TNA\.bib"/);
-    assert.match(await res.text(), /^@article\{PDB4TNA,\n  author    = \{Hingerty, B\. E\.\},/);
+    assert.match(await res.text(), /^@article\{PDB4TNA,\n  author    = {Hingerty, B\. and Brown, R\. S\. and Jack, A\.},/);
 });
 
 test("a citation in an unknown format is a 400, and an unknown entry a 404", async () => {
@@ -929,7 +932,7 @@ test("a citation in an unknown format is a 400, and an unknown entry a 404", asy
 
 test("the Citation section holds one citation, to save or copy", async () => {
     let body = await (await fetch(base + "/api/entries/4TNA")).json();
-    assert.match(body.cite_text, /^Hingerty, B\.E\./, "Copy carries the citation as text");
+    assert.match(body.cite_text, /^Hingerty, B\., Brown, R\.S\./, "Copy carries the citation as text");
     for (const format of ["ris", "bib"]) {
         assert.equal((await fetch(base + `/structure/4TNA/citation?format=${format}`)).status, 200, format);
     }

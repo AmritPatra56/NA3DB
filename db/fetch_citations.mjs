@@ -1,4 +1,5 @@
 // Caches each entry's paper from RCSB, Crossref and PubMed in db/citation_cache/. Run: node --env-file=.env db/fetch_citations.mjs
+// Or with the rows of another database: node db/fetch_citations.mjs --rows rows.json (see build_citations.mjs)
 
 import { mkdirSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -25,7 +26,12 @@ async function get(url, tries = 5) {
     }
 }
 
-let rows = (await query(`
+// --rows file.json: the citation rows of another database (the live one), as build_citations.mjs reads them.
+let from_file = process.argv.indexOf("--rows");
+let rows = from_file > 0
+    ? JSON.parse(readFileSync(process.argv[from_file + 1], "utf8"))
+          .map((r) => ({ entry_id: r.entry_id, title: r.title, doi: r.doi, pmid: r.pmid, first_author: r.authors[0] ?? null }))
+    : (await query(`
     SELECT c.entry_id, c.title, c.pdbx_database_id_doi AS doi, c.pdbx_database_id_pubmed AS pmid,
            (SELECT a.name FROM citation_author a WHERE a.entry_id = c.entry_id
             AND a.citation_id = 'primary' ORDER BY a.ordinal LIMIT 1) AS first_author
