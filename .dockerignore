@@ -1,0 +1,20 @@
+# What `COPY . .` in the Containerfile must not take.
+#
+# public/moorhen is deliberately absent from this list: it is gitignored but
+# it belongs in the image, and deploy/update.sh puts it there before the build.
+
+node_modules
+client/node_modules
+.git
+.env
+.env.test
+client/dist
+test-results
+playwright-report
+backups
+layouts
+load-report-*.tsv
+# The thumbnails: 2 GB, served from a mounted folder rather than the image.
+public/assets/thumbs
+*.log
+.DS_Store

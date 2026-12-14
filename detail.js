@@ -365,7 +365,13 @@ export function base_pair_section(pairs) {
             ...(p.ratings ? { ratings: p.ratings } : {}),
             annotations: p.annotations ?? 1,
             ends: [[p.label_1, p.copy_1, p.pos_1], [p.label_2, p.copy_2, p.pos_2]]
-                .map(([label, copy, pos]) => `${strand_token(label, String(copy ?? IDENTITY))} ${pos}`)
+                .map(([label, copy, pos]) => `${strand_token(label, String(copy ?? IDENTITY))} ${pos}`),
+            // Chain and residue as the file itself names them. The `ends`
+            // above are positions along the drawn strand, which is what the
+            // pictures want and what the 3D cannot use: the viewer annotates
+            // the mmCIF in the browser and knows its residues by name and
+            // author number.
+            at: [[p.chain_1, p.res_1], [p.chain_2, p.res_2]]
         }))
     };
 }

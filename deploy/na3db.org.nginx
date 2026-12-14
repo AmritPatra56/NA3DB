@@ -91,7 +91,8 @@ server {
     gzip_min_length 1024;
     gzip_vary on;
     # Express sends .js as text/javascript.
-    gzip_types text/css text/javascript application/javascript application/json text/csv text/plain image/svg+xml;
+    # application/wasm and the viewer's .data: 8.5 MB raw, about 3 MB gzipped.
+    gzip_types text/css text/javascript application/javascript application/json text/csv text/plain image/svg+xml application/wasm application/octet-stream;
 
     add_header X-Content-Type-Options "nosniff" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;

@@ -2,7 +2,7 @@ import { test, expect } from "vitest";
 import { number, structures, listJoin, counted } from "../src/format.js";
 import { searchable, suggestable } from "../src/query.js";
 import { errorHeading, failureOf } from "../src/api.js";
-import { nextTile, viewForSection, keepView, askedView } from "../src/views.js";
+import { nextTile, keepView, askedView } from "../src/views.js";
 import { attachRouter } from "../src/address.js";
 import { noteParts } from "../src/searchNote.js";
 
@@ -26,10 +26,9 @@ test("error pages say what each status means", () => {
   expect(failureOf({ status: 500, message: "Database down" }, "/x").message).toBe("Database down");
 });
 
-test("arrow keys move round the tiles; sections name their view", () => {
+test("arrow keys move round the tiles", () => {
   expect(["ArrowRight", "ArrowLeft", "Home", "End", "a"].map((k) => nextTile(k, 2))).toEqual([0, 1, 0, 2, null]);
   expect(nextTile("ArrowLeft", 0)).toBe(2);
-  expect(["base-pairs", "sequence-map", "conformation", "overview"].map(viewForSection)).toEqual(["1d", "1d", "3d", null]);
 });
 
 test("the search note's lines", () => {

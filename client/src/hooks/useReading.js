@@ -1,11 +1,17 @@
 import { useEffect, useState } from "react";
-import { viewForSection } from "../views.js";
 import { sectionBeingRead, hasScrolled, scrollToSection } from "../reading.js";
 import { replaceAddress, here } from "../address.js";
 
+/**
+ * Which section is being read, for the sections list and the address.
+ *
+ * It used to pick the view as well -- scrolling to Conformation switched
+ * Views to the 3D, scrolling to Base pairs switched it back -- and the
+ * picture changing under a reader who was only scrolling past was more
+ * surprising than useful. The tabs are the reader's now.
+ */
 export function useReading() {
   const [reading, setReading] = useState(null);
-  const [view, setView] = useState(null);
 
   useEffect(() => {
     let current = null;
@@ -16,8 +22,6 @@ export function useReading() {
       if (here === null || here === current) return;
       current = here;
       setReading(here);
-      const asked = viewForSection(here);
-      if (asked !== null) setView(asked);
       if (hasScrolled()) replaceAddress("#" + here);
     }
     const soon = () => { if (!frame) frame = requestAnimationFrame(follow); };
@@ -32,5 +36,5 @@ export function useReading() {
     };
   }, []);
 
-  return { reading, view };
+  return { reading };
 }

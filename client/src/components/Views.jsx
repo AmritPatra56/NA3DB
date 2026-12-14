@@ -8,12 +8,22 @@ import TwoD from "./TwoD.jsx";
 
 // Views owns the nucleotide pointed at; the kept one (kept) belongs to the page, so the Sequence map shares it (13.2).
 // glow: the pairs and bases a count in Base pairs lights up (13.1).
-function Views({ pdbId, colourBy, viewer, choice, pin, kept, full, onFull, onLeave, tableRows, onFindRow, glow }) {
+function Views({ pdbId, colourBy, viewer, choice, focus, onClearFocus, pin, kept, full, onFull, onLeave, tableRows, onFindRow, glow }) {
   const { open, mounted, linked } = choice;
   const [point, setPoint] = useState(null);
   // An NMR ensemble's model: picked in the 2D, followed by the 1D (16.4); null is the first.
   const [model, setModel] = useState(null);
   const shows = (view) => (linked ? view !== "3d" : open === view);
+
+  // The 3D starts itself. A reader who opens it has already asked for it, so
+  // a button inside the panel was one click too many. It waits for the panel
+  // to be shown rather than running on page load: Moorhen, the NAPAIR wasm
+  // and annotating the file are a second on a decamer and a minute on a
+  // ribosome, and a reader who never opens the 3D should pay none of it.
+  useEffect(() => {
+    if (viewer && !mounted && shows("3d")) choice.onStart3d();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewer, mounted, open, linked]);
 
   useEffect(() => {
     if (!full) return undefined;
@@ -58,7 +68,7 @@ function Views({ pdbId, colourBy, viewer, choice, pin, kept, full, onFull, onLea
       </div>
       <div className="view_panel" id="view-3d" {...panel("3d")} hidden={!shows("3d")}>
         {viewer
-          ? <View3D pdbId={pdbId} mounted={mounted} onStart={choice.onStart3d} />
+          ? <View3D pdbId={pdbId} colourBy={colourBy} focus={focus} onClearFocus={onClearFocus} mounted={mounted} />
           : <ViewSlot view="3d"><p>The 3D viewer of the structure will be shown here.</p></ViewSlot>}
       </div>
     </div>

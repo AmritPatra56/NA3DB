@@ -1,6 +1,7 @@
 import express from "express";
 import path from "node:path";
 import { existsSync, readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 import { search_entries, export_entries, export_molecules, export_ligands, export_dot_brackets, find_entry, entry_ref, query_problem,
          count_entries, entry_citation, entry_contents, entry_base_pairs, entry_pair_models, entry_sequence_tracks,
          entry_residues, ligand_suggestions, nonstandard_suggestions, organism_suggestions, pill_counts, database_stats, browse_counts,
@@ -10,7 +11,7 @@ import { query, DatabaseUnavailable, with_download_time } from "./db.js";
 import { gate } from "./gate.js";
 import { client_error_line, log_budget } from "./client_error.js";
 import { page_policy } from "./csp.js";
-import { gzipped } from "./viewer_gzip.js";
+import { build_assembly } from "./assembly.js";
 import help from "./help_texts.js";
 import { citation_ris, citation_bibtex, citation_text, unpublished, short_name, full_name } from "./cite.js";
 import { did_you_mean, box_suggestions, warm_box_names } from "./suggest.js";
@@ -27,6 +28,35 @@ app.param("id", (req, res, next, id) => {
     next();
 });
 
+// Moorhen needs SharedArrayBuffer, so the page and its frame must be cross-origin isolated.
+function isolate(res) {
+    res.set("Cross-Origin-Opener-Policy", "same-origin");
+    res.set("Cross-Origin-Embedder-Policy", "require-corp");
+}
+
+function viewer_headers(res) {
+    isolate(res);
+    res.set("Cross-Origin-Resource-Policy", "same-origin");
+}
+
+// Whether the 3D can be shown at all: Moorhen's runtime is 114 MB that is
+// not in git, so a checkout that has not run scripts/sync-viewer-assets.sh
+// has none of it. The page reads this and offers the 1D and 2D alone rather
+// than opening a viewer that cannot draw.
+export const viewer_installed = existsSync(path.join(import.meta.dirname, "public", "moorhen", "napair-worker.js"));
+
+// The 3D viewer's runtime files (Moorhen's wasm and monomer library, the
+// NAPAIR module and its worker, the curated pairs), put there by
+// scripts/sync-viewer-assets.sh. They need the isolation headers: a
+// page that is cross-origin isolated may only start a worker whose own
+// script carries COEP, and the browser reports the refusal as an error event
+// with no message, so serving these as ordinary static files breaks the
+// viewer with nothing to go on.
+app.use("/moorhen", express.static(path.join(import.meta.dirname, "public", "moorhen"), {
+    setHeaders: viewer_headers,
+    maxAge: "7d"
+}));
+
 // style.css and cana.js keep their names when they change, so the browser asks
 // again each time (a short 304 when unchanged). Fonts and pictures do not change.
 app.use(express.static(path.join(import.meta.dirname, "public"), {
@@ -34,30 +64,6 @@ app.use(express.static(path.join(import.meta.dirname, "public"), {
         if (file.includes(`${path.sep}assets${path.sep}`)) res.set("Cache-Control", "public, max-age=604800");
     }
 }));
-
-const viewer_dir = process.env.VIEWER_DIR
-    ? path.resolve(process.env.VIEWER_DIR)
-    : path.join(import.meta.dirname, "viewer");
-
-export const viewer_installed = existsSync(path.join(viewer_dir, "index.html"));
-
-// Moorhen needs SharedArrayBuffer, so the page and its frame must be cross-origin isolated.
-function isolate(res) {
-    res.set("Cross-Origin-Opener-Policy", "same-origin");
-    res.set("Cross-Origin-Embedder-Policy", "require-corp");
-}
-
-function viewer_headers(res, file) {
-    isolate(res);
-    res.set("Cross-Origin-Resource-Policy", "same-origin");
-    // index.html names the hashed chunks, so it must not be cached.
-    if (file.endsWith(".html")) res.set("Cache-Control", "no-cache");
-}
-
-if (viewer_installed) {
-    app.use("/viewer", gzipped(viewer_dir, viewer_headers));
-    app.use("/viewer", express.static(viewer_dir, { setHeaders: viewer_headers, maxAge: "1h" }));
-}
 
 const client_dir = path.resolve(process.env.CLIENT_DIR ?? path.join(import.meta.dirname, "client", "dist"));
 
@@ -220,6 +226,79 @@ app.get("/structure/:id/citation", async (req, res) => {
        .send(format.build(entry.pdb_id, citation));
 });
 
+// The entry's own annotated mmCIF, for the 3D viewer.
+//
+// These are the files the database was loaded from: the structure, DNATCO's
+// conformers and NApair's base pairs in one file. Serving them means the
+// viewer draws what this site says rather than fetching the plain coordinates
+// from RCSB and annotating them again in the browser, which took seconds for
+// a duplex and a minute for a ribosome, and could disagree with the tables.
+//
+// CIF_DIR names the directory; without it the viewer falls back to RCSB.
+const cif_dir = process.env.CIF_DIR ? path.resolve(process.env.CIF_DIR) : null;
+
+export const cif_served = cif_dir !== null && existsSync(cif_dir);
+
+// <id>_annotated.cif as NAPAIR writes it, lower case, with the plain <id>.cif
+// of the older sets as a second try. Gzipped beside it is served as it is.
+function cif_paths(id) {
+    const lower = id.toLowerCase();
+    return [`${lower}_annotated.cif`, `${lower}.cif`, `${id}_annotated.cif`, `${id}.cif`]
+        .flatMap((name) => [path.join(cif_dir, name + ".gz"), path.join(cif_dir, name)]);
+}
+
+if (cif_served) {
+    app.get("/cif/:id.cif", (req, res) => {
+        // The id is four characters; nothing else can reach the filesystem.
+        if (!/^[0-9A-Za-z]{4}$/.test(req.params.id)) {
+            res.status(400).type("text").send("Not an entry id\n");
+            return;
+        }
+        const found = cif_paths(req.params.id).find((p) => existsSync(p));
+        if (!found) {
+            res.status(404).type("text").send(`No CIF for ${req.params.id}\n`);
+            return;
+        }
+        // Isolated like every other page: the viewer that fetches this is
+        // cross-origin isolated and will not take a resource that is not.
+        isolate(res);
+        res.set("Cross-Origin-Resource-Policy", "same-origin");
+        res.set("Cache-Control", "public, max-age=604800");
+        res.type("chemical/x-mmcif");
+
+        // ?assembly=1 builds the biological unit: the deposited coordinates
+        // with a copy of each chain the assembly asks for under every
+        // operator that is not the identity. The page's 2D already draws
+        // assembly 1 by default (arc_views), so this is what makes the 3D
+        // show the same molecule. Without the parameter the file goes out
+        // as it is.
+        const asked = String(req.query.assembly ?? "");
+        if (asked === "") {
+            if (found.endsWith(".gz")) res.set("Content-Encoding", "gzip");
+            res.sendFile(found);
+            return;
+        }
+
+        let text;
+        try {
+            const raw = readFileSync(found);
+            text = (found.endsWith(".gz") ? gunzipSync(raw) : raw).toString("utf8");
+        } catch {
+            res.status(500).type("text").send("Could not read the file\n");
+            return;
+        }
+
+        const built = build_assembly(text, asked === "1" || /^\d+$/.test(asked) ? asked : null);
+        // Said in the headers rather than the body, so the file stays a
+        // file: the viewer reads them to tell the reader what it is looking
+        // at, and whether an assembly was too big to build.
+        res.set("X-Assembly", built.assembly ?? "none");
+        res.set("X-Assembly-Copies", String(built.copies));
+        if (built.skipped !== null) res.set("X-Assembly-Skipped", built.skipped);
+        res.send(built.text);
+    });
+}
+
 app.get("/structure/:id/fasta", async (req, res) => {
     let entry = await entry_ref(req.params.id);
     let na_only = req.query.only === "na";
@@ -326,6 +405,8 @@ app.get("/api/entries/:id", async (req, res) => {
                cite_text: citation && citation_text(entry.pdb_id, citation),
                cite_unpublished: citation && unpublished(citation),
                cite_authors: citation?.authors.map(full_name).join(", "),
+               // Every entry can be shown in 3D, as long as this deployment
+               // has the viewer's runtime beside it.
                viewer: viewer_installed });
 });
 

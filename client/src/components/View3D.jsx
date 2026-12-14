@@ -1,23 +1,25 @@
-import { useState } from "react";
+import { lazy, Suspense } from "react";
 import ViewSlot from "./ViewSlot.jsx";
 
-function View3D({ pdbId, mounted, onStart }) {
-  const [ready, setReady] = useState(false);
-  const [opening, setOpening] = useState(false);
-  const src = `/viewer/?embed=1&id=${encodeURIComponent(pdbId)}`;
+// In the page, not in a frame: the whole chunk (Moorhen, the NAPAIR wasm
+// glue, the viewer itself) is fetched when the reader asks for the 3D.
+const ViewerPane = lazy(() => import("../viewer/ViewerPane.jsx"));
+
+function View3D({ pdbId, colourBy, focus, onClearFocus, mounted }) {
 
   return (
-    <div className={`view_3d${ready ? " view_3d_ready" : ""}`} data-src={src} data-entry={pdbId}
-         data-mounted={mounted ? "1" : undefined}>
-      <ViewSlot view="3d">
-        <p className="view_3d_offer">
-          {opening ? "Opening the 3D viewer…" : "The model is downloaded and its base pairs annotated in your browser."}
-        </p>
-        <button type="button" className="view_3d_start"
-                onClick={() => { setOpening(true); onStart(); }}>Show the 3D model</button>
-      </ViewSlot>
-      {mounted && <iframe className="view_3d_frame" title={`3D viewer of ${pdbId}`} src={src}
-                          onLoad={() => setReady(true)} />}
+    <div className="view_3d view_3d_inline" data-entry={pdbId} data-mounted={mounted ? "1" : undefined}>
+      {mounted
+        ? (
+          <Suspense fallback={<ViewSlot view="3d"><p>Opening the 3D viewer…</p></ViewSlot>}>
+            <ViewerPane pdbId={pdbId} colourBy={colourBy} focus={focus} onClearFocus={onClearFocus} />
+          </Suspense>
+        )
+        : (
+          <ViewSlot view="3d">
+            <p className="view_3d_offer">Opening the 3D viewer…</p>
+          </ViewSlot>
+        )}
     </div>
   );
 }

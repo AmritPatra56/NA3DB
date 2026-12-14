@@ -5,7 +5,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-ENV_TEST="${NA3DB_ENV_TEST:-../interface/.env.test}"
+# .env.test in the repo root, as section 7 of the README sets it up.
+ENV_TEST="${NA3DB_ENV_TEST:-.env.test}"
 LOG="$(mktemp)"
 trap 'rm -f "$LOG"' EXIT
 

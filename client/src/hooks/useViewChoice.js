@@ -3,7 +3,7 @@ import { askedView, keepView } from "../views.js";
 import { remember, remembered } from "../remember.js";
 import { LINKED_VIEW } from "../constants.js";
 
-export function useViewChoice(viewer, follow) {
+export function useViewChoice(viewer) {
   const [start] = useState(askedView);
   const [chosen, setChosen] = useState(null);
   const [mounted, setMounted] = useState(() => viewer && start === "3d");
@@ -15,7 +15,9 @@ export function useViewChoice(viewer, follow) {
   };
 
   return {
-    open: chosen ?? follow ?? start,
+    // What the reader picked, else what the address asked for: nothing
+    // else changes the view, and scrolling past a section no longer does.
+    open: chosen ?? start,
     linked,
     mounted,
     onShow: (view) => {

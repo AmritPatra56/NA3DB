@@ -7,7 +7,12 @@ nadb_pgdata/
 __pycache__/
 *.pyc
 db/citation_cache/
-viewer/
+# The retired iframe build of the viewer, if an older checkout still has one.
+# Anchored, or it would also hide client/src/viewer, the viewer's source.
+/viewer/
+# Moorhen's monomer library, the NAPAIR wasm and the curated pairs: 114 MB
+# of build output, synced from napair_browser rather than committed.
+public/moorhen/
 .DS_Store
 test-results/
 playwright-report/
