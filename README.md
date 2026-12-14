@@ -342,10 +342,17 @@ npm run dev
 
 Open <http://localhost:4000>. You should see **Entries (120)**.
 
+This gets you everything but the 3D view, which needs 114 MB of viewer files
+that are not in git and a folder of annotated CIF files to read: both are in
+[The 3D viewer](#the-3d-viewer). Until then the 3D tab says the viewer is not
+installed; the rest of the site does not depend on it.
+
 **If something goes wrong:**
 
 | you see | fix |
 | --- | --- |
+| the 3D tab says the viewer is not installed | `public/moorhen` is empty: see [The 3D viewer](#the-3d-viewer) |
+| 3D loads but the pane stays blank over plain HTTP | cross-origin isolation needs HTTPS or localhost |
 | `npm test` says `no password supplied` | `.env.test` is missing or has no `DB_PASSWORD` |
 | `permission denied for schema public` | the role does not own the database (step 1) |
 | the server stops with `client/dist/index.html` missing | build the pages first: `cd client && npm run build` |
@@ -535,6 +542,7 @@ new one instead.
 | file | what it does |
 | --- | --- |
 | `deploy/update.sh` | the update above |
+| `deploy/build_viewer_assets.sh` | builds the 3D viewer's 114 MB into `public/moorhen`, before an update |
 | `deploy/backup.sh` | a database dump into `/data/backups`, every Sunday night and after each data load, keeping the newest 4 |
 | `deploy/pull_copy.sh` | run on the laptop: a copy of what only the server has |
 | `deploy/restore_drill.sh` | run on the laptop: proves a dump restores, and how fast |
@@ -694,30 +702,87 @@ Michal's backup should copy `/data/backups` off the server (asked Dec 2026).
 
 ### The 3D viewer
 
-The **3D** view frames our own viewer: the Moorhen pane of the NAPAIR browser
-(`BASEPAIRING_WEB/napair_browser`). It downloads the entry from RCSB and
-annotates every base pair in WebAssembly, in the reader's tab. A build is
-117 MB, so it is not in this repository.
+The **3D** view is our own viewer, drawn in the page itself: the Moorhen pane
+of the NAPAIR browser (`napair_browser`, github.com/kubasvoboda4/NAPAIR_web),
+mounted as React components rather than framed. It reads this site's own
+`*_annotated.cif` files, so it downloads nothing from RCSB and the base pairs,
+NtC steps and sugar puckers it draws are the ones already in the file.
+
+Its runtime files are 114 MB and are not in this repository
+(`public/moorhen/`, gitignored):
+
+| part | size | where it comes from |
+| --- | --- | --- |
+| `MoorhenAssets/` | 73 MB | copied out of `node_modules` by napair_browser's `postinstall` |
+| `curated/` | 33 MB | committed in napair_browser's git |
+| `napair.js`, `.wasm`, `.data`, `napair-worker.js` | 8.6 MB | **em++ compiling NAPAIR_C**, which needs emsdk and a native gemmi build |
+
+**On the laptop**, with napair_browser built beside this repo:
 
 ```bash
-cd ../napair_browser
-npm install && npm run build          # writes dist/
-rm -rf ../na3db-react/viewer          # a rebuild cannot empty a live one
-cp -R dist ../na3db-react/viewer
+bash scripts/sync-viewer-assets.sh            # rsyncs ../napair_browser/dist into public/moorhen
+bash scripts/sync-viewer-assets.sh /other/dist   # or from a build somewhere else
 ```
 
-`viewer/` is gitignored but goes into the image, so shipping it is the
-ordinary `deploy/update.sh`. Or set `VIEWER_DIR=/path/to/napair_browser/dist`
-to use a build where it is.
+**On the server**, once, and again whenever napair_browser changes:
 
-- **Found once, at boot.** With no build, the 3D view says the viewer is not
-  installed. Install one and restart.
+```bash
+/opt/na3db/main/app/deploy/build_viewer_assets.sh
+```
+
+It pulls napair_browser, builds it in a throwaway Node container (the server
+keeps no Node of its own) and syncs the result into `public/moorhen`, which
+`deploy/update.sh` then copies into the image. `update.sh` stops with a
+message rather than shipping an image whose 3D view is missing.
+
+The wasm is the one piece it cannot build: `napair.js`, `.wasm` and `.data`
+are gitignored in napair_browser because they are derived from NAPAIR_C, and
+compiling them on the server would mean emsdk, a NAPAIR_C checkout and a
+native gemmi build. They are 8.6 MB, so they are copied up instead, once, and
+again after any `npm run wasm`:
+
+```bash
+scp public/moorhen/napair.{js,wasm,data} public/moorhen/napair-worker.js \
+    root@na3db.org:/opt/na3db/main/napair-wasm/
+```
+
+**The CIF files.** `CIF_DIR` names the directory of `{id}_annotated.cif`
+files the viewer reads (`{id}.cif` and `.gz` work too, either case). On the
+server they are `/data/cif_files`, outside the image, so `app.env` needs
+
+```
+CIF_DIR=/data/cif_files
+```
+
+and `update.sh` mounts that path read-only when it exists. Without `CIF_DIR`
+the route is off and the viewer falls back to downloading from RCSB.
+
+- **Found once, at boot.** With no `public/moorhen`, the 3D view says the
+  viewer is not installed. Install it and restart.
 - **Every page is cross-origin isolated** (`Cross-Origin-Opener-Policy:
   same-origin`, `Cross-Origin-Embedder-Policy: require-corp`). Moorhen needs
   `SharedArrayBuffer`, which only an isolated page gets, and React moves to a
   structure without a new page load. So **an image, script or font from
   another site cannot be added** unless it sends CORP or CORS headers.
-- **The frame loads only when a reader asks for 3D**, never on its own.
+- **Only over HTTPS or on localhost.** Cross-origin isolation needs a secure
+  context, so a test server reached by plain HTTP at an IP address shows the
+  pages but no 3D.
+- **Modified nucleotides** (PSU, 1MA, 5MC, 7MG, H2U and the rest) have no
+  dictionary in Moorhen's monomer library, and the CSP stops it fetching them
+  from GitHub, so tRNA-like entries draw without those residues. Shipping
+  them in `MoorhenAssets/monomers/<first letter>/<CODE>.cif` is the fix, not
+  done yet.
+- **It starts when the structure page opens**, and reads the file itself; the
+  WebAssembly runs only when a reader asks for something the file does not
+  already answer.
+
+### The thumbnails
+
+The card and tile pictures are 21,588 PNGs, 2 GB, rendered by PyMOL
+(`db/render_thumbnails.py`, on the `thumbnails-on-react` branch). They are in
+no git: on the server they are rendered into `/data/na3db/thumbs` and
+`update.sh` mounts that at `public/assets/thumbs` when it exists. A server
+without them shows the empty frames.
 
 ---
 
@@ -747,7 +812,6 @@ only shows what `/api` sends. Every page address returns the same
 | `gate.js` | lets only a few heavy requests run at once; the rest wait their turn, so a busy moment slows the site instead of breaking it |
 | `csp.js` | the browser may run only the scripts we wrote |
 | `client_error.js` | a page that breaks in a reader's browser is logged on the server |
-| `viewer_gzip.js` | sends the 3D viewer's big files compressed, made once per image build |
 | `help_texts.js` | the wording of every `?` note. Edit text here. |
 | `db.js` | the only file that opens a database connection |
 | `citations.json`, `taxonomy.json` | built from the data by the scripts in `db/` (section 8) |
@@ -788,8 +852,9 @@ only shows what `/api` sends. Every page address returns the same
 | `assets/` | fonts, icons, the favicon |
 | `cana.js` | the 15 CANA colours and names, shared by the server and the pages |
 
-**The 3D viewer**, in `viewer/`: a build of the NAPAIR browser, gitignored and
-installed by hand (section 9). Served at `/viewer/`.
+**The 3D viewer**: its React source is in `client/src/viewer/`, its 114 MB of
+runtime files in `public/moorhen/`, gitignored and installed by section 9.
+Served at `/moorhen`; the structures it reads come from `/cif/:id.cif`.
 
 ## 11. Adding a filter or a column
 
@@ -960,9 +1025,8 @@ The database takes 9.6 GB, 7.6 GB of it atom coordinates.
 - **Two structures have no confal score** (`2JJA`, `363D`). DNATCO gave none. Expected.
 - **Some molecule names miss a space** (`DNA-directedRNA polymerase`, 47 rows),
   as in the source data.
-- **The 3D view fetches its own coordinates.** The viewer downloads the entry
-  from RCSB and annotates it in WebAssembly, so it ignores the 7.6 GB of
-  atoms in our own database. A precalculated library served from here would
-  save both the download and the compute.
-- **The 3D viewer is light only**, so it stays white inside a dark page.
-- **The card pictures are empty frames**, kept for a snapshot of the 3D structure.
+- **3D does not read the atoms in our database.** It reads the annotated CIF
+  files instead (`CIF_DIR`), so the 7.6 GB of coordinates in Postgres are
+  still only used by the tables.
+- **Modified nucleotides are missing from the 3D view**, for want of their
+  dictionaries in the monomer library (section 9).

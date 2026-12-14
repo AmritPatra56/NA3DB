@@ -25,10 +25,12 @@ ENV NODE_ENV=production
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
+# public/moorhen comes with this copy: 114 MB of Moorhen assets, the NAPAIR
+# wasm and the curated pairs. It is gitignored, so `git pull` never brings it;
+# deploy/update.sh builds it from napair_browser before this image is built.
+# Without it the 3D view reports that the viewer is not installed.
 COPY . .
 COPY --from=client /build/client/dist ./client/dist
-# The 3D viewer's big binaries, gzipped once here instead of on every request (viewer_gzip.js).
-RUN node viewer_gzip.js viewer
 
 # The image's own unprivileged user: a break-in gets no root inside.
 USER node
