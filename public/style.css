@@ -4910,6 +4910,8 @@ html:has(.seqmap_dialog[open]) { overflow: hidden; }
     /* Too narrow to read beside a picture: the gap takes the full width. */
     .help_slot { float: none; width: 100%; margin-left: 0; margin-right: 0; }
     .help_table td:first-child { width: auto; }
+}
+
 /* <---------------------------search history (19.23)-----------------------------> */
 
 button.rail-item {
