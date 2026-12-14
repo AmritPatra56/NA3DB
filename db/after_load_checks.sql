@@ -8,19 +8,22 @@
 -- 1. Entries, finished marks and the search document; entries that lack rows in a table the pages need.
 --    Query 1 works on today's database. Some counts are expected to be above zero
 --    (entries without a citation record, entries without base pairs).
+--    no_title, no_citation_title and no_method also count empty values: the loader writes
+--    the row even when the file has '?' or '.', so a missing row alone never shows them.
 SELECT
   (SELECT count(*) FROM entry) AS entries,
   (SELECT count(*) FROM loaded_entries) AS loaded,
   (SELECT count(*) FROM entry WHERE id NOT IN (SELECT entry_id FROM loaded_entries)) AS partial_entries,
   (SELECT count(*) FROM doc) AS doc_rows,
-  (SELECT count(*) FROM entry e WHERE NOT EXISTS (SELECT 1 FROM struct s WHERE s.entry_id = e.id)) AS no_struct,
+  (SELECT count(*) FROM entry e WHERE NOT EXISTS (SELECT 1 FROM struct s WHERE s.entry_id = e.id AND btrim(s.title) <> '')) AS no_title,
   (SELECT count(*) FROM entry e WHERE NOT EXISTS (SELECT 1 FROM citation c WHERE c.entry_id = e.id)) AS no_citation,
+  (SELECT count(*) FROM entry e WHERE NOT EXISTS (SELECT 1 FROM citation c WHERE c.entry_id = e.id AND btrim(c.title) <> '')) AS no_citation_title,
   (SELECT count(*) FROM entry e WHERE NOT EXISTS (SELECT 1 FROM entity x WHERE x.entry_id = e.id)) AS no_entity,
   (SELECT count(*) FROM entry e WHERE NOT EXISTS (SELECT 1 FROM struct_asym sa WHERE sa.entry_id = e.id)) AS no_asym,
   (SELECT count(*) FROM entry e WHERE NOT EXISTS (SELECT 1 FROM pdbx_poly_seq_scheme p WHERE p.entry_id = e.id)) AS no_seq_scheme,
   (SELECT count(*) FROM entry e WHERE NOT EXISTS (SELECT 1 FROM pdbx_struct_oper_list o WHERE o.entry_id = e.id)) AS no_oper_list,
   (SELECT count(*) FROM entry e WHERE NOT EXISTS (SELECT 1 FROM pdbx_struct_assembly a WHERE a.entry_id = e.id)) AS no_assembly,
-  (SELECT count(*) FROM entry e WHERE NOT EXISTS (SELECT 1 FROM exptl x WHERE x.entry_id = e.id)) AS no_exptl,
+  (SELECT count(*) FROM entry e WHERE NOT EXISTS (SELECT 1 FROM exptl x WHERE x.entry_id = e.id AND btrim(x.method) <> '')) AS no_method,
   (SELECT count(*) FROM entry e WHERE NOT EXISTS (SELECT 1 FROM ndb_base_pair_overall n WHERE n.entry_id = e.id)) AS no_napair,
   (SELECT count(*) FROM entry e WHERE NOT EXISTS (SELECT 1 FROM atom_site a WHERE a.entry_id = e.id)) AS no_atoms;
 
