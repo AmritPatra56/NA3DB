@@ -749,6 +749,50 @@ scp public/moorhen/napair.{js,wasm,data} public/moorhen/napair-worker.js \
     root@na3db.org:/opt/na3db/main/napair-wasm/
 ```
 
+The **3D** view is our own viewer, drawn in the page itself: the Moorhen pane
+of the NAPAIR browser (`napair_browser`, github.com/kubasvoboda4/NAPAIR_web),
+mounted as React components rather than framed. It reads this site's own
+`*_annotated.cif` files, so it downloads nothing from RCSB and the base pairs,
+NtC steps and sugar puckers it draws are the ones already in the file.
+
+Its runtime files are 114 MB and are not in this repository
+(`public/moorhen/`, gitignored):
+
+| part | size | where it comes from |
+| --- | --- | --- |
+| `MoorhenAssets/` | 73 MB | copied out of `node_modules` by napair_browser's `postinstall` |
+| `curated/` | 33 MB | committed in napair_browser's git |
+| `napair.js`, `.wasm`, `.data`, `napair-worker.js` | 8.6 MB | **em++ compiling NAPAIR_C**, which needs emsdk and a native gemmi build |
+
+**On the laptop**, with napair_browser built beside this repo:
+
+```bash
+bash scripts/sync-viewer-assets.sh            # rsyncs ../napair_browser/dist into public/moorhen
+bash scripts/sync-viewer-assets.sh /other/dist   # or from a build somewhere else
+```
+
+**On the server**, once, and again whenever napair_browser changes:
+
+```bash
+/opt/na3db/main/app/deploy/build_viewer_assets.sh
+```
+
+It pulls napair_browser, builds it in a throwaway Node container (the server
+keeps no Node of its own) and syncs the result into `public/moorhen`, which
+`deploy/update.sh` then copies into the image. `update.sh` stops with a
+message rather than shipping an image whose 3D view is missing.
+
+The wasm is the one piece it cannot build: `napair.js`, `.wasm` and `.data`
+are gitignored in napair_browser because they are derived from NAPAIR_C, and
+compiling them on the server would mean emsdk, a NAPAIR_C checkout and a
+native gemmi build. They are 8.6 MB, so they are copied up instead, once, and
+again after any `npm run wasm`:
+
+```bash
+scp public/moorhen/napair.{js,wasm,data} public/moorhen/napair-worker.js \
+    root@na3db.org:/opt/na3db/main/napair-wasm/
+```
+
 **The CIF files.** `CIF_DIR` names the directory of `{id}_annotated.cif`
 files the viewer reads (`{id}.cif` and `.gz` work too, either case). On the
 server they are `/data/cif_files`, outside the image, so `app.env` needs
@@ -1052,7 +1096,6 @@ and more memory would fix it; both were asked for in December 2026.
   still only used by the tables.
 - **Modified nucleotides are missing from the 3D view**, for want of their
   dictionaries in the monomer library (section 9).
-=======
 - **Questions for Kuba:** free nucleotides are written `?` where `.` is
   usual; `1BJ6` and `9FVD` have no NAPASCO_global though their pairs are
   scored; `8UYJ` has a model 20 in NApair but atoms only in models 1 to 19

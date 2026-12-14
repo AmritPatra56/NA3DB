@@ -19,6 +19,7 @@ export function routeOf(pathname) {
   if (page === "/") return { name: "landing" };
   if (page === "/search") return { name: "search" };
   if (page === "/report") return { name: "report" };
+  if (page === "/help") return { name: "help" };
   if (Object.hasOwn(UNWRITTEN, page.slice(1))) return { name: "unwritten" };
   return { name: "missing" };
 }
@@ -43,7 +44,7 @@ export function redirectOf(pathname, search) {
 export function railOf(route, search) {
   if (route.name === "landing") return { active: null, report: false, carry: "" };
   if (route.name === "report") return { active: "report", report: true, carry: search };
-  if (route.name === "error" || route.name === "missing" || route.name === "unwritten") return { active: null, report: true, carry: "" };
+  if (route.name === "error" || route.name === "missing" || route.name === "unwritten" || route.name === "help") return { active: null, report: true, carry: "" };
   if (route.name === "structure") return { active: "search", report: true, carry: "?entry_id=" + encodeURIComponent(route.id.toUpperCase()) };
   return { active: "search", report: true, carry: search };
 }

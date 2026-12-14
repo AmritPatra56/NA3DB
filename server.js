@@ -13,6 +13,7 @@ import { client_error_line, log_budget } from "./client_error.js";
 import { page_policy } from "./csp.js";
 import { build_assembly } from "./assembly.js";
 import help from "./help_texts.js";
+import { LEVELS } from "./help_guide.js";
 import { citation_ris, citation_bibtex, citation_text, unpublished, short_name, full_name } from "./cite.js";
 import { did_you_mean, box_suggestions, warm_box_names } from "./suggest.js";
 import { public_registry, columns_answering, POLYMER_TYPE_ALIASES, ID_MAX } from "./filters.js";
@@ -127,6 +128,12 @@ app.get("/api/fields", (req, res) => {
 
 app.get("/api/help", (req, res) => {
     res.json(help);
+});
+
+// The long help, all three depths at once: 25 KB of wording, read once by
+// /help, where the reader switches between the levels without fetching again.
+app.get("/api/help/guide", (req, res) => {
+    res.json(LEVELS);
 });
 
 app.get("/api/pill_counts", async (req, res) => {
