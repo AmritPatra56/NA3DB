@@ -6,7 +6,7 @@ import { search_entries, export_entries, export_molecules, export_ligands, expor
          entry_residues, ligand_suggestions, nonstandard_suggestions, organism_suggestions, pill_counts, database_stats, browse_counts,
          same_sequence, same_sequence_count, compare_same_sequence, same_sequence_summaries, sequence_index, entry_ntc_classes, entry_assemblies, entry_napasco,
          entry_layouts_2d, ids_not_found } from "./search.js";
-import { query, DatabaseUnavailable } from "./db.js";
+import { query, DatabaseUnavailable, with_download_time } from "./db.js";
 import { gate } from "./gate.js";
 import { client_error_line, log_budget } from "./client_error.js";
 import { page_policy } from "./csp.js";
@@ -503,13 +503,14 @@ app.get("/api/same_sequence/summaries", async (req, res) => {
     res.json({ summaries: await same_sequence_summaries(ref, chains) });
 });
 
-// A structures export holds 2 of the 10 database connections, the others 1,
-// so 2 at a time leaves at least 6 for everyone browsing. A zip download asks
-// for 4 at once and simply waits its turn; a flood is turned away.
+// An export holds 1 of the 10 database connections, so 2 at a time leaves 8
+// for everyone browsing. A zip download asks for 4 at once and simply waits
+// its turn, up to a minute as a cold download may take that long (18.24);
+// a flood is turned away. nginx waits 130 s on /api/export.
 export const export_gate = gate({
     slots: 2,
     queue_max: 20,
-    wait_ms: 15000,
+    wait_ms: 60000,
     message: "Too many downloads at once. Please try again in a few seconds."
 });
 app.use("/api/export", export_gate);
@@ -522,7 +523,7 @@ app.get("/api/export", async (req, res) => {
         return;
     }
 
-    res.json(await export_entries(req.query));
+    res.json(await with_download_time((q) => export_entries(req.query, q)));
 });
 
 app.get("/api/export/molecules", async (req, res) => {
@@ -533,7 +534,7 @@ app.get("/api/export/molecules", async (req, res) => {
         return;
     }
 
-    res.json(await export_molecules(req.query));
+    res.json(await with_download_time((q) => export_molecules(req.query, q)));
 });
 
 app.get("/api/export/ligands", async (req, res) => {
@@ -544,7 +545,7 @@ app.get("/api/export/ligands", async (req, res) => {
         return;
     }
 
-    res.json(await export_ligands(req.query));
+    res.json(await with_download_time((q) => export_ligands(req.query, q)));
 });
 
 app.get("/api/export/dbn", async (req, res) => {
@@ -555,7 +556,7 @@ app.get("/api/export/dbn", async (req, res) => {
         return;
     }
 
-    res.json(await export_dot_brackets(req.query));
+    res.json(await with_download_time((q) => export_dot_brackets(req.query, q)));
 });
 
 const client_error_budget = log_budget(30);

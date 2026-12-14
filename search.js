@@ -502,20 +502,18 @@ export async function browse_counts() {
     return groups;
 }
 
-export async function export_entries(query_params) {
+export async function export_entries(query_params, q = query) {
     let { where, values } = build_where(query_params);
 
     let sort = sort_by(as_text(query_params.sort));
     let order = order_of(sort);
 
-    let [rows, counted] = await Promise.all([
-        query(`SELECT ${STRUCTURE_COLUMNS} ${ENTRY_JOINS}
-               WHERE ${where}
-               ORDER BY ${order}
-               LIMIT ${EXPORT_LIMIT}`, values),
-
-        query(`SELECT count(*) AS n FROM entry e WHERE ${where}`, values)
-    ]);
+    // One after the other: q may be one connection.
+    let rows = await q(`SELECT ${STRUCTURE_COLUMNS} ${ENTRY_JOINS}
+                         WHERE ${where}
+                         ORDER BY ${order}
+                         LIMIT ${EXPORT_LIMIT}`, values);
+    let counted = await q(`SELECT count(*) AS n FROM entry e WHERE ${where}`, values);
 
     let total = Number(counted.rows[0].n);
 

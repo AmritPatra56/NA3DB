@@ -5,7 +5,7 @@ import { COLUMNS, REPORT_TABLES, REPORT_KEY, report_fields, public_registry, LIG
 import { export_entries, export_molecules, export_ligands, export_dot_brackets } from "./search.js";
 import { dot_bracket_record } from "./detail.js";
 import app from "./server.js";
-import { close, query, transaction } from "./db.js";
+import { close, query, transaction, with_download_time } from "./db.js";
 import { insert_napair_pairs } from "./napair_rows.js";
 
 let base;
@@ -422,3 +422,18 @@ test("?table= alone is not a search and does not open the report", async () => {
     assert.equal(res.status, 302);
 });
 
+
+// On the full archive a cold download reads from a slow disk: tRNA's 2,206 structures took 25 to 55 s (18.24).
+test("a download may take a minute, a page still stops at 15 s (18.24)", async () => {
+    let shown = await with_download_time((q) => q("SHOW statement_timeout"));
+    assert.equal(shown.rows[0].statement_timeout, "1min");
+    assert.equal((await query("SHOW statement_timeout")).rows[0].statement_timeout, "15s");
+});
+
+test("every download runs its queries on the connection it is given (18.24)", async () => {
+    for (const run of [export_entries, export_molecules, export_ligands, export_dot_brackets]) {
+        let seen = 0;
+        await run({ entry_id: "1EHZ" }, (text, values) => { seen++; return query(text, values); });
+        assert.ok(seen > 0, run.name);
+    }
+});

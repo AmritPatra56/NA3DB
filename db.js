@@ -70,6 +70,15 @@ export async function transaction(work) {
     }
 }
 
+// A download may wait for the slow disk where a page must not: 60 s instead of 15 (18.24).
+// nginx waits 130 s on /api/export: up to a minute in the queue, then this.
+export function with_download_time(work) {
+    return transaction(async (q) => {
+        await q("SET LOCAL statement_timeout = '60s'");
+        return work(q);
+    });
+}
+
 export function close() {
     return pool.end();
 }
