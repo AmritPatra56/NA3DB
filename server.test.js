@@ -3,7 +3,7 @@ import assert from "node:assert";
 import { FILTERS, COLUMNS, TEXT_FILTERS, PILL_FILTERS, BROWSE, MODIFICATIONS, ANALOGS, RESOLUTION_BANDS, IS_ION } from "./filters.js";
 import { once } from "node:events";
 import { readFileSync } from "node:fs";
-import app, { cited_rows, viewer_installed, pairs_reply } from "./server.js";
+import app, { cited_rows, viewer_installed, pairs_reply, SUMMARIES_MAX } from "./server.js";
 import { close as close_db, query } from "./db.js";
 import { find_entry, entry_contents, entry_residues, entry_citation, entry_base_pairs, entry_ntc_classes, browse_counts, build_where, kingdom_organisms, BROWSE_TOP } from "./search.js";
 import { lineage_of, name_key } from "./taxonomy.js";
@@ -1032,6 +1032,17 @@ test("the compare API takes two different chains as ENTRY:CHAIN", async () => {
     assert.equal(same.status, 400);
     assert.deepEqual(await same.json(), { error: "Pick two different chains" });
     assert.equal((await get("?a=ZZZZ:A&b=4TNA:A")).status, 404);
+});
+
+test("the next rows of a same-sequence table are compared on asking, a page at a time (18.23)", async () => {
+    let get = (qs) => fetch(base + "/api/same_sequence/summaries" + qs);
+    let many = Array.from({ length: SUMMARIES_MAX + 1 }, (_, n) => `1AAA:${n}`).join(",");
+    for (const qs of ["", "?ref=4TNA:A", "?ref=4TNA&chains=4TNA:A", "?ref=4TNA:A&chains=4TNA", `?ref=4TNA:A&chains=${many}`]) {
+        assert.equal((await get(qs)).status, 400, qs);
+    }
+    let res = await get("?ref=4TNA:A&chains=1EHZ:A,ZZZZ:A");
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { summaries: {} }, "only chains with the same sequence are compared");
 });
 
 // Every @media block for the side-by-side width: full screen has its own as well as the main one.

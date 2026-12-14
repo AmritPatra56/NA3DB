@@ -3,6 +3,7 @@ import { useState } from "react";
 import { cardParts, entryHref } from "../resultCard.js";
 import { go } from "../address.js";
 import SeqMatch from "./SeqMatch.jsx";
+import StructureThumb from "./StructureThumb.jsx";
 
 function ResultCard({ entry }) {
   const [more, setMore] = useState(false);
@@ -16,7 +17,7 @@ function ResultCard({ entry }) {
 
   return (
     <article className={more ? "result_card show_more" : "result_card"} data-id={entry.pdb_id} onClick={open}>
-      <div className="card_picture" aria-hidden="true"></div>
+      <div className="card_picture" aria-hidden="true"><StructureThumb pdbId={entry.pdb_id} /></div>
       <div className="card_head">
         <h3 className="card_id">
           <Link to={href}>{entry.pdb_id}</Link>

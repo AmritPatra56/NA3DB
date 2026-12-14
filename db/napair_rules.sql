@@ -10,6 +10,9 @@
 -- These are the rules that need more than one row.
 --
 -- Format: "-- rule: <name> | <rule or note> | <what must be true>" then the query.
+--
+-- A free nucleotide has no residue number (025); its chain alone names it, so
+-- rules that compare residues read an empty number as 0, which no chain uses.
 
 -- rule: overall_counts_match_rows | rule | The entry's pair, verdict and unpaired counts equal its rows (verdict counts may be empty only when there are no pairs)
 SELECT o.entry_id, o.number_of_basepairs, c.pairs, c.preferred, c.of_concern, c.not_applicable, c.unpaired
@@ -97,7 +100,7 @@ WHERE NOT EXISTS (SELECT 1 FROM ndb_base_pair_annotation_curated a WHERE a.base_
 
 -- rule: pair_not_with_itself | rule | A nucleotide never pairs with itself
 SELECT entry_id, id FROM ndb_base_pair_list
-WHERE (label_asym_id_1, label_seq_id_1, label_comp_id_1, struct_oper_id_1) = (label_asym_id_2, label_seq_id_2, label_comp_id_2, struct_oper_id_2)
+WHERE (label_asym_id_1, coalesce(label_seq_id_1, 0), label_comp_id_1, struct_oper_id_1) = (label_asym_id_2, coalesce(label_seq_id_2, 0), label_comp_id_2, struct_oper_id_2)
   AND label_alt_id_1 IS NOT DISTINCT FROM label_alt_id_2;
 
 -- rule: pair_listed_once | rule | The same two nucleotides, in the same order, are one pair, not two
@@ -114,10 +117,10 @@ HAVING count(*) > 1;
 -- rule: never_paired_and_unpaired | rule | A nucleotide in a pair is not also listed as unpaired in the same model
 SELECT u.entry_id, u.pdb_model_num, u.label_asym_id, u.label_seq_id, u.label_comp_id
 FROM ndb_base_unpaired_list u
-JOIN (SELECT entry_id, pdb_model_num, label_asym_id_1 asym, label_seq_id_1 seq, label_comp_id_1 comp, label_alt_id_1 alt FROM ndb_base_pair_list
+JOIN (SELECT entry_id, pdb_model_num, label_asym_id_1 asym, coalesce(label_seq_id_1, 0) seq, label_comp_id_1 comp, label_alt_id_1 alt FROM ndb_base_pair_list
       UNION
-      SELECT entry_id, pdb_model_num, label_asym_id_2, label_seq_id_2, label_comp_id_2, label_alt_id_2 FROM ndb_base_pair_list) p
-  ON (p.entry_id, p.pdb_model_num, p.asym, p.seq, p.comp) = (u.entry_id, u.pdb_model_num, u.label_asym_id, u.label_seq_id, u.label_comp_id)
+      SELECT entry_id, pdb_model_num, label_asym_id_2, coalesce(label_seq_id_2, 0), label_comp_id_2, label_alt_id_2 FROM ndb_base_pair_list) p
+  ON (p.entry_id, p.pdb_model_num, p.asym, p.seq, p.comp) = (u.entry_id, u.pdb_model_num, u.label_asym_id, coalesce(u.label_seq_id, 0), u.label_comp_id)
  AND p.alt IS NOT DISTINCT FROM u.label_alt_id;
 
 -- rule: author_numbers_match_structure | rule | The author chain and number NApair gives each nucleotide are the structure's own
@@ -145,9 +148,19 @@ JOIN base b2 ON b2.code = l.label_comp_id_2
 WHERE b1.letter IN ('A', 'G', 'C', 'U') AND b2.letter IN ('A', 'G', 'C', 'U')
   AND split_part(a.class, '_', 2) <> b1.letter || '-' || b2.letter;
 
+-- rule: free_nucleotide_is_nonpolymer | rule | A nucleotide with no residue number is a free nucleotide: the compound of a non-polymer entity, on that entity's own chain
+SELECT x.entry_id, x.what, x.asym, x.ent, x.comp
+FROM (SELECT entry_id, 'pair ' || id || ' first' what, label_asym_id_1 asym, label_entity_id_1 ent, label_comp_id_1 comp FROM ndb_base_pair_list WHERE label_seq_id_1 IS NULL
+      UNION ALL
+      SELECT entry_id, 'pair ' || id || ' second', label_asym_id_2, label_entity_id_2, label_comp_id_2 FROM ndb_base_pair_list WHERE label_seq_id_2 IS NULL
+      UNION ALL
+      SELECT entry_id, 'unpaired ' || id, label_asym_id, label_entity_id, label_comp_id FROM ndb_base_unpaired_list WHERE label_seq_id IS NULL) x
+WHERE NOT EXISTS (SELECT 1 FROM pdbx_entity_nonpoly n JOIN struct_asym s ON (s.entry_id, s.entity_id) = (n.entry_id, n.entity_id)
+                  WHERE (n.entry_id, n.entity_id, n.comp_id, s.id) = (x.entry_id, x.ent, x.comp, x.asym));
+
 -- rule: pair_listed_again_reversed | note | The same two nucleotides listed a second time in the other order, as a separate pair with its own annotation (question for Kuba)
 SELECT a.entry_id, a.id, b.id reversed_id FROM ndb_base_pair_list a
 JOIN ndb_base_pair_list b ON a.entry_id = b.entry_id AND a.pdb_model_num = b.pdb_model_num AND a.id < b.id
- AND (a.label_asym_id_1, a.label_seq_id_1, a.label_comp_id_1, a.struct_oper_id_1, a.label_asym_id_2, a.label_seq_id_2, a.label_comp_id_2, a.struct_oper_id_2)
-   = (b.label_asym_id_2, b.label_seq_id_2, b.label_comp_id_2, b.struct_oper_id_2, b.label_asym_id_1, b.label_seq_id_1, b.label_comp_id_1, b.struct_oper_id_1)
+ AND (a.label_asym_id_1, coalesce(a.label_seq_id_1, 0), a.label_comp_id_1, a.struct_oper_id_1, a.label_asym_id_2, coalesce(a.label_seq_id_2, 0), a.label_comp_id_2, a.struct_oper_id_2)
+   = (b.label_asym_id_2, coalesce(b.label_seq_id_2, 0), b.label_comp_id_2, b.struct_oper_id_2, b.label_asym_id_1, coalesce(b.label_seq_id_1, 0), b.label_comp_id_1, b.struct_oper_id_1)
  AND a.label_alt_id_1 IS NOT DISTINCT FROM b.label_alt_id_2 AND a.label_alt_id_2 IS NOT DISTINCT FROM b.label_alt_id_1;

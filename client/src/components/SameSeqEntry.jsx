@@ -2,10 +2,10 @@ import { Link } from "react-router";
 import LongTitle from "./LongTitle.jsx";
 import { BEST_NOTE, VERDICT_ICON, methodShort, modelled, resolution } from "../sameSeq.js";
 
-function SameSeqEntry({ e, refId, best, pressed, hidden, onRow }) {
+function SameSeqEntry({ e, refId, best, pressed, failed, onRow }) {
   const res = resolution(e.resolution);
   return (
-    <tbody className={`ss_entry${hidden !== undefined ? " ss_more" : ""}`} hidden={hidden}>
+    <tbody className="ss_entry">
       {e.chains.map((c, n) => (
         <tr key={c.id} className={c.id === refId ? "ss_ref" : undefined}>
           {n === 0 && (
@@ -26,6 +26,7 @@ function SameSeqEntry({ e, refId, best, pressed, hidden, onRow }) {
           </td>
           <td className="ss_vs" data-th="Compared">
             {c.id === refId ? <span className="ss_self">the chain compared against</span>
+              : !c.summary ? <span className="ss_dim">{failed ? "Could not compare" : "Comparing…"}</span>
               : <span className={`ss_verdict ss_v_${c.summary.verdict}`}><b aria-hidden="true">{VERDICT_ICON[c.summary.verdict]}</b>{c.summary.headline}</span>}
           </td>
           <td className="ss_act">

@@ -1912,6 +1912,10 @@ UPDATE entry e SET has_nonstandard_residue = EXISTS (
     JOIN chem_comp cc ON cc.id = eps.mon_id
     WHERE eps.entry_id = e.id AND ep.type ILIKE '%nucleotide%' AND cc.mon_nstd_flag = 'n');
 UPDATE entry SET analog_families = analog_families_of(id);
+UPDATE entry SET atom_count = atom_count_of(id);
+INSERT INTO chain_numbers SELECT * FROM chain_numbers_calc;
+-- Every seeded entry is complete; one missing from here counts as a partial load.
+INSERT INTO loaded_entries (entry_id, source) SELECT id, lower(id) || '.cif' FROM entry ON CONFLICT (entry_id) DO NOTHING;
 COMMIT;
 
 -- The search box reads the doc materialized view, which is a copy built when

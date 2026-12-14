@@ -105,6 +105,16 @@ def table_columns(cur) -> dict:
     return {t: set(cols) for t, cols in cur.fetchall()}
 
 
+def rule_sql(name: str) -> str:
+    """The query of one rule in napair_rules.sql."""
+    part = (Path(__file__).resolve().parent / "napair_rules.sql").read_text().split(f"\n-- rule: {name} |")[1]
+    body = part.split("\n-- rule: ")[0].split("\n")[1:]
+    return "\n".join(l for l in body if not l.startswith("--")).strip().rstrip(";")
+
+
+FREE_SQL = rule_sql("free_nucleotide_is_nonpolymer")
+
+
 def load_entry(conn, eid: str, data: dict, known: dict, reload: bool) -> dict:
     """Writes one entry in one transaction. Returns {table: rows}.
 
@@ -139,6 +149,11 @@ def load_entry(conn, eid: str, data: dict, known: dict, reload: bool) -> dict:
             n = cur.fetchone()[0]
             if n != counts[t]:
                 raise ValueError(f"{t}: {n} rows in the database, {counts[t]} in the file")
+        # An empty residue number skips the residue foreign key; only a free nucleotide may have one.
+        cur.execute(f"SELECT what FROM ({FREE_SQL}) x WHERE entry_id = %s", (eid,))
+        bad = [r[0] for r in cur.fetchall()]
+        if bad:
+            raise ValueError(f"no residue number, and not a free nucleotide of a non-polymer entity: {', '.join(bad[:5])}")
         return counts
 
 

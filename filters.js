@@ -956,10 +956,8 @@ export const COLUMNS = [
     {
         key: "atom_count", label: "Atoms", group: "Contents",
         scope: "detail", thousands: true,
-        select: `(SELECT count(*) FROM atom_site t
-                   WHERE t.entry_id = e.id
-                     AND t.pdbx_pdb_model_num = 1
-                     AND t.label_comp_id NOT IN ('HOH', 'DOD'))::int`
+        // Stored at load (migration 026): counting atom_site here took 58 s on a cold ribosome.
+        select: `e.atom_count`
     },
 
     {

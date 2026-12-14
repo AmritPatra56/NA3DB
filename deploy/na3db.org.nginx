@@ -73,6 +73,8 @@ server {
     location /api/export {
         limit_req  zone=na3db_export burst=10 nodelay;
         limit_conn na3db_conn 4;
+        # A download may wait a minute for its turn and run a minute (18.24).
+        proxy_read_timeout 130s;
         proxy_pass http://127.0.0.1:4100;
     }
 

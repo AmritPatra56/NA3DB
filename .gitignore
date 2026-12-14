@@ -22,3 +22,4 @@ layouts/
 load-report-*.tsv
 # result page thubmanils, generateed by dedicated scripts, not needed in the repo.
 public/assets/thumbs/
+
