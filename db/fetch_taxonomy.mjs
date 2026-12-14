@@ -1,6 +1,8 @@
 // Writes taxonomy.json from NCBI Taxonomy for every taxon in the database. Run: node --env-file=.env db/fetch_taxonomy.mjs
+// Or from a list of taxon ids, one per line, taken from another database (the live one):
+//   node db/fetch_taxonomy.mjs --ids taxids.txt
 
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { query, close } from "../db.js";
 
 const EFETCH = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi";
@@ -50,7 +52,14 @@ async function fetch_batch(ids) {
         .map((m) => parse(m[1].replaceAll("LTaxon>", "Taxon>")));
 }
 
-let ids = (await query(TAXIDS)).rows.map((r) => Number(r.t));
+let from_file = process.argv.indexOf("--ids");
+let ids;
+if (from_file > 0) {
+    ids = readFileSync(process.argv[from_file + 1], "utf8").split(/\s+/).filter(Boolean).map(Number);
+    if (ids.some((id) => !Number.isInteger(id))) throw new Error("--ids: one taxon id per line");
+} else {
+    ids = (await query(TAXIDS)).rows.map((r) => Number(r.t));
+}
 await close();
 
 let taxa = {};
