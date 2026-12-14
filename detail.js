@@ -822,18 +822,25 @@ export function ntc_section(classes) {
     let unassigned = by_cana.get("NAN")?.reduce((t, c) => t + c.n, 0) ?? 0;
     let assigned = families.reduce((t, f) => t + f.n, 0) - unassigned;
     let key = Object.entries(NTC_CLASS_COLOURS).map(([code, colour]) => ({ code, name: NTC_CLASS_NAMES[code], background: colour }));
-    return { families, assigned, unassigned, key };
+    return { families, assigned, unassigned, key, model: classes[0]?.model ?? null, models: classes[0]?.models ?? 0 };
 }
 
 // NAPASCO for NApair's pairs (12.10). pairs counts pairs; the three ratings count annotations,
 // and a pair can carry two, so they need not add up to pairs (Kuba, Dec 3).
 // No block when NApair found no pairs. The per-model list only for ensembles.
 // unpaired: the nucleotides in no pair in the model the page shows, so the count can light them up (13.1).
-export function napasco_section(overall, models, unpaired = []) {
+// shown: the model the page draws. With many models, its own pairs and unpaired, and the range of
+// pairs across the models when they differ (20.7): totals over an ensemble count no real molecule.
+export function napasco_section(overall, models, unpaired = [], shown = null) {
     if (!overall?.pairs) return null;
     let counts = (r) => ({ score: r.score, pairs: r.pairs, preferred: r.preferred ?? 0, of_concern: r.of_concern ?? 0,
                            not_applicable: r.not_applicable ?? 0, unpaired: r.unpaired ?? 0 });
+    let own = models.length > 1 ? models.find((m) => m.model === shown) : null;
+    let pairs = models.map((m) => m.pairs ?? 0);
+    let [min, max] = [Math.min(...pairs), Math.max(...pairs)];
     return { ...counts(overall),
+             shown: own ? { model: own.model, pairs: own.pairs ?? 0, unpaired: own.unpaired ?? 0 } : null,
+             range: models.length > 1 && min !== max ? { min, max } : null,
              unpaired_at: unpaired.map((u) => ({ at: `${u.label} ${u.pos}`, chain: u.chain, res: u.res })),
              models: models.length > 1 ? [...models].sort((x, y) => x.model - y.model).map((m) => ({ model: m.model, ...counts(m) })) : [] };
 }

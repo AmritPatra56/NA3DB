@@ -12,6 +12,10 @@ import { number, counted } from "../format.js";
 // group: the count picked to light up in the views (13.1); its line sits under the part it came from.
 function BasePairs({ pdbId, colourBy, bp, napasco, view, expanded, onExpand, onCollapse, rowOn, find, onShowPair, onFindRow, group }) {
   const extra = bp.links.slice(bp.links_shown);
+  // Many models (NMR): the shown model's unpaired, not all models' together (20.7).
+  const shown = napasco?.shown;
+  const unpaired = shown ? shown.unpaired : napasco?.unpaired;
+  const models = napasco?.models.length ?? 0;
   const pickProps = { lit: group.pick, onPick: group.onPick };
   const [groupsOpen, setGroupsOpen] = useState(false);
   const groups = useMemo(() => baseGroups(bp.rows, Boolean(bp.sentence)), [bp.rows, bp.sentence]);
@@ -33,8 +37,10 @@ function BasePairs({ pdbId, colourBy, bp, napasco, view, expanded, onExpand, onC
         <div className="bp_line">
           {counted(bp.total, "pair", "pairs")}
           {napasco && <> · {napasco.unpaired_at?.length
-            ? <CountPick pick={{ by: "unpaired" }} title="Show these nucleotides in the views" {...pickProps}>{number(napasco.unpaired)} unpaired</CountPick>
-            : <>{number(napasco.unpaired)} unpaired</>}</>}
+            ? <CountPick pick={{ by: "unpaired" }} title="Show these nucleotides in the views" {...pickProps}>{number(unpaired)} unpaired</CountPick>
+            : <>{number(unpaired)} unpaired</>}</>}
+          {shown && <> in model {shown.model} of {number(models)}</>}
+          {napasco?.range && <> · {number(napasco.range.min)} to {number(napasco.range.max)} pairs across the {number(models)} models</>}
           <span className="bp_dim"> · Leontis–Westhof classes from NApair</span>
         </div>
         <div className="pair_bar" role="img" aria-label={bp.bar.map((b) => `${b.n} ${b.label}`).join(", ")}>

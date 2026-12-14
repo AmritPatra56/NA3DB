@@ -1150,12 +1150,21 @@ export function missing_runs(missing) {
     return runs.map(({ from_seq, to_seq, ...run }) => ({ ...run, seq: from_seq }));
 }
 
+// Only the model the sequence map draws (entry_residues' steps): an NMR ensemble is one molecule
+// in many shapes, and 1ANR's 20 models counted 560 steps for its 28 (20.7). Each row says which model of how many.
 export async function entry_ntc_classes(id, q = query) {
     let result = await q(
-        `SELECT s.assigned_ntc AS ntc, s.assigned_cana AS cana, count(*)::int AS n
+        `WITH st AS (SELECT t.id, coalesce(t.pdb_model_number, 1) AS model
+                       FROM ndb_struct_ntc_step t
+                      WHERE t.entry_id = (SELECT e.id FROM entry e WHERE UPPER(e.id) = UPPER($1))),
+              shown AS (SELECT min(model) AS model, count(DISTINCT model)::int AS models FROM st)
+         SELECT s.assigned_ntc AS ntc, s.assigned_cana AS cana, count(*)::int AS n,
+                shown.model, shown.models
            FROM ndb_struct_ntc_step_summary s
+           JOIN st ON st.id = s.step_id
+           JOIN shown ON shown.model = st.model
           WHERE s.entry_id = (SELECT e.id FROM entry e WHERE UPPER(e.id) = UPPER($1))
-          GROUP BY 1, 2`,
+          GROUP BY 1, 2, 4, 5`,
         [as_text(id).trim()]
     );
     return result.rows;

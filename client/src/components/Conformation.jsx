@@ -10,16 +10,18 @@ function Conformation({ rows, ntc, group }) {
   const segs = classSegments(ntc);
   const total = segs.reduce((t, s) => t + s.n, 0);
   const nan = segs.find((s) => s.key === "N")?.n ?? 0;
+  // Many models: the steps are the model the sequence map draws; DNATCO's confal is for all of them (20.7).
+  const many = ntc?.models > 1;
   const facts = [
     value("confal_percentile") != null && `Confal percentile ${value("confal_percentile")}`,
-    `${value("ntc_step_count") ?? number(total)} NtC steps`,
+    many ? `${number(total)} NtC steps in model ${ntc.model} of ${number(ntc.models)}` : `${value("ntc_step_count") ?? number(total)} NtC steps`,
     nan > 0 && `${number(nan)} with no NtC class`,
   ].filter(Boolean).join(" · ");
   return (
     <div className="bp_box">
       <div className="bp_heading">1. How good is the backbone (confal)</div>
       <div className="napasco_block">
-        {value("confal_score") != null && <div className="napasco_score"><b>{value("confal_score")}</b><span>confal score</span></div>}
+        {value("confal_score") != null && <div className="napasco_score"><b>{value("confal_score")}</b><span>confal score{many && `, all ${number(ntc.models)} models`}</span></div>}
         <div className="napasco_side">
           <div className="bp_line bp_dim">{facts}</div>
           {total > 0 && (

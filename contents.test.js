@@ -3,7 +3,7 @@ import assert from "node:assert";
 import { query, transaction, close } from "./db.js";
 import { insert_napair_pairs } from "./napair_rows.js";
 import { entry_contents, entry_citation, find_entry, search_entries, build_where,
-         missing_runs, entry_base_pairs, entry_pair_models, entry_residues } from "./search.js";
+         missing_runs, entry_base_pairs, entry_pair_models, entry_residues, entry_ntc_classes } from "./search.js";
 import { COLUMNS, FILTERS, ENTITY_NAME_LIMIT, SORTS, columns_answering } from "./filters.js";
 import { detail_rows, molecule_groups, ntc_section, napasco_section, species_case, source_section, FOLD_RNA, POSITIONS_SHOWN,
          MODIFIED_ROWS_SHOWN,
@@ -1423,7 +1423,7 @@ test("NtC steps are counted by CANA class, each class named, no class last and a
 test("NAPASCO: the pair total is NApair's own count, the ratings are counted per annotation and kept apart", () => {
     let overall = { score: 2.86, pairs: 168, preferred: 61, of_concern: 99, not_applicable: 10, unpaired: 255 };
     let n = napasco_section(overall, [{ model: 1, ...overall }]);
-    assert.deepEqual(n, { ...overall, unpaired_at: [], models: [] }, "one model: no per-model list");
+    assert.deepEqual(n, { ...overall, shown: null, range: null, unpaired_at: [], models: [] }, "one model: no per-model list");
     let lit = napasco_section(overall, [], [{ label: "A", pos: 5, chain: "B", res: "U905" }]);
     assert.deepEqual(lit.unpaired_at, [{ at: "A 5", chain: "B", res: "U905" }], "keyed like the pair ends, so the views can light them (13.1)");
     assert.notEqual(n.preferred + n.of_concern + n.not_applicable, n.pairs, "1ANR: 170 annotations, 168 pairs");
@@ -1432,6 +1432,42 @@ test("NAPASCO: the pair total is NApair's own count, the ratings are counted per
                   { model: 1, score: 80.75, pairs: 2, preferred: 2, of_concern: 0, not_applicable: 0, unpaired: 0 }];
     assert.deepEqual(napasco_section({ ...overall, pairs: 3 }, models).models.map((m) => [m.model, m.score]),
                      [[1, 80.75], [2, 25.1]], "every model, in order");
+});
+
+// 20.7: 1ANR said "8 pairs · 255 unpaired": 8 in model 1, 255 in all 20 models together. An NMR
+// ensemble is one molecule in 20 shapes, so the line counts the shown model; the range shows how much they differ.
+test("NAPASCO: many models give the shown model's counts and the range of pairs across them", () => {
+    let overall = { score: 2.86, pairs: 168, preferred: 61, of_concern: 99, not_applicable: 10, unpaired: 255 };
+    let m = (model, pairs, unpaired) => ({ model, score: 3, pairs, preferred: 0, of_concern: 0, not_applicable: 0, unpaired });
+    let n = napasco_section(overall, [m(2, 9, 11), m(1, 8, 15), m(3, 7, 17)], [], 1);
+    assert.deepEqual(n.shown, { model: 1, pairs: 8, unpaired: 15 });
+    assert.deepEqual(n.range, { min: 7, max: 9 });
+    assert.equal(n.unpaired, 255, "the ensemble's own counts stay, for the NAPASCO score");
+    assert.equal(napasco_section(overall, [m(1, 8, 15), m(2, 8, 12)], [], 1).range, null, "all models agree: no range");
+    let one = napasco_section(overall, [m(1, 168, 255)], [], 1);
+    assert.deepEqual([one.shown, one.range], [null, null], "one model: as before");
+});
+
+test("NtC: many models count the model the sequence map draws, and say which", async () => {
+    let classes;
+    try {
+        await transaction(async (q) => {
+            await q(`INSERT INTO entry (id) VALUES ('ZZ97')`);
+            await q(`INSERT INTO ndb_struct_ntc_step (id, entry_id, pdb_model_number) VALUES
+                     (1, 'ZZ97', 1), (2, 'ZZ97', 1), (3, 'ZZ97', 2), (4, 'ZZ97', 2), (5, 'ZZ97', 3), (6, 'ZZ97', 3)`);
+            await q(`INSERT INTO ndb_struct_ntc_step_summary (step_id, entry_id, assigned_ntc, assigned_cana) VALUES
+                     (1, 'ZZ97', 'AA00', 'AAA'), (2, 'ZZ97', 'NANT', 'NAN'), (3, 'ZZ97', 'AA00', 'AAA'),
+                     (4, 'ZZ97', 'AA00', 'AAA'), (5, 'ZZ97', 'AA00', 'AAA'), (6, 'ZZ97', 'AA00', 'AAA')`);
+            classes = await entry_ntc_classes("ZZ97", q);
+            throw ROLLBACK;
+        });
+    } catch (err) {
+        if (err !== ROLLBACK) throw err;
+    }
+    let t = ntc_section(classes);
+    assert.deepEqual([t.assigned, t.unassigned], [1, 1], "2 steps of model 1, not 6 of all models");
+    assert.deepEqual([t.model, t.models], [1, 3]);
+    assert.deepEqual([ntc_section([]).model, ntc_section([]).models], [null, 0]);
 });
 
 test("NAPASCO: no block without NApair pairs; counts NApair left empty read as 0", () => {

@@ -39,8 +39,9 @@ export const metricCell = (v) => (v === null || v === undefined ? "" : v.toFixed
 export const rmsdCell = (v) => (v === null || v === undefined ? "" : v.toFixed(3));
 
 // An ensemble's total sums every model (1ANR: 168 in 20 models), so it says so (12.12).
+// Many models: their pairs added up count no real molecule, so only what they cover is said (20.7).
 export const pairsText = (pairs, models) =>
-  `${counted(pairs, "pair", "pairs")}${models > 1 ? ` in ${models} models` : ""}`;
+  models > 1 ? `all ${number(models)} models together` : counted(pairs, "pair", "pairs");
 
 // "Colour pairs by NAPASCO" (12.13): the 3D viewer's five bands, its labels and colours.
 // The server sorts each pair into its band (napasco_band in detail.js); these only name and colour them.

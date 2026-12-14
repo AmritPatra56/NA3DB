@@ -23,8 +23,9 @@ test("pair table cells: ratings in words, empty when NApair gives nothing", () =
   expect(rmsdCell(undefined)).toBe("");
 });
 
-test("an ensemble's pair total says it covers every model", () => {
-  expect(pairsText(168, 20)).toBe("168 pairs in 20 models");
+// 20.7: 168 pairs added up over 20 models count no real molecule, so only what is covered is said.
+test("an ensemble's annotations say they cover every model, with no added-up pair count", () => {
+  expect(pairsText(168, 20)).toBe("all 20 models together");
   expect(pairsText(3942, 0)).toBe("3,942 pairs");
   expect(pairsText(1, 0)).toBe("1 pair");
 });
