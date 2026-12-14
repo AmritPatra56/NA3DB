@@ -1146,6 +1146,17 @@ test("the bar counts four groups and the chips only the families of the Others",
     assert.deepEqual(s.rows.map((r) => r.kind), ["wc", "wc", "wc", "gu", "nc", "nc", "nc"]);
 });
 
+// 5D4D (20.9): the free cytidine C2005 is filed under the protein's chain D, so the list said
+// "D with G", naming a protein. A side with no sequence position is a free nucleotide.
+test("a pair with a free nucleotide names it, not the chain it is filed under", () => {
+    let free = { ...pair("G", "D", "wc"), res_1: "DG15", res_2: "C2005", pos_1: 14, pos_2: null };
+    let s = base_pair_section([pair("G", "H", "wc"), pair("G", "H", "wc"), free]);
+    assert.deepEqual(s.links.map((l) => l.text),
+                     ["G with H: 2 pairs", "G with free nucleotide C2005 (filed under chain D): 1 pair"]);
+    assert.match(s.free_note, /not part of any chain/);
+    assert.equal(base_pair_section([pair("G", "H", "wc")]).free_note, null, "no free nucleotide, no note");
+});
+
 // Stage 2 of the 3D: a row the reader picks has to be findable in the
 // annotation the viewer computes in the browser, which knows nothing of
 // positions along a drawn strand.

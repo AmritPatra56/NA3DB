@@ -324,6 +324,11 @@ const scored = (pairs) => pairs.some((p) => p.rating != null);
 // Which part of the bar a pair counts in: au, gc, gu or nc (Others).
 const pair_group = (p) => (p.kind !== "wc" ? p.kind : p.bases === "CG" ? "gc" : "au");
 
+// A base with no place in any chain's sequence (pos null) is a free nucleotide, filed under
+// a nearby chain, often a protein's (5D4D C2005 under D, 20.9): it is named, not that chain.
+const side = (chain, res, pos) => pos === null ? `free nucleotide ${res} (filed under chain ${chain})` : chain;
+const FREE_NOTE = "A free nucleotide is not part of any chain, so it is counted here but not drawn in the sequence and 2D pictures.";
+
 export function base_pair_section(pairs) {
     if (!pairs.length) return null;
 
@@ -336,7 +341,7 @@ export function base_pair_section(pairs) {
         counts[group]++;
         if (group === "au") a_with.add(p.bases.includes("T") ? "T" : "U");
         if (p.kind === "nc") families.set(p.family, (families.get(p.family) ?? 0) + 1);
-        let [a, b] = [p.chain_1, p.chain_2].sort(by_chain);
+        let [a, b] = [side(p.chain_1, p.res_1, p.pos_1), side(p.chain_2, p.res_2, p.pos_2)].sort(by_chain);
         let link = links.get(`${a} ${b}`) ?? { a, b, n: 0 };
         link.n++;
         links.set(`${a} ${b}`, link);
@@ -355,6 +360,7 @@ export function base_pair_section(pairs) {
         links: link_list.map((l) => ({ ...l, text: `${l.a === l.b ? `${l.a} with itself` : `${l.a} with ${l.b}`}: `
                                           + `${l.n.toLocaleString("en-GB")} ${l.n === 1 ? "pair" : "pairs"}` })),
         links_shown: PAIR_LINKS_SHOWN,
+        free_note: pairs.some((p) => p.pos_1 === null || p.pos_2 === null) ? FREE_NOTE : null,
         // Every pair, so a canonical pair NAPASCO rates of concern is listed too (12.12).
         rows: pairs.map((p) => ({
             chain: p.chain_1 === p.chain_2 ? p.chain_1 : `${p.chain_1} / ${p.chain_2}`,

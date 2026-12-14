@@ -72,6 +72,7 @@ function BasePairs({ pdbId, colourBy, bp, napasco, view, expanded, onExpand, onC
                 <ul className="pair_links">{extra.map((l) => <li key={`${l.a} ${l.b}`}>{l.text}</li>)}</ul>
               </details>
             )}
+            {bp.free_note && <p className="bp_note">{bp.free_note}</p>}
           </>
         )}
         {napasco && <Napasco napasco={napasco} shownModel={bp.model} rows={bp.rows} oneChain={Boolean(bp.sentence)} onFindRow={onFindRow}
