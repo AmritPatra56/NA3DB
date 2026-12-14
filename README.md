@@ -684,7 +684,7 @@ links, because R2DT runs in a container that sees only that folder.
 
 `deploy/backup.sh` dumps the live database into `/data/backups` every Sunday
 at 03:00 (`/etc/cron.d/na3db-backup`) and keeps the newest 4. Run it by hand
-after every data load too. On the full archive a dump takes about 90 minutes.
+after every data load too. On the full archive a dump takes about 3 hours.
 The server now holds the only full copy of the data, so Michal's backup
 should copy `/data/backups` off the server (asked Dec 2026).
 
@@ -826,7 +826,7 @@ the route is off and the viewer falls back to downloading from RCSB.
 ### The thumbnails
 
 The card and tile pictures are 21,588 PNGs, 2 GB, rendered by PyMOL
-(`db/render_thumbnails.py`, on the `thumbnails-on-react` branch). They are in
+(`db/render_thumbnails.py`). They are in
 no git: on the server they are rendered into `/data/na3db/thumbs` and
 `update.sh` mounts that at `public/assets/thumbs` when it exists. A server
 without them shows the empty frames.
@@ -1054,7 +1054,7 @@ On the full archive (21,553 structures), measured on the live site:
 | a typical structure page | 0.65 s (9 in 10 under 1.5 s) | under 0.3 s |
 | a big ribosome (`4V9F`) | about 10 s | 0.1 s |
 | a search for `ribosome` | about 7 s | 0.2 s |
-| a report download, thousands of structures | 15 s to over 2 minutes | |
+| a report download, up to 5,000 structures | 2 to 9 s (14 December 2026) | |
 
 **Why the first visit is slow: the disk.** The database is 141 GB, 105 GB
 of it atom coordinates. The part the pages read is about 36 GB, and the
