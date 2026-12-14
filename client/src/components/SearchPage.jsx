@@ -30,7 +30,7 @@ function SearchPage() {
       <div className="workspace_body">
         <FilterPanel registry={registry} panel={panel} counts={s.counts} asked={s.asked}
                      open={s.panelOpen} busy={s.busy} label={countLabel(s.total.value)}
-                     onValue={s.onValue} onFill={s.onFill} onPill={s.onPill}
+                     onValue={s.onValue} onPill={s.onPill}
                      onSubmit={() => s.words.commit()}
                      top={query && <WordBox words={s.words} getSuggestPath={s.getSuggestPath} />} />
         {query && <PanelHandle open={query.panelOpen} count={s.chips.length}

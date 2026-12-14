@@ -6,9 +6,9 @@ import RangeField from "./RangeField.jsx";
 import PillGroup from "./PillGroup.jsx";
 import { fieldsOf, pillsOf, setIn } from "../panelForm.js";
 
-function FilterPanel({ registry, panel, counts, asked, open, busy, label, onValue, onFill, onPill, onSubmit, top }) {
+function FilterPanel({ registry, panel, counts, asked, open, busy, label, onValue, onPill, onSubmit, top }) {
   function field(f) {
-    if (f.kind === "text" && f.suggest) return <SuggestField key={f.key} filter={f} value={panel.values[f.key]} onValue={onValue} onFill={onFill} />;
+    if (f.kind === "text" && f.suggest) return <SuggestField key={f.key} filter={f} value={panel.values[f.key]} onValue={onValue} />;
     if (f.kind === "text") return <TextField key={f.key} filter={f} value={panel.values[f.key]} onValue={onValue} />;
     if (f.kind === "number") return <NumberField key={f.key} filter={f} value={panel.values[f.key]} onValue={onValue} />;
     if (f.kind === "range") return <RangeField key={f.key} filter={f} values={panel.values} shown={panel.shown[f.key]} onValue={onValue} />;

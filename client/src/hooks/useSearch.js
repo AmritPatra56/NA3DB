@@ -128,7 +128,6 @@ export function useSearch() {
     getSuggestPath: (text) => boxSuggestPath({ filters: filtersOf(panel), match: query.match }, text),
     getHref: (s) => suggestionHref(query, registry, s),
     onValue: (name, value) => edit(withValue(panel, name, value)),
-    onFill: (name, value) => setEdited(withValue(panel, name, value)),
     onPill: (key, value) => edit(withPill(panel, registry, key, value)),
     onRemove: remove,
   };

@@ -4,7 +4,7 @@ import { useApi } from "../hooks/useApi.js";
 import { TEXT_LIMIT } from "../constants.js";
 import { CLOSED, namesFor, drawn, closed, stepped } from "../nameSuggest.js";
 
-function SuggestField({ filter, value, onValue, onFill }) {
+function SuggestField({ filter, value, onValue }) {
   const [wanted, setWanted] = useState(false);
   const reply = useApi(wanted ? `/api/${filter.suggest}` : null);
   const [list, setList] = useState(CLOSED);
@@ -20,7 +20,8 @@ function SuggestField({ filter, value, onValue, onFill }) {
   }, [list.active]);
 
   function pick(s) {
-    onFill(filter.key, s.code);
+    // Counted again like typing (20.13): the old site kept the typed text's count.
+    onValue(filter.key, s.code);
     setList(closed(list));
   }
 
