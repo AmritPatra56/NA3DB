@@ -379,8 +379,10 @@ body {
 
 .segmented button,
 .match_switch button,
-.view_switch button {
+.view_switch button,
+.view_switch a {
     padding: 7px 14px;
+    text-decoration: none;
     font: inherit;
     font-size: 13px;
     font-weight: 600;
@@ -393,15 +395,18 @@ body {
 
 .segmented button + button,
 .match_switch button + button,
-.view_switch button + button { border-left: 1px solid var(--input-border); }
+.view_switch button + button,
+.view_switch a + a { border-left: 1px solid var(--input-border); }
 
 .segmented button:hover,
 .match_switch button:hover,
-.view_switch button:hover { color: var(--text); }
+.view_switch button:hover,
+.view_switch a:hover { color: var(--text); }
 
 .segmented button[aria-pressed="true"],
 .match_switch button[aria-pressed="true"],
-.view_switch button[aria-pressed="true"] {
+.view_switch button[aria-pressed="true"],
+.view_switch a[aria-pressed="true"] {
     color: var(--on-accent);
     background-color: var(--accent);
 }
