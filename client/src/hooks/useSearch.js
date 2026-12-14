@@ -125,6 +125,8 @@ export function useSearch() {
     chips,
     start: (results.page - 1) * results.page_size,
     search,
+    // Hiding the filters is not a search: the address changes in place, so Back leaves (20.13).
+    fold: (open) => search({ panelOpen: open, page: results.page }, panel, true, undefined, tidyTo),
     getSuggestPath: (text) => boxSuggestPath({ filters: filtersOf(panel), match: query.match }, text),
     getHref: (s) => suggestionHref(query, registry, s),
     onValue: (name, value) => edit(withValue(panel, name, value)),

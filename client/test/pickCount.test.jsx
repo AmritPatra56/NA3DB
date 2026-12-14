@@ -24,3 +24,18 @@ test("picking a name asks the Search button's count again, for the picked name",
   await waitFor(() => expect(asked.slice(before).some((u) => u.startsWith("/api/count?") &&
     new URLSearchParams(u.split("?")[1]).get("source_organism") === "Homo sapiens")).toBe(true));
 });
+
+// Michaela (20.13): three clicks on the handle took four presses of Back to leave the page.
+test("hiding and showing the filters adds no Back step; the address still says which", async () => {
+  const { router } = renderAt("/search?entry_id=1TTT");
+  const handle = await screen.findByRole("button", { expanded: true, name: /filters/i });
+  const moves = [];
+  router.subscribe((state) => moves.push(state.historyAction));
+  fireEvent.click(handle);
+  await waitFor(() => expect(router.state.location.search).toContain("panel=closed"));
+  fireEvent.click(handle);
+  await waitFor(() => expect(router.state.location.search).not.toContain("panel=closed"));
+  fireEvent.click(handle);
+  await waitFor(() => expect(router.state.location.search).toContain("panel=closed"));
+  expect(moves).not.toContain("PUSH");
+});

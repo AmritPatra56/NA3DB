@@ -34,7 +34,7 @@ function SearchPage() {
                      onSubmit={() => s.words.commit()}
                      top={query && <WordBox words={s.words} getSuggestPath={s.getSuggestPath} />} />
         {query && <PanelHandle open={query.panelOpen} count={s.chips.length}
-                               onToggle={() => search({ panelOpen: !query.panelOpen, page: results.page }, panel, true)} />}
+                               onToggle={() => s.fold(!query.panelOpen)} />}
         <div className="results_area">
           {query && <ResultsHeader registry={registry} query={query}
                                    total={results.total} start={s.start} shown={results.results.length}
