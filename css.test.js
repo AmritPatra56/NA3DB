@@ -25,3 +25,13 @@ test("an unclosed block is found and named by its line", () => {
                  "the { at line 2 is never closed");
     assert.equal(open_block("a { }\n}"), "a } with no { at line 2");
 });
+
+// The thumbnail is square but the card box was 2:1, so it showed at half size.
+// Where the picture sits beside the title and facts, it fills that height instead.
+test("on wide cards the thumbnail fills the picture column's height", () => {
+    const css = readFileSync(new URL("./public/style.css", import.meta.url), "utf8");
+    const block = css.match(/@container results \(min-width: 760px\) \{([\s\S]*?)\n\}/);
+    assert.ok(block, "no wide-card block");
+    assert.match(block[1], /\.card_picture:has\(\.structure_thumb\) \{[^}]*align-self: stretch;[^}]*aspect-ratio: auto;/);
+    assert.match(block[1], /\.card_picture:has\(\.structure_thumb\) \.structure_thumb \{[^}]*position: absolute;/);
+});
