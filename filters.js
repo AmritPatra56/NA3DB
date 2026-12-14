@@ -243,10 +243,10 @@ export const BROWSE = [
         }))
     ], foot: { text: "A structure with DNA and protein counts under both." } },
     { area: "from", question: "Where is it from?", hint: "The organism of any of its molecules", rows: [
-        browse_ask("Eukaryotes", "source_organism", ["Eukaryota"], { within: "Eukaryota" }),
-        browse_ask("Bacteria", "source_organism", ["Bacteria"], { within: "Bacteria" }),
-        browse_ask("Archaea", "source_organism", ["Archaea"], { within: "Archaea" }),
-        browse_ask("Viruses", "source_organism", ["Viruses"], { within: "Viruses" }),
+        browse_ask("Eukaryotes", "source_organism", ["Eukaryota"], { within: "Eukaryota", more: true }),
+        browse_ask("Bacteria", "source_organism", ["Bacteria"], { within: "Bacteria", more: true }),
+        browse_ask("Archaea", "source_organism", ["Archaea"], { within: "Archaea", more: true }),
+        browse_ask("Viruses", "source_organism", ["Viruses"], { within: "Viruses", more: true }),
         browse_ask("Chemically synthesised", "synthetic", ["Synthetic"], { no: ["Not synthetic"] })
     ], foot: { text: "A human protein on synthetic DNA counts under both." } },
     { area: "method", question: "How was it solved?", hint: "The experimental method", rows: [
@@ -276,9 +276,9 @@ export const BROWSE = [
     ], foot: { text: "An entry with several modifications counts under each." } },
     { area: "bound", question: "What is bound to it?", hint: "Ions, small molecules and water", rows: [
         browse_ask("Ions", "has_ion", ["With ions"],
-                   { no: ["Without ions"], say_yes: "with ions", say_no: "without ions", top: "ion" }),
+                   { no: ["Without ions"], say_yes: "with ions", say_no: "without ions", top: "ion", more: true }),
         browse_ask("Ligands", "has_ligand", ["With ligands"],
-                   { no: ["Without ligands"], say_yes: "with ligands", say_no: "without ligands", top: "ligand" }),
+                   { no: ["Without ligands"], say_yes: "with ligands", say_no: "without ligands", top: "ligand", more: true }),
         browse_ask("Water", "has_water", ["With water"],
                    { no: ["Without water"], say_yes: "with water", say_no: "without water" })
     ], foot: { text: "Manganese, spermine and more from the search box. An entry with several counts under each." } }

@@ -491,7 +491,8 @@ export function kingdom_organisms(organisms, within, n = BROWSE_TOP) {
 
 async function options_of(row) {
     if (row.within) {
-        let chosen = kingdom_organisms(await organism_suggestions("source_organisms"), row.within);
+        let chosen = kingdom_organisms(await organism_suggestions("source_organisms"), row.within,
+                                       row.more ? Infinity : BROWSE_TOP);
         return chosen.map((o) => ({ ...browse_row(o.code, "source_organism", [o.code], o.name.split(", ")[0] || null), count: o.entries }));
     }
     if (row.top) {

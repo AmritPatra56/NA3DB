@@ -5,7 +5,7 @@ import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import app, { cited_rows, viewer_installed, pairs_reply, SUMMARIES_MAX } from "./server.js";
 import { close as close_db, query } from "./db.js";
-import { find_entry, entry_contents, entry_residues, entry_citation, entry_base_pairs, entry_ntc_classes, browse_counts, build_where, kingdom_organisms, BROWSE_TOP } from "./search.js";
+import { find_entry, entry_contents, entry_residues, entry_citation, entry_base_pairs, entry_ntc_classes, browse_counts, build_where, kingdom_organisms, organism_suggestions, BROWSE_TOP } from "./search.js";
 import { lineage_of, name_key } from "./taxonomy.js";
 import { detail_rows, molecule_groups, arc_views, base_pair_section, ntc_section } from "./detail.js";
 import help from "./help_texts.js";
@@ -660,8 +660,8 @@ test("the 10 most frequent are the database's own, most entries first, water nev
     assert.deepEqual(rows.map((r) => r.params),
                      [{ monomer_flag: ["Non-Standard"] }, { has_ion: ["With ions"] }, { has_ligand: ["With ligands"] }]);
     for (const row of rows) {
-        // A row with more (modified nucleotides) sends every code; the page shows BROWSE_TOP at a time.
-        assert.ok(row.options.length > 0 && (row.more || row.options.length <= BROWSE_TOP));
+        // Every code is sent; the page shows BROWSE_TOP at a time, with "Show 10 more".
+        assert.ok(row.options.length > 0 && row.more, `${row.label} has no more`);
         let counts = row.options.map((r) => r.count);
         assert.deepEqual(counts, [...counts].sort((a, b) => b - a), "not most first");
         assert.ok(row.options.every((r) => /^[A-Z0-9]{1,5}$/.test(r.label)), "every row is a code");
@@ -707,8 +707,12 @@ test("each kingdom's most frequent organisms are its own, most entries first, no
     let kingdoms = from.rows.filter((r) => r.within);
     assert.deepEqual(kingdoms.map((r) => r.within), ["Eukaryota", "Bacteria", "Archaea", "Viruses"]);
     assert.ok(kingdoms.filter((k) => k.options.length > 1).length >= 2);
+    let organisms = await organism_suggestions("source_organisms");
     for (const k of kingdoms) {
-        assert.ok(k.options.length <= BROWSE_TOP, k.label);
+        // Every organism of the kingdom is sent; the page shows BROWSE_TOP at a time.
+        assert.ok(k.more, `${k.label} has no more`);
+        assert.deepEqual(k.options.map((o) => o.label),
+                         kingdom_organisms(organisms, k.within, Infinity).map((o) => o.code), k.label);
         let counts = k.options.map((r) => r.count);
         assert.deepEqual(counts, [...counts].sort((a, b) => b - a), `${k.label}: not most first`);
         for (const o of k.options) {
