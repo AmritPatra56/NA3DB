@@ -2274,13 +2274,6 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     .card_rest .card_field { max-width: none; }
 }
 
-/* The thumbnail is square, so a 2:1 box showed it at half size. Where the picture sits
-   beside the title and facts, it fills that height; the card does not grow. */
-@container results (min-width: 760px) {
-    .card_picture:has(.structure_thumb) { align-self: stretch; aspect-ratio: auto; position: relative; min-height: 150px; }
-    .card_picture:has(.structure_thumb) .structure_thumb { position: absolute; inset: 0; }
-}
-
 .card_when, .card_brief { display: none; }
 /* A sequence match (13.9): its own strip across the card, under the facts. */
 .card_seq {
