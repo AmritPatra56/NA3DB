@@ -1223,6 +1223,10 @@ export async function entry_citation(id, q = query) {
 // Search time grows with the text's length; no reader types this much, a script could tie up the database.
 export const TEXT_LIMIT = 500;
 
+// The range columns are Postgres "real": past these the database errors (a 500) instead of answering.
+const REAL_MAX = 3.4e38;
+const REAL_MIN = 1.2e-38;
+
 export function query_problem(query) {
     // A pasted list in Entry ID is counted in IDs, not characters (19.3): 100 IDs already fill 500.
     let list = id_parts(as_text(query.entry_id));
@@ -1243,6 +1247,11 @@ export function query_problem(query) {
 
         if (min !== "" && !Number.isFinite(Number(min))) return `${lo.key} must be a number`;
         if (max !== "" && !Number.isFinite(Number(max))) return `${lo.pair_with} must be a number`;
+        for (const [key, text] of [[lo.key, min], [lo.pair_with, max]]) {
+            let size = Math.abs(Number(text));
+            if (size > REAL_MAX) return `${key} is too large`;
+            if (size > 0 && size < REAL_MIN) return `${key} is too close to 0`;
+        }
         if (min !== "" && max !== "" && Number(min) > Number(max)) {
             return `${lo.key} cannot be higher than ${lo.pair_with}`;
         }

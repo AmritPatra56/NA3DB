@@ -208,6 +208,13 @@ test("export is not truncated at this size", async () => {
     assert.equal((await export_entries({})).truncated, false);
 });
 
+test("the largest and smallest numbers accepted still search (20.13)", async () => {
+    for (const q of [{ confal_min: "1e30" }, { resolution_max: "1e-30" }, { confal_min: "0" }]) {
+        assert.equal(query_problem(q), null, JSON.stringify(q));
+        await search_entries(q);
+    }
+});
+
 test("a query with nothing wrong returns null", () => {
     assert.equal(query_problem({}), null);
     assert.equal(query_problem({ page: "2", confal_min: "2", confal_max: "9" }), null);
@@ -227,7 +234,11 @@ const bad_queries = [
     [{ resolution_max: "Infinity" },         /resolution_max must be a number/],
     [{ resolution_min: "3", resolution_max: "2" }, /resolution_min cannot be higher than resolution_max/],
     [{ em_resolution_max: "3 Å" },           /em_resolution_max must be a number/],
-    [{ xray_resolution_min: "3", xray_resolution_max: "2" }, /xray_resolution_min cannot be higher than xray_resolution_max/]
+    [{ xray_resolution_min: "3", xray_resolution_max: "2" }, /xray_resolution_min cannot be higher than xray_resolution_max/],
+    // Past what the database's numbers hold: a message, not "Something went wrong" (Michaela, 20.13).
+    [{ confal_min: "1e39" },                 /confal_min is too large/],
+    [{ confal_max: "-1e39" },                /confal_max is too large/],
+    [{ resolution_max: "1e-50" },            /resolution_max is too close to 0/]
 ];
 
 for (const [query, expected] of bad_queries) {
