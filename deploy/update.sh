@@ -23,8 +23,13 @@ podman run -d --name na3db-main-app --pod na3db-main --restart=always \
     --env-file /opt/na3db/main/env/app.env \
     localhost/na3db_main_app:latest
 
-sleep 3
-if curl -sf http://127.0.0.1:4100/api/health > /dev/null; then
+# On the full archive the app takes more than 3 s to answer (18.24): ask for up to 60 s.
+up=""
+for _ in $(seq 30); do
+    sleep 2
+    if curl -sf http://127.0.0.1:4100/api/health > /dev/null; then up=1; break; fi
+done
+if [ -n "$up" ]; then
     echo "updated to $(git log -1 --format='%h %s')"
 else
     echo "the new version does not answer. To go back:"

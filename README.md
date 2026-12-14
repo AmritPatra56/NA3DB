@@ -531,6 +531,12 @@ new one instead.
    restarts the app and checks `/api/health`. The database is not touched. If
    the new version does not answer, it prints the two commands that bring the
    previous one back.
+4. The build pushes part of the database out of RAM, so read it back in
+   (about 30 min; the site works meanwhile, first visits are slower):
+
+   ```bash
+   podman exec -i na3db-main-db psql -U na3db -d na3db -X -f - < /opt/na3db/main/app/db/prewarm.sql
+   ```
 
 | file | what it does |
 | --- | --- |
