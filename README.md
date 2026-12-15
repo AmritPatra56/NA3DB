@@ -868,7 +868,7 @@ only shows what `/api` sends. Every page address returns the same
 
 | file | job |
 | --- | --- |
-| `migrations/*.sql` | the schema, one file per change, applied in number order (001 to 031) |
+| `migrations/*.sql` | the schema, one file per change, applied in number order (001 to 032) |
 | `migrate.mjs` | applies what has not run yet. Safe to run twice. |
 | `load_cif.py` | reads the CIF files (structure, DNATCO, NApair pairs) into the tables |
 | `load_napair.py`, `load_napair_curated.py` | read NApair's base pairs and its curated reference set |

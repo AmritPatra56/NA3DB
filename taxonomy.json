@@ -1,6 +1,6 @@
 {
  "source": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi",
- "fetched": "2026-12-14",
+ "fetched": "2026-12-15",
  "taxa": {
   "2": {
    "taxid": 2,
@@ -34688,6 +34688,27 @@
     "Enquatrovirus N4"
    ],
    "current": 2886925
+  },
+  "2886926": {
+   "taxid": 2886926,
+   "name": "Escherichia phage P1",
+   "common": [],
+   "synonyms": [
+    "Bacteriophage P1",
+    "Enterobacteria phage P1",
+    "phage P1"
+   ],
+   "acronyms": [],
+   "lineage": [
+    "Viruses",
+    "Duplodnaviria",
+    "Heunggongvirae",
+    "Uroviricota",
+    "Caudoviricetes",
+    "Punavirus",
+    "Punavirus P1"
+   ],
+   "current": 2886926
   },
   "2895524": {
    "taxid": 2895524,

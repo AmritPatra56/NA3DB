@@ -135,6 +135,15 @@ class Sources(unittest.TestCase):
         self.assertEqual([lc._taxid(v) for v in ["\t759272", "32630 ", "0", "-5", "?", None]],
                          [759272, 32630, None, None, None, None])
 
+    def test_name_without_taxid_gets_its_one_ncbi_number(self):
+        # As 1ASY: the file names yeast and leaves the number empty (migration 032)
+        text = ("data_X\nloop_\n_entity_src_gen.entity_id\n_entity_src_gen.pdbx_gene_src_scientific_name\n"
+                "_entity_src_gen.pdbx_gene_src_ncbi_taxonomy_id\n"
+                "2 'Saccharomyces cerevisiae' ?\n3 'Enterobacter sp.' ?\n4 'Escherichia coli' 83333\n")
+        cur = Rows()
+        lc.load_entity_src_gen(cur, "X", text)
+        self.assertEqual([r["pdbx_gene_src_ncbi_taxonomy_id"] for r in cur.rows], [4932, None, 83333])
+
     def test_1ob5_natural_trna(self):
         self.assertEqual([(r["entity_id"], r["pdbx_src_id"], r["pdbx_organism_scientific"],
                            r["pdbx_ncbi_taxonomy_id"]) for r in load(lc.load_entity_src_nat, "1OB5")],

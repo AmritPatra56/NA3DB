@@ -518,6 +518,13 @@ def _taxid(v):
     t = _int(v)
     return t if t and t > 0 else None
 
+# Organism names with no taxonomy number in older files, and their one NCBI number (migration 032).
+KNOWN_TAXIDS = {name: int(t) for name, t in re.findall(
+    r"\('([a-z0-9 ]+)', (\d+)\)", (Path(__file__).parent / "migrations" / "032_taxid_from_organism_name.sql").read_text())}
+
+def _taxid_named(v, name):
+    return _taxid(v) or KNOWN_TAXIDS.get((name or "").strip().lower())
+
 def _src_id(r):
     return _int(r.get("pdbx_src_id")) or 1
 
@@ -533,7 +540,7 @@ def load_entity_src_gen(cur, eid, text):
         VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
         [(r.get("entity_id"), eid, _src_id(r), r.get("gene_src_common_name"),
           r.get("pdbx_gene_src_scientific_name"),
-          _taxid(r.get("pdbx_gene_src_ncbi_taxonomy_id")),
+          _taxid_named(r.get("pdbx_gene_src_ncbi_taxonomy_id"), r.get("pdbx_gene_src_scientific_name")),
           r.get("pdbx_gene_src_gene"), r.get("gene_src_strain"),
           r.get("pdbx_host_org_scientific_name"),
           _taxid(r.get("pdbx_host_org_ncbi_taxonomy_id")),
@@ -547,7 +554,7 @@ def load_entity_src_nat(cur, eid, text):
          common_name,strain,pdbx_cell_line,details,pdbx_beg_seq_num,pdbx_end_seq_num)
         VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
         [(r.get("entity_id"), eid, _src_id(r), r.get("pdbx_organism_scientific"),
-          _taxid(r.get("pdbx_ncbi_taxonomy_id")), r.get("common_name"), r.get("strain"),
+          _taxid_named(r.get("pdbx_ncbi_taxonomy_id"), r.get("pdbx_organism_scientific")), r.get("common_name"), r.get("strain"),
           r.get("pdbx_cell_line"), r.get("details"),
           _int(r.get("pdbx_beg_seq_num")), _int(r.get("pdbx_end_seq_num"))) for r in rp])
 
@@ -559,7 +566,7 @@ def load_pdbx_entity_src_syn(cur, eid, text):
          organism_common_name,details,pdbx_beg_seq_num,pdbx_end_seq_num)
         VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
         [(r.get("entity_id"), eid, _src_id(r), r.get("organism_scientific"),
-          _taxid(r.get("ncbi_taxonomy_id")), r.get("organism_common_name"), r.get("details"),
+          _taxid_named(r.get("ncbi_taxonomy_id"), r.get("organism_scientific")), r.get("organism_common_name"), r.get("details"),
           _int(r.get("pdbx_beg_seq_num")), _int(r.get("pdbx_end_seq_num"))) for r in rp])
 
 def load_pdbx_entity_nonpoly(cur, eid, text):
