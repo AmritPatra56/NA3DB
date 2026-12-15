@@ -10,6 +10,7 @@ import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
+import { execFileSync } from "node:child_process";
 
 const dir = mkdtempSync(join(tmpdir(), "na3db-cif-"));
 writeFileSync(join(dir, "100d_annotated.cif"), "data_100D\n_entry.id 100D\n");
@@ -168,4 +169,50 @@ test("an entry whose assembly is just the file is served unchanged", async () =>
     let res = await fetch(`${base}/cif/100D.cif?assembly=1`);
     assert.strictEqual(res.headers.get("x-assembly-copies"), "0", "one operator, and it is the identity");
     assert.strictEqual(await res.text(), "data_100D\n_entry.id 100D\n");
+});
+
+// /download/<ID>.zip, the fourth Downloads button (24.13). Python's zipfile
+// opens it, so any unzip tool will.
+const unzip = async (res) => execFileSync("python3", ["-I", "-c",
+    "import sys, io, zipfile; z = zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())); "
+    + "z.testzip(); [print(n) or sys.stdout.write(z.read(n).decode()) for n in z.namelist()]"],
+    { input: Buffer.from(await res.arrayBuffer()) }).toString();
+
+test("the ZIP holds the annotated file under its own name", async () => {
+    let res = await fetch(`${base}/download/100D.zip`);
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.headers.get("content-type"), "application/zip");
+    assert.match(res.headers.get("content-disposition"), /attachment; filename="100D\.zip"/);
+    assert.strictEqual(await unzip(res), "100d_annotated.cif\ndata_100D\n_entry.id 100D\n");
+});
+
+test("a gzipped file is unpacked before zipping; the id's case does not matter", async () => {
+    let res = await fetch(`${base}/download/1bna.zip`);
+    assert.match(res.headers.get("content-disposition"), /filename="1BNA\.zip"/);
+    assert.strictEqual(await unzip(res), "1bna_annotated.cif\ndata_1BNA\n_entry.id 1BNA\n");
+});
+
+test("a big file is deflated, and comes back whole", async () => {
+    let text = "data_2OPS\n" + "ATOM 1 P  DG A 1 1.000 2.000 3.000 1 A 1\n".repeat(20000);
+    writeFileSync(join(dir, "9zip_annotated.cif"), text);
+    let res = await fetch(`${base}/download/9ZIP.zip`);
+    let size = Number(res.headers.get("content-length"));
+    assert.ok(size < text.length / 10, `${size} bytes`);
+    assert.strictEqual(await unzip(res), "9zip_annotated.cif\n" + text);
+});
+
+test("no file is a 404, a bad id a 400", async () => {
+    assert.strictEqual((await fetch(`${base}/download/9XYZ.zip`)).status, 404);
+    assert.strictEqual((await fetch(`${base}/download/..%2Fetc.zip`)).status, 400);
+    assert.strictEqual((await fetch(`${base}/download/12345.zip`)).status, 400);
+});
+
+test("urls.txt lists a ZIP link for each entry that has a file, for wget -i", async () => {
+    let res = await fetch(`${base}/download/urls.txt`, { headers: { "X-Forwarded-Proto": "https" } });
+    assert.strictEqual(res.status, 200);
+    let lines = (await res.text()).trim().split("\n");
+    let host = new URL(base).host;
+    assert.ok(lines.includes(`https://${host}/download/1BNA.zip`), "1BNA is in the seed and has a file");
+    assert.ok(!lines.some((l) => l.includes("9XYZ")));
+    assert.ok(lines.every((l) => /^https:\/\/[^/]+\/download\/[0-9A-Z]{4}\.zip$/.test(l)));
 });

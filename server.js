@@ -13,6 +13,7 @@ import { stored_card_numbers } from "./card_numbers.js";
 import { client_error_line, log_budget } from "./client_error.js";
 import { page_policy } from "./csp.js";
 import { build_assembly } from "./assembly.js";
+import { zip_one } from "./cif_zip.js";
 import help from "./help_texts.js";
 import { LEVELS } from "./help_guide.js";
 import { citation_ris, citation_bibtex, citation_text, unpublished, short_name, full_name } from "./cite.js";
@@ -304,6 +305,46 @@ if (cif_served) {
         res.set("X-Assembly-Copies", String(built.copies));
         if (built.skipped !== null) res.set("X-Assembly-Skipped", built.skipped);
         res.send(built.text);
+    });
+
+    // The same file zipped, at a link that stays put so a script can fetch
+    // it: /download/1EHZ.zip. Zipping a ribosome takes about a second, so a
+    // few at a time; the wait stays under nginx's 30 s.
+    const zip_gate = gate({ slots: 3, queue_max: 20, wait_ms: 20000,
+                            message: "Too many downloads at once. Please try again in a few seconds." });
+
+    app.get("/download/:id.zip", zip_gate, async (req, res) => {
+        const id = req.params.id;
+        if (!/^[0-9A-Za-z]{4}$/.test(id)) {
+            res.status(400).type("text").send("Not an entry id\n");
+            return;
+        }
+        const found = cif_paths(id).find((p) => existsSync(p));
+        if (!found) {
+            res.status(404).type("text").send(`No CIF for ${id}\n`);
+            return;
+        }
+        const raw = readFileSync(found);
+        const bytes = found.endsWith(".gz") ? gunzipSync(raw) : raw;
+        const zip = await zip_one(path.basename(found, ".gz"), bytes);
+        res.set("Cache-Control", "public, max-age=604800");
+        res.attachment(`${id.toUpperCase()}.zip`);
+        res.type("application/zip").send(zip);
+    });
+
+    // Every ZIP link, one per line, for downloading them all:
+    //   wget -i https://a.na3db.org/download/urls.txt
+    // Read from the database and the folder once an hour.
+    let url_list = null;
+    app.get("/download/urls.txt", async (req, res) => {
+        if (!url_list || Date.now() - url_list.at > 3600_000) {
+            const ids = (await query("SELECT id FROM entry ORDER BY id")).rows.map((r) => r.id)
+                .filter((id) => cif_paths(id).some((p) => existsSync(p)));
+            url_list = { at: Date.now(), ids };
+        }
+        const base = `${req.get("X-Forwarded-Proto") ?? req.protocol}://${req.get("host")}/download/`;
+        res.set("Cache-Control", "public, max-age=3600");
+        res.type("text").send(url_list.ids.map((id) => `${base}${id}.zip\n`).join(""));
     });
 }
 

@@ -45,5 +45,5 @@ test("the button is drawn once, in CSS, not copied into each place", () => {
 
 test("the Links section offers its files as buttons", () => {
     let links = read("./client/src/components/Links.jsx");
-    assert.equal((links.match(/className="download"/g) ?? []).length, 3, "FASTA, base pairs CSV and JSON (19.10)");
+    assert.equal((links.match(/className="download"/g) ?? []).length, 4, "FASTA, base pairs CSV, JSON and the mmCIF ZIP (19.10, 24.13)");
 });
