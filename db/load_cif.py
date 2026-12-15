@@ -924,17 +924,16 @@ def load_symmetry(cur, eid, sv):
     return 1
 
 def load_reflns(cur, eid, text, sv):
-    r = (_parse_loop(text, "reflns") or [{}])[0]
-    sig_i,sig_f = r.get("observed_criterion_sigma_i"),r.get("observed_criterion_sigma_f")
-    dlo,dhi = r.get("d_resolution_low"),r.get("d_resolution_high")
-    nobs,nall,pct = r.get("number_obs"),r.get("number_all"),r.get("percent_possible_obs")
-    cur.execute("""INSERT INTO reflns
-        (entry_id,observed_criterion_sigma_I,observed_criterion_sigma_F,
+    """Every row: joint X-ray + neutron entries (7JY2) have one per method (migration 033)."""
+    rows = _parse_loop(text, "reflns") or [{}]
+    return _many(cur, """INSERT INTO reflns
+        (entry_id,ordinal,observed_criterion_sigma_I,observed_criterion_sigma_F,
          d_resolution_low,d_resolution_high,number_obs,number_all,percent_possible_obs)
-        VALUES (%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
-        (eid,_float(sig_i),_float(sig_f),_float(dlo),_float(dhi),
-         _int(nobs),_int(nall),_float(pct)))
-    return 1
+        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
+        [(eid, i, _float(r.get("observed_criterion_sigma_i")), _float(r.get("observed_criterion_sigma_f")),
+          _float(r.get("d_resolution_low")), _float(r.get("d_resolution_high")),
+          _int(r.get("number_obs")), _int(r.get("number_all")), _float(r.get("percent_possible_obs")))
+         for i, r in enumerate(rows, 1)])
 
 def load_diffrn(cur, eid, text, sv):
     rp = [r for r in _parse_loop(text, "diffrn") if r.get("id")]
@@ -959,12 +958,12 @@ def load_em_3d_reconstruction(cur, eid, text):
          for r in rp])
 
 def load_refine(cur, eid, text, sv):
-    r = (_parse_loop(text, "refine") or [{}])[0]
-    g = r.get
-    gf = lambda k: _float(g(k))
-    gi = lambda k: _int(g(k))
-    cur.execute("""INSERT INTO refine
-        (entry_id,pdbx_refine_id,
+    """Every row, each tagged with its method in pdbx_refine_id (migration 033)."""
+    return _many(cur, REFINE_INSERT, [_refine_row(eid, i, r) for i, r in
+                                      enumerate(_parse_loop(text, "refine") or [{}], 1)])
+
+REFINE_INSERT = """INSERT INTO refine
+        (entry_id,ordinal,pdbx_refine_id,
          ls_number_reflns_obs,ls_number_reflns_all,
          pdbx_ls_sigma_I,pdbx_ls_sigma_F,
          ls_d_res_low,ls_d_res_high,ls_percent_reflns_obs,
@@ -974,9 +973,14 @@ def load_refine(cur, eid, text, sv):
          pdbx_starting_model,pdbx_method_to_determine_struct,
          pdbx_stereochemistry_target_values,pdbx_R_Free_selection_details,
          overall_SU_ML,pdbx_overall_phase_error,pdbx_diffrn_id)
-        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-        ON CONFLICT DO NOTHING""",
-        (eid, g("pdbx_refine_id"),
+        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+        ON CONFLICT DO NOTHING"""
+
+def _refine_row(eid, i, r):
+    g = r.get
+    gf = lambda k: _float(g(k))
+    gi = lambda k: _int(g(k))
+    return (eid, i, g("pdbx_refine_id"),
          gi("ls_number_reflns_obs"), gi("ls_number_reflns_all"),
          gf("pdbx_ls_sigma_i"), gf("pdbx_ls_sigma_f"),
          gf("ls_d_res_low"), gf("ls_d_res_high"), gf("ls_percent_reflns_obs"),
@@ -987,8 +991,7 @@ def load_refine(cur, eid, text, sv):
          gf("pdbx_solvent_vdw_probe_radii"), gf("pdbx_solvent_shrinkage_radii"),
          g("pdbx_starting_model"), g("pdbx_method_to_determine_struct"),
          g("pdbx_stereochemistry_target_values"), g("pdbx_r_free_selection_details"),
-         gf("overall_su_ml"), gf("pdbx_overall_phase_error"), g("pdbx_diffrn_id")))
-    return 1
+         gf("overall_su_ml"), gf("pdbx_overall_phase_error"), g("pdbx_diffrn_id"))
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -1338,7 +1341,7 @@ def verify(conn, eid):
         ("exptl method",         "SELECT method FROM exptl WHERE entry_id=%s"),
         ("space group",          "SELECT space_group_name_h_m FROM symmetry WHERE entry_id=%s"),
         ("cell a-axis",          "SELECT length_a FROM cell WHERE entry_id=%s"),
-        ("refine R-work",        "SELECT ls_r_factor_r_work FROM refine WHERE entry_id=%s"),
+        ("refine R-work",        "SELECT ls_r_factor_r_work FROM refine WHERE entry_id=%s ORDER BY ordinal LIMIT 1"),
         ("EM resolution",        "SELECT MIN(resolution) FROM em_3d_reconstruction WHERE entry_id=%s"),
         ("entity count",         "SELECT COUNT(*) FROM entity WHERE entry_id=%s"),
         ("entity_poly count",    "SELECT COUNT(*) FROM entity_poly WHERE entry_id=%s"),

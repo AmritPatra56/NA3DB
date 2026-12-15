@@ -868,7 +868,7 @@ only shows what `/api` sends. Every page address returns the same
 
 | file | job |
 | --- | --- |
-| `migrations/*.sql` | the schema, one file per change, applied in number order (001 to 032) |
+| `migrations/*.sql` | the schema, one file per change, applied in number order (001 to 033) |
 | `migrate.mjs` | applies what has not run yet. Safe to run twice. |
 | `load_cif.py` | reads the CIF files (structure, DNATCO, NApair pairs) into the tables |
 | `load_napair.py`, `load_napair_curated.py` | read NApair's base pairs and its curated reference set |
@@ -880,6 +880,7 @@ only shows what `/api` sends. Every page address returns the same
 | `build_parents.py` | the parent base of modified nucleotides the files do not name (UY1 is U), from NAKB, as a migration. Run after a load brings new codes; they show as N until then |
 | `fixtures/`, `load_test_fixtures.py` | made-up NApair entries for the test database |
 | `backfill_assemblies.py` | fills the assembly tables for entries loaded before migration 016 |
+| `refill_refinement.py` | prints SQL that puts back every refine and reflns row of the given entries, for entries loaded before migration 033 |
 | `fetch_taxonomy.mjs`, `fetch_citations.mjs`, `build_citations.mjs` | build `taxonomy.json` and `citations.json` |
 | `seed.sql` | the 120 sample entries, for development and tests. Made by `make_seed.mjs`. |
 

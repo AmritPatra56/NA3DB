@@ -107,8 +107,17 @@ export const RESOLUTION_SQL =
     `COALESCE((SELECT COALESCE(min(em.resolution) FILTER (WHERE em.resolution_method = 'FSC 0.143 CUT-OFF'),
                                min(em.resolution))
                  FROM em_3d_reconstruction em WHERE em.entry_id = e.id),
-              (SELECT rfn.ls_d_res_high FROM refine rfn WHERE rfn.entry_id = e.id),
-              (SELECT rf.d_resolution_high FROM reflns rf WHERE rf.entry_id = e.id))`;
+              (SELECT rfn.ls_d_res_high FROM refine rfn WHERE rfn.entry_id = e.id ORDER BY rfn.ordinal LIMIT 1),
+              (SELECT rf.d_resolution_high FROM reflns rf WHERE rf.entry_id = e.id ORDER BY rf.ordinal LIMIT 1))`;
+
+// One method's resolution: its own refine row, since joint X-ray + neutron entries (7JY2)
+// refine each method apart (migration 033). EM keeps the map's resolution.
+const method_resolution = (method) =>
+    `COALESCE((SELECT rfn.ls_d_res_high FROM refine rfn
+                WHERE rfn.entry_id = e.id AND rfn.pdbx_refine_id = ${method}
+                  AND ${method} <> 'ELECTRON MICROSCOPY'
+                ORDER BY rfn.ordinal LIMIT 1),
+              ${RESOLUTION_SQL})`;
 
 const band = (method, short, lo, hi) => {
     let words = hi === null ? `${lo}\u00a0Å or worse` : lo === 0 ? `better than ${hi}\u00a0Å` : `${lo} to ${hi}\u00a0Å`;
@@ -148,15 +157,17 @@ const OTHER_RESOLUTION_METHODS = ["NEUTRON DIFFRACTION", "ELECTRON CRYSTALLOGRAP
 
 // Entries made by none of these methods pass untouched; never rename a key, bookmarks use them.
 const resolution_range = (prefix, label, methods, [from, to]) => {
-    let other = `NOT EXISTS (SELECT 1 FROM exptl x WHERE x.entry_id = e.id
-                              AND x.method IN (${methods.map((m) => `'${m}'`).join(", ")}))`;
+    let made_by = `FROM exptl x WHERE x.entry_id = e.id
+                     AND x.method IN (${methods.map((m) => `'${m}'`).join(", ")})`;
+    let within = (op) => `(NOT EXISTS (SELECT 1 ${made_by})
+                          OR EXISTS (SELECT 1 ${made_by} AND ${method_resolution("x.method")} ${op} ?))`;
     let common = { label, group: "Demographics", kind: "range", answered_by: "resolution" };
     return [
         { ...common, key: `${prefix}_min`, placeholder: `from, e.g. ${from}`, pair_with: `${prefix}_max`,
           revealed_by: { key: "experimental_method", values: methods },
-          where: `AND (${other} OR ${RESOLUTION_SQL} >= ?)` },
+          where: `AND ${within(">=")}` },
         { ...common, key: `${prefix}_max`, placeholder: `to, e.g. ${to}`,
-          where: `AND (${other} OR ${RESOLUTION_SQL} <= ?)` }
+          where: `AND ${within("<=")}` }
     ];
 };
 
@@ -366,7 +377,7 @@ export const FILTERS = [
                 let asked = bands.filter((b) => v.includes(b.value) && !plain.includes(method));
                 if (asked.length === 0) continue;
                 let within = asked.map((b) => `(z.r >= ${b.lo} AND z.r < ${b.hi})`).join(" OR ");
-                either.push(`(x.method = '${method}' AND EXISTS (SELECT 1 FROM (SELECT ${RESOLUTION_SQL} AS r) z WHERE ${within}))`);
+                either.push(`(x.method = '${method}' AND EXISTS (SELECT 1 FROM (SELECT ${method_resolution("x.method")} AS r) z WHERE ${within}))`);
             }
             if (either.length === 0) return "AND FALSE";
             return `AND EXISTS (SELECT 1 FROM exptl x WHERE x.entry_id = e.id AND (${either.join(" OR ")}))`;
@@ -783,13 +794,13 @@ export const COLUMNS = [
     {
         key: "r_work", label: "R-work", group: "Demographics",
         scope: "entry", select: `(SELECT COALESCE(rfn.ls_r_factor_r_work, rfn.ls_r_factor_obs)
-                                    FROM refine rfn WHERE rfn.entry_id = e.id)`,
+                                    FROM refine rfn WHERE rfn.entry_id = e.id ORDER BY rfn.ordinal LIMIT 1)`,
         decimals: 3, show: ["page"]
     },
 
     {
         key: "r_free", label: "R-free", group: "Demographics",
-        scope: "entry", select: `(SELECT rfn.ls_r_factor_r_free FROM refine rfn WHERE rfn.entry_id = e.id)`,
+        scope: "entry", select: `(SELECT rfn.ls_r_factor_r_free FROM refine rfn WHERE rfn.entry_id = e.id ORDER BY rfn.ordinal LIMIT 1)`,
         decimals: 3, show: ["page"]
     },
 
@@ -1024,13 +1035,13 @@ export const COLUMNS = [
         key: "r_work", label: "R-work", group: "Demographics",
         scope: "report", show: [],
         select: `(SELECT COALESCE(rfn.ls_r_factor_r_work, rfn.ls_r_factor_obs)
-                  FROM refine rfn WHERE rfn.entry_id = e.id)`
+                  FROM refine rfn WHERE rfn.entry_id = e.id ORDER BY rfn.ordinal LIMIT 1)`
     },
 
     {
         key: "r_free", label: "R-free", group: "Demographics",
         scope: "report", show: [],
-        select: `(SELECT rfn.ls_r_factor_r_free FROM refine rfn WHERE rfn.entry_id = e.id)`
+        select: `(SELECT rfn.ls_r_factor_r_free FROM refine rfn WHERE rfn.entry_id = e.id ORDER BY rfn.ordinal LIMIT 1)`
     }
 
 ];

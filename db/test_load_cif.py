@@ -191,6 +191,37 @@ class EmReconstruction(unittest.TestCase):
         self.assertFalse(hasattr(cur, "rows"))
 
 
+JOINT = """data_7JY2
+loop_
+_refine.pdbx_refine_id
+_refine.ls_d_res_high
+_refine.ls_R_factor_R_work
+'NEUTRON DIFFRACTION' 1.5 0.277
+'X-RAY DIFFRACTION'   1.0 0.1563
+loop_
+_reflns.pdbx_ordinal
+_reflns.d_resolution_high
+1 1.5
+2 1.0
+"""
+
+
+class EveryRefinementRow(unittest.TestCase):
+    def test_joint_xray_neutron_keeps_both_rows_in_file_order(self):
+        cur = Rows()
+        self.assertEqual(lc.load_refine(cur, "7JY2", JOINT, {}), 2)
+        self.assertEqual([(r["ordinal"], r["pdbx_refine_id"], r["ls_d_res_high"]) for r in cur.rows],
+                         [(1, "NEUTRON DIFFRACTION", 1.5), (2, "X-RAY DIFFRACTION", 1.0)])
+        cur = Rows()
+        self.assertEqual(lc.load_reflns(cur, "7JY2", JOINT, {}), 2)
+        self.assertEqual([(r["ordinal"], r["d_resolution_high"]) for r in cur.rows], [(1, 1.5), (2, 1.0)])
+
+    def test_no_refine_category_still_gives_one_empty_row(self):
+        cur = Rows()
+        self.assertEqual(lc.load_refine(cur, "X", "data_X\n", {}), 1)
+        self.assertEqual((cur.rows[0]["ordinal"], cur.rows[0]["ls_d_res_high"]), (1, None))
+
+
 class ParentBases(unittest.TestCase):
     def test_1ob5_modified_bases_name_their_parent(self):
         cur = Rows()

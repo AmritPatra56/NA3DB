@@ -648,6 +648,40 @@ test("the resolution sort orders by the same value the card shows", async () => 
     assert.equal(first, "ZZ01");
 });
 
+// 7JY2: the neutron row comes first in the file, the X-ray row second (migration 033).
+async function joint_xray_neutron(work) {
+    return with_fixture(async (q) => {
+        await q(`INSERT INTO exptl (entry_id, method, ordinal) VALUES
+                 ('ZZ01', 'NEUTRON DIFFRACTION', 1), ('ZZ01', 'X-RAY DIFFRACTION', 2)`);
+        await q(`INSERT INTO refine (entry_id, ordinal, pdbx_refine_id, ls_d_res_high, ls_r_factor_r_work) VALUES
+                 ('ZZ01', 1, 'NEUTRON DIFFRACTION', 1.5, 0.277), ('ZZ01', 2, 'X-RAY DIFFRACTION', 1.0, 0.1563)`);
+        await q(`INSERT INTO reflns (entry_id, ordinal, d_resolution_high) VALUES ('ZZ01', 1, 1.5), ('ZZ01', 2, 1.0)`);
+        return work(q);
+    });
+}
+
+async function finds_zz01(q, params) {
+    return (await matches(params, q)).includes("ZZ01");
+}
+
+test("a joint X-ray and neutron entry keeps the first row on the card", async () => {
+    let v = await joint_xray_neutron(async (q) => ({
+        resolution: await resolution_of(q),
+        r_work: Number(await column_of("r_work", "ZZ01", q))
+    }));
+    assert.deepEqual(v, { resolution: 1.5, r_work: 0.277 });
+});
+
+test("each method's band and range read that method's own refine row", async () => {
+    let v = await joint_xray_neutron(async (q) => ({
+        xray_under_1_5: await finds_zz01(q, { experimental_method: "X-RAY DIFFRACTION:under 1.5" }),
+        xray_1_5_to_2: await finds_zz01(q, { experimental_method: "X-RAY DIFFRACTION:1.5-2" }),
+        xray_max_1_2: await finds_zz01(q, { xray_resolution_max: "1.2" }),
+        xray_min_1_2: await finds_zz01(q, { xray_resolution_min: "1.2" })
+    }));
+    assert.deepEqual(v, { xray_under_1_5: true, xray_1_5_to_2: false, xray_max_1_2: true, xray_min_1_2: false });
+});
+
 async function with_citations(work) {
     return with_fixture(async (q) => {
         await q(`INSERT INTO citation (id, entry_id, title, journal_abbrev, journal_volume,
