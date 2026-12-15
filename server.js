@@ -9,6 +9,7 @@ import { search_entries, export_entries, export_molecules, export_ligands, expor
          entry_layouts_2d, ids_not_found } from "./search.js";
 import { query, DatabaseUnavailable, with_download_time } from "./db.js";
 import { gate } from "./gate.js";
+import { stored_card_numbers } from "./card_numbers.js";
 import { client_error_line, log_budget } from "./client_error.js";
 import { page_policy } from "./csp.js";
 import { build_assembly } from "./assembly.js";
@@ -368,7 +369,9 @@ app.get("/api/entries", async (req, res) => {
 
     let answering = columns_answering(req.query);
 
-    let summaries = await Promise.all(found.results.map((entry) => arc_numbers(entry.pdb_id)));
+    let stored = await stored_card_numbers(found.results.map((entry) => entry.pdb_id));
+    let summaries = await Promise.all(found.results.map((entry) =>
+        stored.has(entry.pdb_id) ? stored.get(entry.pdb_id) : arc_numbers(entry.pdb_id)));
 
     found.results = found.results.map((entry, i) =>
         ({ ...entry, card: detail_rows(entry, "card", answering), arcs: summaries[i] }));
@@ -477,7 +480,7 @@ async function arcs_of(id, asked) {
     return view;
 }
 
-// The search cards' pair numbers, kept an hour per entry.
+// The search cards' pair numbers for entries not yet in card_numbers (034), kept an hour per entry.
 const ARC_NUMBERS = new Map();
 const HOUR = 3600 * 1000;
 

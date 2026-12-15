@@ -669,6 +669,9 @@ $P $A/make_layouts_2d.py --env-file $E --cifs /data/cif_files --out layouts --jo
 $P $A/load_layouts_2d.py --env-file $E --dir layouts
 $P $A/make_group_layouts_2d.py --env-file $E --out layouts --jobs 24 2>&1 | tee -a 2d.log
 $P $A/load_layouts_2d.py --env-file $E --dir layouts
+podman run --rm --network host --env-file $E -v $A:/app/db:ro -w /app \
+    localhost/na3db_main_app:latest node db/fill_card_numbers.mjs \
+    | podman exec -i na3db-full-db psql -U na3db -d na3db -X -1 -q           # search card numbers
 podman exec -i na3db-full-db psql -U na3db -d na3db -X -P pager=off -f - < $A/after_load_checks.sql
 ```
 
@@ -868,7 +871,7 @@ only shows what `/api` sends. Every page address returns the same
 
 | file | job |
 | --- | --- |
-| `migrations/*.sql` | the schema, one file per change, applied in number order (001 to 033) |
+| `migrations/*.sql` | the schema, one file per change, applied in number order (001 to 034) |
 | `migrate.mjs` | applies what has not run yet. Safe to run twice. |
 | `load_cif.py` | reads the CIF files (structure, DNATCO, NApair pairs) into the tables |
 | `load_napair.py`, `load_napair_curated.py` | read NApair's base pairs and its curated reference set |
@@ -881,6 +884,7 @@ only shows what `/api` sends. Every page address returns the same
 | `fixtures/`, `load_test_fixtures.py` | made-up NApair entries for the test database |
 | `backfill_assemblies.py` | fills the assembly tables for entries loaded before migration 016 |
 | `refill_refinement.py` | prints SQL that puts back every refine and reflns row of the given entries, for entries loaded before migration 033 |
+| `fill_card_numbers.mjs` | prints SQL that stores the five pair numbers of each search card (migration 034); run after a load, with `--all` after NApair pairs are reloaded |
 | `fetch_taxonomy.mjs`, `fetch_citations.mjs`, `build_citations.mjs` | build `taxonomy.json` and `citations.json` |
 | `seed.sql` | the 120 sample entries, for development and tests. Made by `make_seed.mjs`. |
 
