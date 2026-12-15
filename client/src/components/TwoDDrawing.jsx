@@ -27,10 +27,11 @@ function TwoDDrawing({ svgRef, d, pairs, chain, label, strandName, zoom, link, k
   // A gap's line runs through its faint letters, a piece between each.
   const gaps = [...d.backbone.filter((g) => g.gap), ...d.stubs.map((g) => ({ ...g, b: { x: g.x, y: g.y } }))];
   const pieces = (g) => [g.a, ...g.ghosts, g.b].slice(1).map((b, n, all) => ({ a: n ? all[n - 1] : g.a, b }));
-  const touches = (p) => focus && (p.a.pos === focus.pos || p.b.pos === focus.pos);
+  // A step shows its two nucleotides only, not the pairs of the first.
+  const touches = (p) => focus && mate === null && (p.a.pos === focus.pos || p.b.pos === focus.pos);
   const ring = (r) => {
     if (focus && (r.pos === focus.pos || keyAt(chain, r.pos) === mate)) return "two_d_focus";
-    if (focus?.partners.has(r.pos)) return "two_d_partner";
+    if (mate === null && focus?.partners.has(r.pos)) return "two_d_partner";
     return glowing && lit(r) ? "two_d_glow" : null;
   };
 

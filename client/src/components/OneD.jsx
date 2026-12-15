@@ -123,7 +123,7 @@ function OneD({ pdbId, colourBy, glow, pin, kept: pageKept, link, model, tableRo
       ])]
     : lines.join("\n");
   const words = shown === null ? null : columnWords(map, shown);
-  // A step from the NtC table: its second nucleotide is marked too, as a pair's partner is (24.59).
+  // A step from the NtC table: its second nucleotide is marked too, and the first one's partners are not (24.59).
   const stepMate = pin?.row?.startsWith("step|") && shown !== null && columnOf(map, pin.a) === shown ? columnOf(map, pin.b) : null;
   // Measured on pick: the panel may have been hidden, or the font not loaded, when drawn.
   const colAt = (ev) => {
@@ -182,7 +182,7 @@ function OneD({ pdbId, colourBy, glow, pin, kept: pageKept, link, model, tableRo
           ))}
           {goneRuns(map, shown).map((r) => <span key={`x${r.at}`} className="lbn_gone" style={{ left: `${r.at}ch`, width: `${r.n}ch` }}></span>)}
           {glowCols.map((c) => <span key={`g${c}`} className="lbn_band lbn_glow" style={{ left: `${c}ch`, width: "1ch" }}></span>)}
-          {words && ruler && [shown, ...words.partners].map((c, n) => (
+          {words && ruler && [shown, ...(stepMate === null ? words.partners : [])].map((c, n) => (
             <span key={n} className={n ? "lbn_band lbn_partner" : "lbn_band"}
                   style={{ left: `${ruler.left + c * ruler.width}px`, width: `${ruler.width}px` }}></span>
           ))}
