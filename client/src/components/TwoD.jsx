@@ -12,7 +12,7 @@ import TwoDDrawing from "./TwoDDrawing.jsx";
 import BandKey from "./BandKey.jsx";
 
 // table: the Base pairs table's pin and rows, given only when not linked (linked, the 1D says it).
-function TwoD({ pdbId, colourBy, glow, active, link, model, onModel, table }) {
+function TwoD({ pdbId, colourBy, glow, active, link, model, onModel, table, pin }) {
   const two = useTwoD(pdbId, active, link.pinned, glow?.chain ?? null, model, onModel);
   const side = useMedia(SIDE);
   const svg = useRef(null);
@@ -81,14 +81,15 @@ function TwoD({ pdbId, colourBy, glow, active, link, model, onModel, table }) {
         {!d && <p className="seqmap_wait">Reading the 2D layout…</p>}
         {d && <TwoDDrawing svgRef={svg} d={d} pairs={two.pairs} chain={two.chain} label={name(two.chain)}
           strandName={(pos) => name(keyAt(two.chain, pos).split(" ")[0])}
-          zoom={zoom} link={link} kept={kept} banded={banded} glow={glow} />}
+          zoom={zoom} link={link} kept={kept} banded={banded} glow={glow}
+          mate={pin?.row?.startsWith("step|") && link.key === pin.a ? pin.b : null} />}
         {away && <p className="two_d_away">{away}</p>}
         {kept !== null && <p className="lbn_keys">{KEYS_TIP}</p>}
       </div>
       {info && (
         <LbnInfo map={two.map} shown={info.shown} missing={info.missing}
                  words={info.shown === null ? null : columnWords(two.map, info.shown)}
-                 back={side ? null : info.back} tableRows={table.tableRows} onFindRow={table.onFindRow} />
+                 back={side ? null : info.back} tableRows={table.tableRows} onFindRow={table.onFindRow} steps={table.steps} />
       )}
       <p className="lbn_note">
         {d && two.pairs.length < d.pairs.length && (

@@ -5,7 +5,7 @@ import { gunzipSync } from "node:zlib";
 import { search_entries, export_entries, export_molecules, export_ligands, export_dot_brackets, find_entry, entry_ref, query_problem,
          count_entries, entry_citation, entry_contents, entry_base_pairs, entry_pair_models, entry_sequence_tracks,
          entry_residues, ligand_suggestions, nonstandard_suggestions, organism_suggestions, pill_counts, database_stats, browse_counts,
-         same_sequence, same_sequence_count, compare_same_sequence, same_sequence_summaries, sequence_index, entry_ntc_classes, entry_assemblies, entry_napasco,
+         same_sequence, same_sequence_count, compare_same_sequence, same_sequence_summaries, sequence_index, entry_ntc_classes, entry_ntc_steps, entry_assemblies, entry_napasco,
          entry_layouts_2d, ids_not_found } from "./search.js";
 import { query, DatabaseUnavailable, with_download_time } from "./db.js";
 import { gate } from "./gate.js";
@@ -21,7 +21,7 @@ import { did_you_mean, box_suggestions, warm_box_names } from "./suggest.js";
 import { public_registry, columns_answering, POLYMER_TYPE_ALIASES, ID_MAX } from "./filters.js";
 import { detail_rows, molecule_groups, base_pair_section, fasta_of,
          entry_fasta, base_pair_export, base_pairs_csv, sequence_map, sequence_map_text, two_fold_copies, arc_summary,
-         arc_views, ntc_section, napasco_section } from "./detail.js";
+         arc_views, ntc_section, ntc_step_rows, napasco_section } from "./detail.js";
 
 const app = express();
 
@@ -486,6 +486,17 @@ app.get("/api/entries/:id/pairs", async (req, res) => {
         entry_ntc_classes(entry.pdb_id), entry_assemblies(entry.pdb_id), entry_napasco(entry.pdb_id)]);
     let view = arc_views(contents.entities, residues, pairs, assemblies, String(req.query.assembly ?? ""));
     res.json({ ...pairs_reply(pairs, view, ntc_classes), napasco: napasco_section(napasco.overall, napasco.models, napasco.unpaired, pairs[0]?.model ?? null) });
+});
+
+// The NtC table, asked for only when it is opened: a ribosome has thousands of steps (24.59).
+app.get("/api/entries/:id/ntc_steps", async (req, res) => {
+    let entry = await entry_ref(req.params.id);
+
+    if (!entry) {
+        res.status(404).json({ error: `No entry with id ${req.params.id}` });
+        return;
+    }
+    res.json({ steps: ntc_step_rows(await entry_ntc_steps(entry.pdb_id)) });
 });
 
 export function pairs_reply(pairs, { au, arcs, ...view }, ntc_classes) {

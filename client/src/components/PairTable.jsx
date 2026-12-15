@@ -14,6 +14,8 @@ function PairTable({ pairs, rowOn, find, onShowPair }) {
   useEffect(() => {
     if (!find) return;
     const at = pairs.findIndex((p) => rowKey(p) === find.row);
+    // Not one of ours: a step in the NtC table.
+    if (at < 0) return;
     const tr = box.current.querySelectorAll("tbody tr")[at + 1];
     if (!tr) return;
     box.current.open = true;

@@ -5,7 +5,8 @@ import { isStepPick, stepFill, stepMatches, stepText } from "../steps.js";
 
 // The drawing itself. Pointing at a nucleotide, or tapping it, goes up to Views (link).
 // glow: the pairs and bases a count in Base pairs lights up (13.1), or the steps of an NtC or shape (13.6); the rest fades.
-function TwoDDrawing({ svgRef, d, pairs, chain, label, strandName, zoom, link, kept, banded, glow }) {
+// mate: the second nucleotide of a step picked in the NtC table, ringed like the first (24.59).
+function TwoDDrawing({ svgRef, d, pairs, chain, label, strandName, zoom, link, kept, banded, glow, mate = null }) {
   const s = d.step;
   const focus = focusIn(d, chain, link.key);
   const gapOn = focus ? null : gapOf(d, chain, link.key);
@@ -28,7 +29,7 @@ function TwoDDrawing({ svgRef, d, pairs, chain, label, strandName, zoom, link, k
   const pieces = (g) => [g.a, ...g.ghosts, g.b].slice(1).map((b, n, all) => ({ a: n ? all[n - 1] : g.a, b }));
   const touches = (p) => focus && (p.a.pos === focus.pos || p.b.pos === focus.pos);
   const ring = (r) => {
-    if (focus && r.pos === focus.pos) return "two_d_focus";
+    if (focus && (r.pos === focus.pos || keyAt(chain, r.pos) === mate)) return "two_d_focus";
     if (focus?.partners.has(r.pos)) return "two_d_partner";
     return glowing && lit(r) ? "two_d_glow" : null;
   };

@@ -5228,3 +5228,6 @@ button.rail-item {
 /* Molecules: FASTA at the end of the first line, not on a bar of its own. */
 .molecules_top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .molecules_top > :last-child:not(:first-child) { margin-left: auto; }
+
+/* The NtC table's class cell: the swatch the Sequence map uses, then the code (24.59). */
+.ntc_cell { display: inline-flex; align-items: center; gap: 6px; }

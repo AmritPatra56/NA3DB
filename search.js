@@ -1171,6 +1171,27 @@ export async function entry_ntc_classes(id, q = query) {
     return result.rows;
 }
 
+// Every step of the model the counts above are for, in DNATCO's order: the NtC table (24.59).
+export async function entry_ntc_steps(id, q = query) {
+    let result = await q(
+        `WITH e AS (SELECT e.id FROM entry e WHERE UPPER(e.id) = UPPER($1)),
+              shown AS (SELECT min(coalesce(pdb_model_number, 1)) AS model FROM ndb_struct_ntc_step
+                         WHERE entry_id = (SELECT id FROM e))
+         SELECT t.label_asym_id_1 AS label_1, t.label_seq_id_1 AS pos_1, t.label_asym_id_2 AS label_2, t.label_seq_id_2 AS pos_2,
+                t.auth_asym_id_1 AS chain_1, t.auth_asym_id_2 AS chain_2,
+                t.label_comp_id_1 AS comp_1, t.auth_seq_id_1 AS num_1, t.pdb_ins_code_1 AS ins_1,
+                t.label_comp_id_2 AS comp_2, t.auth_seq_id_2 AS num_2, t.pdb_ins_code_2 AS ins_2,
+                s.assigned_ntc AS ntc, s.assigned_cana AS cana, s.confal_score AS confal,
+                s.cartesian_rmsd_closest_ntc_representative AS rmsd, s.closest_ntc AS closest
+           FROM ndb_struct_ntc_step t
+           JOIN ndb_struct_ntc_step_summary s ON s.entry_id = t.entry_id AND s.step_id = t.id
+          WHERE t.entry_id = (SELECT id FROM e) AND coalesce(t.pdb_model_number, 1) = (SELECT model FROM shown)
+          ORDER BY t.id`,
+        [as_text(id).trim()]
+    );
+    return result.rows;
+}
+
 const NAPASCO_COUNTS = `number_of_basepairs AS pairs, number_of_preferred AS preferred, number_of_of_concern AS of_concern,
                         number_of_not_applicable AS not_applicable, number_of_unpaired AS unpaired`;
 

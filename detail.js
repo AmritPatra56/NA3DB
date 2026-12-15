@@ -802,6 +802,26 @@ const NTC_FAMILIES = [
     ["No NtC class", ["NAN"]]
 ];
 
+// The NtC table's rows (24.59). ends are the two nucleotides as the 1D and 2D key them, like a pair's;
+// closest only for a step with no class, where it says what it came nearest to.
+export function ntc_step_rows(steps) {
+    let name = (comp, num, ins) => `${comp}${num}${ins && ins !== "?" && ins !== "." ? ins : ""}`;
+    return steps.map((s) => {
+        let assigned = s.ntc && s.ntc !== "NANT";
+        let ends = [`${s.label_1} ${s.pos_1}`, `${s.label_2} ${s.pos_2}`];
+        return {
+            key: `step|${ends.join("|")}`,
+            chain: s.chain_1 === s.chain_2 ? s.chain_1 : `${s.chain_1} / ${s.chain_2}`,
+            step: `${name(s.comp_1, s.num_1, s.ins_1)} – ${name(s.comp_2, s.num_2, s.ins_2)}`,
+            ntc: assigned ? s.ntc : "NANT", cana: assigned ? s.cana : "NAN",
+            confal: s.confal === null ? null : Math.round(Number(s.confal)),
+            rmsd: s.rmsd === null ? null : Number(Number(s.rmsd).toFixed(3)),
+            closest: assigned ? null : s.closest ?? null,
+            ends
+        };
+    });
+}
+
 export function ntc_section(classes) {
     let by_cana = new Map();
     for (const c of classes) {

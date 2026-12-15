@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import LbnInfo from "./LbnInfo.jsx";
 import BandKey from "./BandKey.jsx";
 import { copyTitle, copyWords } from "../symmetryCopy.js";
-import { KEYS_TIP, LABEL, bandRuns, chainOptions, columnKeys, columnWords, goneRuns, lbnLines, litColumns, mapAsk, modelNote, pinKey, scrollFor, stepColumn } from "../lbn.js";
+import { KEYS_TIP, LABEL, bandRuns, chainOptions, columnKeys, columnOf, columnWords, goneRuns, lbnLines, litColumns, mapAsk, modelNote, pinKey, scrollFor, stepColumn } from "../lbn.js";
 import { bandColour } from "../napasco.js";
 import { isStepPick, stepColumns } from "../steps.js";
 import { SIDE } from "../reading.js";
@@ -43,7 +43,7 @@ function copyNames(map) {
   return out;
 }
 
-function OneD({ pdbId, colourBy, glow, pin, kept: pageKept, link, model, tableRows, onFindRow }) {
+function OneD({ pdbId, colourBy, glow, pin, kept: pageKept, link, model, tableRows, onFindRow, steps }) {
   const { map, error, sel, chain, shown, kept, onPoint, onKeep } = useOneD(pdbId, pin, link, pageKept, glow?.chain ?? null, model);
   const side = useMedia(SIDE);
   const pre = useRef(null);
@@ -123,6 +123,8 @@ function OneD({ pdbId, colourBy, glow, pin, kept: pageKept, link, model, tableRo
       ])]
     : lines.join("\n");
   const words = shown === null ? null : columnWords(map, shown);
+  // A step from the NtC table: its second nucleotide is marked too, as a pair's partner is (24.59).
+  const stepMate = pin?.row?.startsWith("step|") && shown !== null && columnOf(map, pin.a) === shown ? columnOf(map, pin.b) : null;
   // Measured on pick: the panel may have been hidden, or the font not loaded, when drawn.
   const colAt = (ev) => {
     const at = measure(pre.current, map);
@@ -184,11 +186,14 @@ function OneD({ pdbId, colourBy, glow, pin, kept: pageKept, link, model, tableRo
             <span key={n} className={n ? "lbn_band lbn_partner" : "lbn_band"}
                   style={{ left: `${ruler.left + c * ruler.width}px`, width: `${ruler.width}px` }}></span>
           ))}
+          {words && ruler && stepMate !== null && (
+            <span className="lbn_band" style={{ left: `${ruler.left + stepMate * ruler.width}px`, width: `${ruler.width}px` }}></span>
+          )}
         </pre>
       </div>
       <LbnInfo infoRef={info} map={map} shown={shown} words={words} missing={sel.missing ? "This pair is not in the 1D view." : null}
                back={sel.back && shown === sel.pinned && !side ? sel.back : null}
-               tableRows={tableRows} onFindRow={onFindRow} />
+               tableRows={tableRows} onFindRow={onFindRow} steps={steps} />
       {banded && <BandKey bands={map.rows.flatMap((r) => r.bands ?? [])} />}
       {pinned !== null && <p className="lbn_keys">{KEYS_TIP}</p>}
       {copies && <p className="lbn_note lbn_copynote">{copies}</p>}

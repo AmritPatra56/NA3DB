@@ -96,6 +96,12 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
     kept.onSet(a, "table");
     if (pair?.at) setFocus({ kind: "pair", at: pair.at, model: bp?.model ?? null, row });
   };
+  // A row of the NtC table: its two nucleotides in the 1D or 2D. The 3D cannot show a step yet (24.60).
+  const showStep = (a, b, row) => {
+    if (choice.open !== "2d") choice.onShow("1d");
+    link.onShowPair(a, b, row);
+    kept.onSet(a, "table");
+  };
   // From the Sequence map: up to Views, on a picture that can show the nucleotide.
   const showInViews = () => {
     if (!choice.linked && choice.open === "3d") choice.onShow("1d");
@@ -135,7 +141,8 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
       body: nucleicChains > 0 && <><ViewsTools switcher={colourSwitch("views")} full={full} linked={choice.linked} onLink={choice.onLink} wide={views.wide} onWide={views.onWide} />
         {seqHit && <HitLine pdbId={entry.pdb_id} pick={seqHit} onClear={group.onClear} />}<Views pdbId={entry.pdb_id} colourBy={colourBy("views")} viewer={entry.viewer} choice={choice} pin={link.pin} kept={kept} focus={focus} onClearFocus={() => setFocus(null)}
                                          full={full} onFull={() => pushMark({ views: "full" })} onLeave={back}
-                                         tableRows={rowsByPair(pairs.base_pairs?.rows ?? [])} onFindRow={link.onFindRow} glow={glow} /></> },
+                                         tableRows={rowsByPair(pairs.base_pairs?.rows ?? [])} onFindRow={link.onFindRow} glow={glow}
+                                         steps={pairs.ntc?.families.length > 0} /></> },
     { id: "overview", title: "Overview", group: "overview",
       body: <StructureFacts rows={shown.filter((row) => !CONFORMATION.has(row.key))} pdbId={entry.pdb_id} cited={Boolean(entry.citation)} /> },
     { id: "molecules", title: "Molecules", group: "composition", empty: rowCount(groups.molecules) === 0,
@@ -158,7 +165,8 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
                                       group={{ ...group, line }} /></> },
     { id: "conformation", title: "Conformation", group: "structure",
       empty: conformation.length === 0,
-      body: <Conformation rows={conformation} ntc={pairs.ntc} group={{ ...group, line: stepLine }} /> },
+      body: <Conformation rows={conformation} ntc={pairs.ntc} group={{ ...group, line: stepLine }}
+                         table={{ pdbId: entry.pdb_id, rowOn: link.rowOn, find: link.find, onShowStep: showStep }} /> },
     { id: "sequence-map", title: "Sequence map", group: "structure", empty: nucleicChains === 0,
       body: nucleicChains > 0 && <SeqMap pdbId={entry.pdb_id} colourBy={colourBy("map")} expanded={expanded?.seqmap === true} onCollapse={back}
                                          kept={kept} onShowInViews={showInViews}

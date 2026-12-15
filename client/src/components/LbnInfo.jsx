@@ -1,7 +1,9 @@
 import { Fragment } from "react";
 import { HINT, columnKey, pairKey } from "../lbn.js";
+import { stepAt } from "./NtcStepTable.jsx";
 
-function LbnInfo({ infoRef, map, shown, words, back, missing, tableRows, onFindRow }) {
+// steps: the entry has NtC steps, so the nucleotide can be found in the NtC table too (24.59).
+function LbnInfo({ infoRef, map, shown, words, back, missing, tableRows, onFindRow, steps }) {
   const find = (row) => (e) => {
     e.preventDefault();
     onFindRow(row);
@@ -21,6 +23,8 @@ function LbnInfo({ infoRef, map, shown, words, back, missing, tableRows, onFindR
             </Fragment>
           );
         })}
+        {steps && !words.gone && <> · <a href="#ntc-all" className="lbn_find" title="Find this nucleotide's step in the NtC table"
+                                          onClick={find(stepAt(columnKey(map, shown)))}>Its NtC step</a></>}
         {back && <> · <a href="#bp-all" className="lbn_find" onClick={find(back)}>Back to the table</a></>}
       </>
     );

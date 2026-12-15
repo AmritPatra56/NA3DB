@@ -1,11 +1,13 @@
 import NtcFamilies from "./NtcFamilies.jsx";
+import NtcStepTable from "./NtcStepTable.jsx";
 import GroupLine from "./GroupLine.jsx";
 import { number, counted } from "../format.js";
 import { classSegments, segmentFill, segmentText } from "../ntcBar.js";
 
 // Like Base pairs: part 1 is the confal score and a bar of DNATCO classes, part 2 the steps by shape.
 // group: the page's lit count; an NtC or shape picked here names its steps under part 2 (13.6).
-function Conformation({ rows, ntc, group }) {
+// table: every step, folded at the end like the pairs (24.59).
+function Conformation({ rows, ntc, group, table }) {
   const value = (k) => rows.find((r) => r.key === k)?.value;
   const segs = classSegments(ntc);
   const total = segs.reduce((t, s) => t + s.n, 0);
@@ -48,6 +50,7 @@ function Conformation({ rows, ntc, group }) {
           <NtcFamilies ntc={ntc} lit={group?.pick} onPick={group?.onPick ?? (() => {})} />
           {group?.line && <GroupLine line={group.line} onClear={group.onClear} />}
           {nan > 0 && <p className="bp_note">{counted(nan, "step has", "steps have")} no NtC class (NANT).</p>}
+          {table && <NtcStepTable {...table} total={total} />}
         </>
       )}
     </div>
