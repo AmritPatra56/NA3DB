@@ -291,6 +291,9 @@ export const BROWSE = [
     ], foot: { text: "Manganese, spermine and more from the search box. An entry with several counts under each." } }
 ];
 
+// Water: HOH, and DOD (heavy water) in neutron structures (24.2: 10 entries counted it as an ion).
+export const WATER = `('HOH', 'DOD')`;
+
 // An ion is a bound molecule with no carbon (MG, ZN, SO4, CL): needs chem_comp as cc.
 export const IS_ION = `coalesce(cc.formula !~ '(^| )C[0-9 ]|(^| )C$', false)`;
 
@@ -518,7 +521,7 @@ export const FILTERS = [
                             WHERE n.entry_id = e.id
                               AND n.comp_id = ANY (ARRAY(
                                   SELECT cc.id FROM chem_comp cc
-                                  WHERE cc.id <> 'HOH'
+                                  WHERE cc.id NOT IN ${WATER}
                                     AND (   upper(cc.id) = upper(substr(?, 2, length(?) - 2))
                                          OR (length(?) >= 5 AND cc.name ILIKE ?
                                              AND NOT EXISTS (SELECT 1 FROM chem_comp c2
@@ -550,7 +553,7 @@ export const FILTERS = [
         clause: (v) => {
             if (v.length !== 1) return null;
             let any = `EXISTS (SELECT 1 FROM pdbx_entity_nonpoly n LEFT JOIN chem_comp cc ON cc.id = n.comp_id
-                               WHERE n.entry_id = e.id AND n.comp_id <> 'HOH' AND ${IS_ION})`;
+                               WHERE n.entry_id = e.id AND n.comp_id NOT IN ${WATER} AND ${IS_ION})`;
             if (v[0] === "With ions")    return `AND ${any}`;
             if (v[0] === "Without ions") return `AND NOT ${any}`;
             return null;
@@ -565,7 +568,7 @@ export const FILTERS = [
         clause: (v) => {
             if (v.length !== 1) return null;
             let any = `EXISTS (SELECT 1 FROM pdbx_entity_nonpoly n LEFT JOIN chem_comp cc ON cc.id = n.comp_id
-                               WHERE n.entry_id = e.id AND n.comp_id <> 'HOH' AND NOT ${IS_ION})`;
+                               WHERE n.entry_id = e.id AND n.comp_id NOT IN ${WATER} AND NOT ${IS_ION})`;
             if (v[0] === "With ligands")    return `AND ${any}`;
             if (v[0] === "Without ligands") return `AND NOT ${any}`;
             return null;
@@ -579,7 +582,7 @@ export const FILTERS = [
         clause: (v) => {
             if (v.length !== 1) return null;
             let any = `EXISTS (SELECT 1 FROM pdbx_entity_nonpoly n
-                               WHERE n.entry_id = e.id AND n.comp_id = 'HOH')`;
+                               WHERE n.entry_id = e.id AND n.comp_id IN ${WATER})`;
             if (v[0] === "With water")    return `AND ${any}`;
             if (v[0] === "Without water") return `AND NOT ${any}`;
             return null;
@@ -883,7 +886,7 @@ export const COLUMNS = [
         show: ["page", "card"],
         select: `(SELECT string_agg(DISTINCT n.comp_id, ', ' ORDER BY n.comp_id)
                   FROM pdbx_entity_nonpoly n
-                  WHERE n.entry_id = e.id AND n.comp_id <> 'HOH')`
+                  WHERE n.entry_id = e.id AND n.comp_id NOT IN ${WATER})`
     },
 
     {

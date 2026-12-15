@@ -1278,10 +1278,11 @@ async function with_ligands(work) {
                  ('SAH', 'S-ADENOSYL-L-HOMOCYSTEINE', 'C14 H20 N6 O5 S'),
                  ('MG', 'MAGNESIUM ION', 'Mg 2'), ('K', 'POTASSIUM ION', 'K 1'),
                  ('CL', 'CHLORIDE ION', 'Cl -1'), ('GOL', 'GLYCEROL', 'C3 H8 O3'),
-                 ('SO4', 'SULFATE ION', 'O4 S -2'), ('HOH', 'WATER', 'H2 O')
+                 ('SO4', 'SULFATE ION', 'O4 S -2'), ('HOH', 'WATER', 'H2 O'),
+                 ('DOD', 'DEUTERATED WATER', 'D2 O')
                  ON CONFLICT (id) DO NOTHING`);
         let ligands = { ZL01: ["SAM", "MG"], ZL02: ["MG", "K", "CL", "GOL", "SO4"],
-                        ZL03: ["HOH"], ZL04: [] };
+                        ZL03: ["HOH"], ZL04: [], ZL06: ["DOD"] };
         for (const [id, codes] of Object.entries(ligands)) {
             await q(`INSERT INTO entry (id) VALUES ($1)`, [id]);
             for (const [i, code] of codes.entries()) {
@@ -1309,7 +1310,18 @@ test("the Ligand box matches a code whole and a name from three letters", async 
     assert.deepEqual(found.adenosyl, ["ZL01"]);
     assert.deepEqual(found.short, []);
     assert.deepEqual(found.water, []);
-    assert.deepEqual(found.excludes, ["ZL03", "ZL04"]);
+    assert.deepEqual(found.excludes, ["ZL03", "ZL04", "ZL06"]);
+});
+
+test("heavy water (DOD, neutron structures) is water, not an ion", async () => {
+    let found = await with_ligands(async (m) => ({
+        water: await m({ has_water: "With water" }),
+        ions: await m({ has_ion: "With ions" }),
+        dod: await m({ ligand: "DOD" })
+    }));
+    assert.deepEqual(found.water, ["ZL03", "ZL06"]);
+    assert.ok(!found.ions.includes("ZL06"));
+    assert.deepEqual(found.dod, []);
 });
 
 test("the Ligands column lists codes in order, water left out", async () => {

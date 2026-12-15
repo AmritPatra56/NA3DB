@@ -4,7 +4,7 @@ import { dot_bracket_record } from "./detail.js";
 import { clean_title, pdb_author } from "./cite.js";
 import { sequence_key, compare_chains, best_rank } from "./sameseq.js";
 import { sequence_matches } from "./seq_match.js";
-import { ID_MAX, id_list, id_parts, IS_ION } from "./filters.js";
+import { ID_MAX, id_list, id_parts, IS_ION, WATER } from "./filters.js";
 import { taxa_named, taxa_exactly_named, taxon, is_common_name, lineage_of, name_key } from "./taxonomy.js";
 import { FILTERS, COLUMNS, TEXT_FILTERS, PILL_FILTERS, SOURCES_SQL, sort_by,
          page_size_from, match_mode, RESOLUTION_SQL, BROWSE, browse_row,
@@ -607,7 +607,7 @@ export async function export_ligands(query_params, q = query, limit = EXPORT_LIM
            JOIN entity en ON en.entry_id = n.entry_id AND en.id = n.entity_id
            JOIN chem_comp cc ON cc.id = n.comp_id
           WHERE n.entry_id = ANY($1)
-            ${water ? "" : "AND n.comp_id <> 'HOH'"}
+            ${water ? "" : `AND n.comp_id NOT IN ${WATER}`}
           ORDER BY array_position($1, n.entry_id), length(n.entity_id), n.entity_id`,
         [ids]);
 
@@ -1276,7 +1276,7 @@ export async function ligand_suggestions(q = query, kind = null) {
         `SELECT n.comp_id AS code, cc.name, count(DISTINCT n.entry_id)::int AS entries
            FROM pdbx_entity_nonpoly n
            LEFT JOIN chem_comp cc ON cc.id = n.comp_id
-          WHERE n.comp_id <> 'HOH' ${only}
+          WHERE n.comp_id NOT IN ${WATER} ${only}
           GROUP BY n.comp_id, cc.name
           ORDER BY entries DESC, n.comp_id`);
     return result.rows;
