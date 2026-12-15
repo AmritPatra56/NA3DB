@@ -118,7 +118,7 @@ class RealFiles(unittest.TestCase):
 class Rows:
     """Cursor stand-in that keeps what a loader would insert, keyed by column name."""
     def executemany(self, sql, rows):
-        self.params = rows
+        self.params, self.sql = rows, sql
         if "(" not in sql: return
         cols = sql[sql.index("(") + 1:sql.index(")")]
         self.rows = [dict(zip([c.strip() for c in cols.split(",")], r)) for r in rows]
@@ -196,6 +196,15 @@ class ParentBases(unittest.TestCase):
         cur = Rows()
         lc.load_parent_bases(cur, text)
         self.assertEqual({(code, par) for par, code in cur.params}, {("3AU", "U"), ("GDP", "G")})
+
+    def test_nakb_parent_without_mod_residue_category(self):
+        # UY1 (2'-O-methylpseudouridine) is named by migration 031, not by any file;
+        # 3DR is an abasic sugar and keeps none
+        text = "data_X\nloop_\n_chem_comp.id\n_chem_comp.type\nUY1 'RNA linking'\n3DR 'DNA linking'\n"
+        cur = Rows()
+        lc.load_parent_bases(cur, text)
+        self.assertEqual({(code, par) for par, code in cur.params}, {("UY1", "U")})
+        self.assertIn("mon_nstd_flag = CASE", cur.sql)
 
     def test_file_parent_wins_over_known(self):
         text = ("data_X\nloop_\n_chem_comp.id\n_chem_comp.type\n5MC 'RNA linking'\n"

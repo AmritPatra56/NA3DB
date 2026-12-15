@@ -999,10 +999,12 @@ def load_chem_comp(cur, text):
           _float(r.get("formula_weight"))) for r in rp])
 
 
-# The parents migration 014 read from the old 1,489 files. Its UPDATE only
-# reached rows already loaded, so a fresh database gets them from here.
-KNOWN_PARENTS = dict(re.findall(r"\('([^']+)', '([^']+)'\)",
-    (Path(__file__).parent / "migrations" / "014_parent_base_of_modified_residues.sql").read_text()))
+# The parents migrations 014 (from the 1,489 files) and 031 (from NAKB) set.
+# Their UPDATEs only reached rows already loaded, so a fresh database gets them from here.
+KNOWN_PARENTS = {code: par for name in ("014_parent_base_of_modified_residues.sql",
+                                         "031_parent_bases_nakb.sql")
+                 for code, par in re.findall(r"\('([^']+)', '([^']+)'\)",
+                     (Path(__file__).parent / "migrations" / name).read_text())}
 
 
 # A modified residue's parent (5MC → C), so its pairs count as Watson–Crick.
@@ -1017,7 +1019,10 @@ def load_parent_bases(cur, text):
             parents.setdefault(r["id"], KNOWN_PARENTS[r["id"]])
     rows = list(parents.items())
     if not rows: return 0
-    return _many(cur, """UPDATE chem_comp SET parent_comp_id = %s
+    # A DNA or RNA residue with a parent is modified, also with no flag in the file (031).
+    return _many(cur, """UPDATE chem_comp SET parent_comp_id = %s,
+            mon_nstd_flag = CASE WHEN coalesce(mon_nstd_flag, '') NOT IN ('n', 'y')
+                                  AND type ~* '(DNA|RNA) linking' THEN 'n' ELSE mon_nstd_flag END
         WHERE id = %s AND parent_comp_id IS NULL""", [(par, code) for code, par in rows])
 
 
