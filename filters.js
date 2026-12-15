@@ -179,13 +179,17 @@ const COMPONENTS_ORDER = ["polymer_type", "has_dna", "has_rna", "has_protein", "
                           "modification", "analog", "nonstandard_residue", "monomer_flag",
                           "has_ion", "has_ligand", "ligand", "has_water"];
 
+// Codes checked on the full archive by name: 4OC is m⁴Cm, UY1 is Ψm (both rows), 18M is Gm with a 3′ phosphate,
+// RFJ, 6NW, 6OO, OKT and OKQ are 2′-O-methyl with a phosphorothioate. 2′-O-methoxyethyl (C5L, N7X, 126) is not Nm.
 export const MODIFICATIONS = [
-    { value: "Nm",            label: "2′-O-methyl (Nm)",         codes: ["OMG", "OMC", "OMU", "A2M"] },
-    { value: "Pseudouridine", label: "Pseudouridine (Ψ)",        codes: ["PSU"] },
+    { value: "Nm",            label: "2′-O-methyl (Nm)",         codes: ["OMG", "OMC", "OMU", "A2M", "4OC", "UY1", "18M",
+                                                                         "RFJ", "6NW", "6OO", "OKT", "OKQ"] },
+    { value: "Pseudouridine", label: "Pseudouridine (Ψ)",        codes: ["PSU", "UY1", "P2U"] },
     { value: "m5C",           label: "5-methylcytidine (m⁵C)",   codes: ["5MC"] },
     { value: "m7G",           label: "7-methylguanosine (m⁷G)",  codes: ["G7M", "7MG"] },
     { value: "m6A",           label: "N⁶-methyladenosine (m⁶A)", codes: ["6MZ"] },
-    { value: "5-methyl-dC",   label: "5-methyl-dC, in DNA",      codes: ["5CM"] }
+    { value: "5-methyl-dC",   label: "5-methyl-dC, in DNA",      codes: ["5CM", "MCY"] },
+    { value: "6-methyl-dA",   label: "N⁶-methyl-dA, in DNA",     codes: ["6MA"] }
 ];
 
 export const modification_codes = (values) =>

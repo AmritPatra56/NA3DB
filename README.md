@@ -1080,22 +1080,13 @@ and more memory would fix it; both were asked for in December 2026.
 
 - **First visits and big downloads are slow**, until the server gets a faster
   disk and more memory (section 14).
-- **Organism names and citations are from the 1,489.** Run the three scripts
-  at the end of "Load the real data" (section 8) on the full archive, commit
-  `taxonomy.json` and `citations.json`, and ship.
 - **The next load needs its own database again.** `load.env` points at the
   load database on `127.0.0.1:5433`, which was removed after the switch.
 - **A failed big download says 500**, not 503 ("busy, try again").
 - **3D is not in the linked view yet.** 1D and 2D are linked; linking 3D
   needs work on the viewer side.
 - **Some entries have no 2D drawing**, where R2DT cannot draw them.
-
 - **Two structures have no confal score** (`2JJA`, `363D`). DNATCO gave none. Expected.
-- **Some molecule names miss a space** (`DNA-directedRNA polymerase`, 47 rows),
-  as in the source data.
-- **3D does not read the atoms in our database.** It reads the annotated CIF
-  files instead (`CIF_DIR`), so the 7.6 GB of coordinates in Postgres are
-  still only used by the tables.
 - **Modified nucleotides are missing from the 3D view**, for want of their
   dictionaries in the monomer library (section 9).
 - **Questions for Kuba:** free nucleotides are written `?` where `.` is
