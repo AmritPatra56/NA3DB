@@ -67,11 +67,14 @@ test("the dot-bracket export has NApair's pairs", async () => {
 test("NAPASCO comes with NApair's pairs only: totals as NApair counts them, every model of an ensemble", async () => {
     let one = await get("/api/entries/ZZP1/pairs");
     assert.deepEqual(one.napasco, { score: 46.76, pairs: 4, preferred: 2, of_concern: 2, not_applicable: 1,
-                                    unpaired: 1, unpaired_at: [{ at: "A 9", chain: "R", res: "A108A" }], models: [] },
+                                    unpaired: 1, shown: null, range: null,
+                                    unpaired_at: [{ at: "A 9", chain: "R", res: "A108A" }], models: [] },
                      "4 pairs, 5 annotations; the unpaired one is the insertion code, keyed so the views can light it (13.1)");
     let two = (await get("/api/entries/ZZP2/pairs")).napasco;
     assert.deepEqual(two.models.map((m) => [m.model, m.score, m.pairs, m.preferred, m.of_concern]),
                      [[1, 80.75, 2, 2, 0], [2, 25.1, 1, 0, 1]]);
+    assert.deepEqual([two.shown, two.range], [{ model: 1, pairs: 2, unpaired: 0 }, { min: 1, max: 2 }],
+                     "an ensemble counts the model it draws, with the range across models (20.7)");
     assert.equal((await get("/api/entries/ZZP3/pairs")).napasco, null, "no NApair pairs, no score");
     assert.equal((await get("/api/entries/ZZP2/pairs")).base_pairs.model, 1, "the section says which model it shows");
 });
