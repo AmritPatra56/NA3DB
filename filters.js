@@ -119,6 +119,20 @@ const method_resolution = (method) =>
                 ORDER BY rfn.ordinal LIMIT 1),
               ${RESOLUTION_SQL})`;
 
+// The general range: a joint X-ray + neutron entry (3QBA, 7UCR) has one resolution per method and,
+// as at RCSB, either one counts; both ends must hold for the same value (Michaela, Dec 16).
+// lo and hi are checked numbers by then, so they go in as written; ::real like the columns,
+// so an entry exactly at the limit stays in.
+const any_resolution_within = (lo, hi) => {
+    let test = [lo !== "" ? `z.r >= ${Number(lo)}::real` : null, hi !== "" ? `z.r <= ${Number(hi)}::real` : null]
+        .filter(Boolean).join(" AND ");
+    return `AND EXISTS (SELECT 1 FROM (SELECT ${RESOLUTION_SQL} AS r
+                                      UNION ALL
+                                      SELECT rfn.ls_d_res_high FROM refine rfn
+                                       WHERE rfn.entry_id = e.id AND rfn.pdbx_refine_id <> 'ELECTRON MICROSCOPY') z
+                 WHERE ${test})`;
+};
+
 const band = (method, short, lo, hi) => {
     let words = hi === null ? `${lo}\u00a0Å or worse` : lo === 0 ? `better than ${hi}\u00a0Å` : `${lo} to ${hi}\u00a0Å`;
     return {
@@ -395,12 +409,13 @@ export const FILTERS = [
         key: "resolution_min", label: "Resolution (Å)", group: "Demographics", kind: "range",
         answered_by: "resolution", placeholder: "from, e.g. 2.0", pair_with: "resolution_max",
         revealed_by: { key: "experimental_method", values: OTHER_RESOLUTION_METHODS },
-        where: `AND ${RESOLUTION_SQL} >= ?`
+        clause: (v, asked) => (v === "" ? null : any_resolution_within(v, asked.resolution_max ?? ""))
     },
     {
         key: "resolution_max", label: "Resolution (Å)", group: "Demographics", kind: "range",
         answered_by: "resolution", placeholder: "to, e.g. 3.0",
-        where: `AND ${RESOLUTION_SQL} <= ?`
+        // With a lower end too, resolution_min tests both ends on one value.
+        clause: (v, asked) => (v === "" || (asked.resolution_min ?? "") !== "" ? null : any_resolution_within("", v))
     },
 
     {

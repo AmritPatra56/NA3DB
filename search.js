@@ -282,7 +282,7 @@ export function build_where(query_params) {
         }
 
         if (filter.clause) {
-            let sql = filter.clause(value);
+            let sql = filter.clause(value, not ? excluded : f);
             if (sql) tests.push(sql);
             continue;
         }

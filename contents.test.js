@@ -682,6 +682,21 @@ test("each method's band and range read that method's own refine row", async () 
     assert.deepEqual(v, { xray_under_1_5: true, xray_1_5_to_2: false, xray_max_1_2: true, xray_min_1_2: false });
 });
 
+// Michaela, Dec 16 (3QBA, 7UCR): like RCSB, the general range counts either method's value,
+// and both ends must hold for the same value.
+test("the general resolution range counts either value of a joint entry", async () => {
+    let v = await joint_xray_neutron(async (q) => ({
+        max_1_2: await finds_zz01(q, { resolution_max: "1.2" }),
+        min_1_2: await finds_zz01(q, { resolution_min: "1.2" }),
+        min_1_6: await finds_zz01(q, { resolution_min: "1.6" }),
+        both_0_9_to_1_1: await finds_zz01(q, { resolution_min: "0.9", resolution_max: "1.1" }),
+        neither_1_2_to_1_4: await finds_zz01(q, { resolution_min: "1.2", resolution_max: "1.4" }),
+        not_max_1_2: await finds_zz01(q, { not_resolution_max: "1.2" })
+    }));
+    assert.deepEqual(v, { max_1_2: true, min_1_2: true, min_1_6: false,
+                          both_0_9_to_1_1: true, neither_1_2_to_1_4: false, not_max_1_2: false });
+});
+
 async function with_citations(work) {
     return with_fixture(async (q) => {
         await q(`INSERT INTO citation (id, entry_id, title, journal_abbrev, journal_volume,
