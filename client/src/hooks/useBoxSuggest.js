@@ -4,8 +4,12 @@ import { suggestable } from "../query.js";
 import { LIST_ID, optionId, nextActive } from "../suggest.js";
 import { SUGGEST_MS } from "../constants.js";
 
-const under = (input) => ({ left: `${input.offsetLeft}px`, top: `${input.offsetTop + input.offsetHeight + 4}px`,
-                            width: `${input.offsetWidth}px` });
+// Under the whole field: on the home page the text box may only fit its text (25.8).
+const under = (input) => {
+  const field = input.closest(".landing_field");
+  if (field) return { left: "0px", top: `${field.clientHeight + 4}px`, width: `${field.clientWidth}px` };
+  return { left: `${input.offsetLeft}px`, top: `${input.offsetTop + input.offsetHeight + 4}px`, width: `${input.offsetWidth}px` };
+};
 
 export function useBoxSuggest(text, getPath, onPick) {
   const [focused, setFocused] = useState(false);
@@ -21,7 +25,7 @@ export function useBoxSuggest(text, getPath, onPick) {
   const trimmed = text.trim();
   const wanted = focused && suggestable(trimmed) ? trimmed : null;
   const { data: reply } = useApi(focused ? ask.path : null, SUGGEST_MS, ask.round);
-  const items = reply?.groups.flatMap((g) => g.items) ?? [];
+  const items = reply?.groups.flatMap((g) => g.items.map((item) => ({ ...item, kind: g.kind }))) ?? [];
   // The server folds accents in the text it sends back ("Šponer" comes back "Sponer"), so the reply is
   // matched by the request it answered: useApi only hands over the reply for the current path.
   const open = wanted !== null && ask.path === getPath(wanted) && items.length > 0 && closedFor !== wanted;
@@ -64,5 +68,7 @@ export function useBoxSuggest(text, getPath, onPick) {
     },
     typed: (e) => { setPlace(under(e.target)); setClosedFor(null); askFor(e.target.value); fresh(); },
     close: () => setClosedFor(wanted),
+    // Text put in the box from outside (an example under it, 25.8): ask for its list as if typed.
+    reopen: (input) => { setPlace(under(input)); setClosedFor(null); setFocused(true); askFor(input.value); fresh(); },
   };
 }

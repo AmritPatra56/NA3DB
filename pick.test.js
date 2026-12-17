@@ -21,7 +21,7 @@ test("style.css keeps the picking parts hidden until they are wanted", () => {
     let css = readFileSync(new URL("./public/style.css", import.meta.url), "utf8");
     assert.match(css, /\n\.browse_yes \.arrow \{ display: none; \}/, "only a picking page promises options");
     assert.match(css, /\.picking \.browse_yes \.arrow \{/);
-    assert.match(css, /\n\.picked_line\[hidden\] \{ display: none; \}/, "its display: flex would show it while hidden");
+    assert.match(css, /\n\.box_words \{ display: contents; \}/, "with nothing picked the text box fills the field (25.8)");
     assert.ok(!/\n\.landing_search button \{/.test(css),
               "the Search button's style must name the submit, or Clear takes it too");
     assert.match(css, /\n\.browse_tick \{ display: none; \}/, "no box shows until the page is picking");

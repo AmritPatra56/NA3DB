@@ -283,7 +283,11 @@ function chemical_rank(r, lower) {
     return word_start(r.also ?? "", lower) === null ? null : 1;
 }
 
-const FILTER_OF = { organisms: "source_organism", residues: "nonstandard_residue", ligands: "ligand" };
+// A picked molecule is the molecule-name filter, so the home page box can say "Molecule" (25.8).
+const FILTER_OF = { organisms: "source_organism", residues: "nonstandard_residue", ligands: "ligand",
+                    molecules: "entity_name" };
+// An NtC class as DNATCO names them, two letters and two digits, or NANT (25.8).
+export const NTC_CLASS = /^([A-Z]{2}[0-9]{2}|NANT)$/i;
 
 const species_shaped = (name) => /^[A-Z][a-z]+ [a-z]+$/.test(name);
 let organisms_made = { from: null, rows: [] };
@@ -345,6 +349,13 @@ export async function box_suggestions(query_params, q = query) {
         if (total > 0) groups.unshift({ kind: "sequence", items: [{ filter: "na_sequence", value: text, label: text.toUpperCase(), also: "U and T match each other", total }] });
     }
 
+    // Typed in full, an NtC class is offered as one, first: as words it finds nothing (25.8).
+    if (NTC_CLASS.test(text)) {
+        let code = text.toUpperCase();
+        let total = await count_entries({ ...query_params, q: "", assigned_ntc: code });
+        if (total > 0) groups.unshift({ kind: "ntc", items: [{ filter: "assigned_ntc", value: code, label: code, also: "NtC class", total }] });
+    }
+
     let near_miss = false;
     if (groups.length === 0 && /^[a-z0-9]+$/.test(lower) && lower.length >= MIN_LENGTH) {
         let close = (name, also) => {
@@ -369,11 +380,11 @@ async function counted_groups(query_params, rows, ranks) {
         let tried = best(rows[kind], ranks[kind], TRIED);
         let filter = FILTER_OF[kind];
         let asks = tried.map((r) => (filter
-            ? { ...query_params, q: "", [filter]: r.code }
+            ? { ...query_params, q: "", [filter]: r.code ?? r.name }
             : { ...query_params, q: `"${r.name}"` }));
         let totals = await Promise.all(asks.map((a) => count_entries(a)));
         let items = tried.map((r, i) => ({
-            ...(filter ? { filter, value: r.code, label: r.label ?? r.code } : { value: `"${r.name}"`, label: r.name }),
+            ...(filter ? { filter, value: r.code ?? r.name, label: r.label ?? r.code ?? r.name } : { value: `"${r.name}"`, label: r.name }),
             ...(r.also ? { also: r.also } : {}),
             total: totals[i]
         })).filter((item) => item.total > 0).slice(0, PER_GROUP);

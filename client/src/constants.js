@@ -5,6 +5,15 @@ export const TEXT_LIMIT = 500;
 // Entry ID takes a pasted list of up to 1,000 IDs, counted in IDs on the server (19.3).
 export const ID_TEXT_LIMIT = 6000;
 export const BOX_PLACEHOLDER = "Search an id, molecule, author, organism or sequence";
+// Examples under the landing box (25.8): a click puts the word in the box and opens its dropdown,
+// so the user stays on the page and can still pick answers below. Each finds entries on live.
+export const SEARCH_EXAMPLES = [
+  { text: "1EHZ", kind: "An entry ID" },
+  { text: "Steitz", kind: "An author" },
+  { text: "Homo sapiens", kind: "An organism" },
+  { text: "magnesium", kind: "Something bound to it" },
+  { text: "CGCGAATTCGCG", kind: "A sequence" },
+];
 export const POLYMER_TYPE_ALIASES = {
   "Nucleic acid": ["DNA", "RNA", "DNA/RNA"],
   "Protein/NA": ["Protein/DNA", "Protein/RNA", "Protein/DNA/RNA"],
@@ -33,3 +42,18 @@ export const MAP_STRANDS = 8;
 
 // Landing lists that grow with the archive (modified nucleotides) show this many at a time (search.js BROWSE_TOP).
 export const BROWSE_STEP = 10;
+
+// The empty words line once something is picked (25.8).
+export const BOX_MORE = "Add an author, molecule or ID";
+
+// Row names in the home page box, short forms of the card questions (25.8).
+export const BOX_ROW_NAMES = { made: "Made of", from: "From", method: "Solved by", modified: "Modified",
+                               bound: "Bound to", molecule: "Molecule", author: "Author",
+                               sequence: "Sequence", ntc: "NtC", other: "Other" };
+// Hover notes on rows whose name may be new to a reader (25.8).
+export const BOX_ROW_NOTES = { ntc: "DNATCO dinucleotide conformer class",
+                               words: "Searched in titles, molecule names, authors, organisms and residues" };
+// Where a dropdown pick goes in the home page box, said in its group heading (25.8).
+export const BOX_PICK_GOES = { authors: "goes to Author", organisms: "goes to From",
+                               residues: "goes to Modified", ligands: "goes to Bound to", molecules: "goes to Molecule",
+                               sequence: "goes to Sequence", ntc: "goes to NtC" };

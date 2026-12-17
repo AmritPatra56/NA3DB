@@ -1,26 +1,32 @@
-import { Link, useOutletContext } from "react-router";
+import { useOutletContext } from "react-router";
 import { useEffect, useState } from "react";
 import Hero from "./Hero.jsx";
 import SearchBox from "./SearchBox.jsx";
-import LandingCount from "./LandingCount.jsx";
+import LandingUnder from "./LandingUnder.jsx";
+import ExampleLine from "./ExampleLine.jsx";
 import BrowseColumns from "./BrowseColumns.jsx";
 import Stats from "./Stats.jsx";
 import ErrorPage from "./ErrorPage.jsx";
 import { useApi } from "../hooks/useApi.js";
 import { leaveSearch } from "../hooks/useHistory.js";
 import { failureOf } from "../api.js";
-import { answerRow, toggleTick, picksOf } from "../answers.js";
-import { pickSummary, pickUrl, pickWords } from "../pick.js";
+import { answerRow, toggleTick, picksOf, boxRows, withoutChip, removalWays } from "../answers.js";
+import { boxUrl } from "../pick.js";
 import { searchable } from "../query.js";
 import { go } from "../address.js";
-import { COUNT_SETTLE_MS } from "../constants.js";
+import { BOX_PICK_GOES, COUNT_SETTLE_MS } from "../constants.js";
 import PasteBox from "./paste/PasteBox.jsx";
+import { useZeroHints } from "../hooks/useZeroHints.js";
 
 function Landing() {
   const [text, setText] = useState("");
   const [answers, setAnswers] = useState({});
   // The paste box under the main box (13.10): null when shut, else the text it opens with.
   const [paste, setPaste] = useState(null);
+  // Bumped by an example under the box: the box takes focus and opens its dropdown (25.8).
+  const [focusBox, setFocusBox] = useState(0);
+  // Dropdown picks held in the box, one per filter ({ ligand: item }); only Search opens the results (25.8).
+  const [held, setHeld] = useState({});
   const cards = useApi("/api/browse");
   const stats = useApi("/api/stats");
   const error = cards.error ?? stats.error;
@@ -41,11 +47,17 @@ function Landing() {
 
   const typed = text.trim();
   const picks = picksOf(cards.data ?? [], answers);
-  const summary = picks.length ? pickSummary(picks, typed) : "";
+  const chosen = picks.length > 0 || Object.keys(held).length > 0;
+  const rows = boxRows(cards.data ?? [], answers, held);
+  const queryOf = (base, a, h, words) => boxUrl(base, words, picksOf(cards.data ?? [], a), h);
+  const chosenUrl = (base) => queryOf(base, answers, held, typed);
 
   const typedCount = useApi(searchable(typed) ? "/api/count?q=" + encodeURIComponent(typed) : null, COUNT_SETTLE_MS);
-  const pickCount = useApi(picks.length ? "/api/count?" + pickUrl("", typed, picks) : null, COUNT_SETTLE_MS);
+  const pickCount = useApi(chosen ? "/api/count?" + chosenUrl("") : null, COUNT_SETTLE_MS);
   const pickTotal = pickCount.data?.total;
+  // Nothing matches: what each pick, or the typed words, would give if taken out (25.8).
+  const ways = pickTotal === 0 ? removalWays(rows, answers, held, searchable(typed) ? typed : "", (a, h, w) => queryOf("", a, h, w)) : [];
+  const hints = useZeroHints(ways, COUNT_SETTLE_MS);
 
   const answer = (label, target) => setAnswers((prev) => answerRow(prev, label, target));
   const tick = (label, option) => setAnswers((prev) => toggleTick(prev, label, option));
@@ -53,44 +65,46 @@ function Landing() {
 
   const search = (e) => {
     e.preventDefault();
-    toSearch(picks.length ? pickUrl("", typed, picks) : new URLSearchParams(new FormData(e.currentTarget)).toString());
+    toSearch(chosen ? chosenUrl("") : new URLSearchParams(new FormData(e.currentTarget)).toString());
   };
 
+  // On the home page a dropdown pick only goes into the box: the user may still answer the cards,
+  // and Search opens the results (25.8). A filter or an author gets its own row (one each, a new pick
+  // replaces it); a phrase or an entry ID becomes the typed text.
   const pickName = (item) => {
-    if (item.href) {
-      go(item.href);
-      return;
-    }
-    setText(item.filter ? "" : item.value);
-    if (item.filter) toSearch(picks.length ? pickUrl("", "", picks, { [item.filter]: item.value })
-                                           : new URLSearchParams({ [item.filter]: item.value }).toString());
-    else toSearch(picks.length ? pickUrl("", item.value, picks) : new URLSearchParams({ q: item.value }).toString());
+    const row = item.filter ?? (item.kind === "authors" ? "author" : null);
+    if (row) {
+      setHeld((prev) => ({ ...prev, [row]: item }));
+      setText("");
+    } else setText(item.value);
   };
+  const removeChip = (chip) => {
+    if (chip.words) return setText("");
+    const left = withoutChip(answers, held, chip);
+    setAnswers(left.answers);
+    setHeld(left.held);
+  };
+  const clearAll = () => { setAnswers({}); setHeld({}); setText(""); };
 
   if (failure) return <ErrorPage heading={failure.heading} message={failure.message} />;
   return (
-    <div className={picks.length ? "landing_page picked" : "landing_page"}>
+    <div className={chosen ? "landing_page picked" : "landing_page"}>
       <div className="landing">
         <div className="landing_inner">
           <Hero />
           {/* A pasted list turns the box into the list box (13.10). */}
           {paste !== null
             ? <PasteBox key={paste} start={paste} onClose={() => setPaste(null)} />
-            : <SearchBox text={text} onText={setText} summary={summary} blocked={pickTotal === 0}
-                         onClear={() => setAnswers({})} onSearch={search} onPick={pickName} onPasteList={setPaste} />}
-          {/* Under the box, not beside Search, so Search stays the one main button (10.12, as RCSB does).
-              Full search carries the text and picks; the count of either sits on the right. */}
-          <div className="landing_under">
-            <button type="button" className="download download_quiet landing_paste" aria-expanded={paste !== null}
-                    onClick={() => setPaste(paste === null ? "" : null)}>
-              {paste === null ? "Paste a list of IDs" : "Back to search"}
-            </button>
-            <Link className="download download_quiet landing_advanced"
-                  to={"/search?" + pickUrl("panel=open", typed, picks)}>Full search</Link>
-            {picks.length
-              ? <p className="landing_count" aria-live="polite">{pickTotal === undefined ? "" : pickWords(pickTotal)}</p>
-              : <LandingCount result={typedCount.data} />}
-          </div>
+            : <SearchBox text={text} onText={setText} rows={rows} onRemove={removeChip} blocked={pickTotal === 0}
+                         where={BOX_PICK_GOES} foot={searchable(typed)
+                           ? `Picking one puts it in its row. Not picked, “${typed}” is searched as any text.`
+                           : "Picking one puts it in its row. Search shows the results."}
+                         onClear={clearAll} onSearch={search} onPick={pickName} onPasteList={setPaste}
+                         focusBox={focusBox} />}
+          {paste === null && <ExampleLine onPick={(ex) => { setText(ex); setFocusBox(focusBox + 1); }} />}
+          <LandingUnder pasting={paste !== null} onPaste={() => setPaste(paste === null ? "" : null)}
+                        fullUrl={"/search?" + chosenUrl("panel=open")} chosen={chosen} pickTotal={pickTotal}
+                        hints={hints} onRemove={removeChip} typedCount={typedCount.data} />
 
           <p className="browse_lead">Not sure what to type? Start from what you know.</p>
           <BrowseColumns cards={cards.data ?? []} answers={answers} onAnswer={answer} onTick={tick} />

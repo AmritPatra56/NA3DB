@@ -3,7 +3,7 @@ import test, { after } from "node:test";
 import assert from "node:assert";
 import { close } from "./db.js";
 import { count_entries } from "./search.js";
-import { did_you_mean, distance, closest, box_suggestions, word_start, organism_rows } from "./suggest.js";
+import { did_you_mean, distance, closest, box_suggestions, word_start, organism_rows, NTC_CLASS } from "./suggest.js";
 import { search_entries } from "./search.js";
 import { query } from "./db.js";
 
@@ -93,8 +93,9 @@ test("offers are names the database holds, quoted as typed into the box, at most
             for (const item of group.items) {
                 if (group.kind === "authors" || group.kind === "molecules") {
                     assert.ok(held.has(item.label.toLowerCase()), `${item.label} is not stored`);
-                    assert.equal(item.value, `"${item.label}"`);
+                    assert.equal(item.value, group.kind === "authors" ? `"${item.label}"` : item.label);
                 }
+                if (group.kind === "molecules") assert.equal(item.filter, "entity_name");
             }
         }
     }
@@ -191,4 +192,10 @@ test("only A, C, G, U and T are offered as a sequence; tRNA and human are words 
     for (const q of ["tRNA", "human", "GNRA"]) assert.equal(plain_sequence(q), false, q);
     assert.equal(plain_sequence("gaatc"), true);
     assert.match(readFileSync(new URL("./suggest.js", import.meta.url), "utf8"), /if \(plain_sequence\(text\)\)/);
+});
+
+test("an NtC class is offered only when typed in full; with no steps stored it is left out (25.8)", async () => {
+    assert.deepEqual(["bb00", "AA08", "nant", "bb0", "bb000", "1ehz"].map((t) => NTC_CLASS.test(t)),
+                     [true, true, true, false, false, false]);
+    assert.ok(!(await offers({ q: "bb00" })).some((g) => g.kind === "ntc"));
 });

@@ -3,8 +3,6 @@
 import { structures } from "./format.js";
 import { searchable } from "./query.js";
 
-const NOT = "not_";
-
 export function pickQuery(picks) {
   const byKey = new Map();
   for (const pick of picks) {
@@ -13,17 +11,6 @@ export function pickQuery(picks) {
     byKey.set(pick.key, values);
   }
   return byKey;
-}
-
-export function pickSummary(picks, text = "") {
-  const groups = new Map();
-  for (const pick of picks) groups.set(pick.key, [...(groups.get(pick.key) ?? []), pick.label]);
-  const parts = [...groups].map(([key, labels]) => {
-    const said = labels.length > 1 ? `(${labels.join(" or ")})` : labels[0];
-    return key.startsWith(NOT) ? "not " + said : said;
-  });
-  if (searchable(text)) parts.unshift(`“${text}”`);
-  return parts.join(" and ");
 }
 
 export function pickUrl(base, text, picks, extra = {}) {
@@ -38,3 +25,11 @@ export function pickUrl(base, text, picks, extra = {}) {
 }
 
 export const pickWords = (n) => (n === 0 ? "No structures match" : structures(n));
+
+// The home page box as an address (25.8): held dropdown picks are filters, except an author,
+// which is searched as its exact name before the typed words.
+export function boxUrl(base, words, picks, held) {
+  const { author, ...filters } = held;
+  const text = [author?.value, words].filter(Boolean).join(" ");
+  return pickUrl(base, text, picks, Object.fromEntries(Object.entries(filters).map(([filter, item]) => [filter, item.value])));
+}

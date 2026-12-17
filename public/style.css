@@ -1534,6 +1534,35 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     color: var(--accent);
 }
 
+/* Where a pick goes, after its group heading in the home page dropdown (25.8). */
+.box_suggest_where { text-transform: none; letter-spacing: 0; font-weight: 400; }
+
+/* Nothing matches: the picks whose removal brings structures back, one click each (25.8). */
+.zero_hint {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    font-weight: 400;
+    color: var(--text);
+}
+
+.zero_hint > span { font-weight: 600; color: var(--accent); }
+
+.zero_fix {
+    padding: 2px 10px;
+    border: 1px solid var(--border-dark);
+    border-radius: 999px;
+    background: var(--bg-secondary);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.zero_fix:hover { border-color: var(--accent); color: var(--accent); }
+.zero_fix:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
 .browse_lead {
     margin-top: 16px;
     font-size: 14px;
@@ -1746,33 +1775,94 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 .picking .browse_link { cursor: pointer; }
 
 
-.picked_line {
+/* With picks the box grows a row per question, in card order, the typed words last (25.8). */
+.picked .landing_field {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 4px 0;
+    cursor: text;
+}
+
+.box_row,
+.picked .box_words {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
-    min-width: 0;
-    padding-left: 14px;
+    gap: 6px;
+    padding: 3px 12px;
     font-size: 13px;
     text-align: left;
 }
 
-.picked_line[hidden] { display: none; }
+.box_words { display: contents; }
 
-.pick_what {
-    margin: 0;
-    min-width: 0;
-    color: var(--text);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+.box_label {
+    flex: none;
+    width: 72px;
+    font-size: 12px;
+    color: var(--text-muted);
 }
 
-.pick_what::first-letter { text-transform: uppercase; }
+.box_pick { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.box_join { font-size: 12px; color: var(--text-muted); }
+
+.box_chip {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    padding: 1px 2px 1px 10px;
+    border: 1px solid var(--accent-line);
+    border-radius: 999px;
+    background: var(--accent-tint);
+    color: var(--accent-ink);
+    overflow-wrap: anywhere;
+}
+
+.box_chip_not { background: none; border-color: var(--danger); color: var(--danger); }
+
+.box_chip_x {
+    flex: none;
+    padding: 0 6px;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.box_chip_x:hover { color: var(--text); }
+.box_chip_x:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; border-radius: 4px; }
 
 .picked .landing_search input {
-    padding-left: 8px;
-    min-width: 4ch;
+    padding: 4px 4px 4px 0;
+    min-width: 2ch;
 }
+
+/* Without picks the text box fills the field; with them it fits its text (a hidden copy sizes it),
+   so Clear all sits right after the text (25.8). */
+.box_grow { display: contents; }
+.box_grow::after { display: none; }
+.picked .box_grow {
+    display: inline-grid;
+    grid-template-columns: minmax(0, 1fr);
+    flex: 0 1 auto;
+    min-width: 2ch;
+}
+.picked .box_grow > input,
+.picked .box_grow::after { grid-area: 1 / 1; }
+.picked .box_grow::after {
+    display: block;
+    content: attr(data-text) " ";
+    visibility: hidden;
+    white-space: pre;
+    overflow: hidden;
+    padding: 4px 4px 4px 0;
+    font-size: 14px;
+}
+
+.pick_clear { margin-right: auto; }
 
 .pick_clear {
     padding: 2px 10px;
@@ -1787,6 +1877,7 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 
 .pick_clear:hover { background: var(--accent-wash); color: var(--accent); }
 .pick_clear:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.box_words > .pick_clear { flex: none; cursor: pointer; }
 
 /* Paste on the left, Full search in the middle, the count on the right (13.10). */
 /* Paste a list of IDs and Full search side by side in the middle (19.46, Kuba);
@@ -1805,6 +1896,32 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 .landing_under .landing_count { margin: 0; flex-basis: 100%; text-align: center; }
 .landing_under .landing_count:empty { display: none; }
 .landing_under + .browse_lead { margin-top: 12px; }
+
+/* 25.8: one example of each kind the box takes, right under it. */
+.landing_try {
+    max-width: 620px;
+    margin: 8px auto 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text);
+    text-align: left;
+}
+.landing_try b { font-weight: 600; }
+/* Like the PDB's example pills, in the Clear pill's look. */
+.example_pill {
+    padding: 2px 10px;
+    border: 1px solid var(--border-dark);
+    border-radius: 999px;
+    background: var(--bg-secondary);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+}
+.example_pill:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-wash); }
+.example_pill:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* An outlined button like Full search, with a clipboard instead of the arrow: it opens a panel. */
 .landing_paste::before {
@@ -3076,6 +3193,7 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     .landing_search > button[type="submit"] { min-height: 48px; }
 
     .landing_advanced, .landing_paste { min-height: 44px; }
+    .example_pill { padding: 6px 12px; font-size: 13px; }
 
     .browse_lead { margin-top: 12px; }
     .browse_link, .browse_options a { padding: 9px 0 10px; font-size: 14px; }
