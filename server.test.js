@@ -879,11 +879,14 @@ test("with and without ions add up to every entry, and an ion has no carbon", as
           WHERE n.comp_id <> 'HOH' AND cc.formula !~ '(^| )C[0-9 ]|(^| )C$'`)).rows[0].count);
     assert.ok(direct > 0 && direct < total, "the seed has entries with and without ions");
     assert.equal(with_, direct);
-    // Real formulas: MG, SO4, CL and Fe4 S4 are ions; Cl, Ca and Co are not carbon; no formula stays a ligand.
-    let ion = async (formula) => (await query(`SELECT ${IS_ION} AS ion FROM (SELECT $1::text AS formula) cc`,
-                                              [formula])).rows[0].ion;
+    // Real formulas: MG, SO4, CL and Fe4 S4 are ions; Cl, Ca and Co are not carbon; no formula stays a ligand,
+    // except UNX, the unknown atom or ion (25.4); UNL, the unknown ligand, stays a ligand.
+    let ion = async (formula, id = "XYZ") => (await query(
+        `SELECT ${IS_ION} AS ion FROM (SELECT $1::text AS formula, $2::text AS id) cc`, [formula, id])).rows[0].ion;
     for (const f of ["Mg", "O4 S", "Cl", "Ca", "Co H18 N6", "Fe4 S4"]) assert.equal(await ion(f), true, f);
     for (const f of ["C3 H8 O3", "C10 H16 N5 O13 P3", "C", null]) assert.equal(await ion(f), false, String(f));
+    assert.equal(await ion(null, "UNX"), true, "UNX");
+    assert.equal(await ion(null, "UNL"), false, "UNL");
 });
 
 test("with and without water add up to every entry, and with is every entry that models HOH", async () => {

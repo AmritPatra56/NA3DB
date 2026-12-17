@@ -306,7 +306,7 @@ export const BROWSE = [
             say_yes: "nucleic acid analogs", say_no: "not nucleic acid analogs"
         })
     ], foot: { text: "An entry with several modifications counts under each." } },
-    { area: "bound", question: "What is bound to it?", hint: "Ions, small molecules and water", rows: [
+    { area: "bound", question: "What is bound to it?", hint: "Ions, small molecules, water and heavy water", rows: [
         browse_ask("Ions", "has_ion", ["With ions"],
                    { no: ["Without ions"], say_yes: "with ions", say_no: "without ions", top: "ion", more: true }),
         browse_ask("Ligands", "has_ligand", ["With ligands"],
@@ -320,7 +320,8 @@ export const BROWSE = [
 export const WATER = `('HOH', 'DOD')`;
 
 // An ion is a bound molecule with no carbon (MG, ZN, SO4, CL): needs chem_comp as cc.
-export const IS_ION = `coalesce(cc.formula !~ '(^| )C[0-9 ]|(^| )C$', false)`;
+// UNX, "unknown atom or ion", has no formula but is an ion (25.4: 63 entries counted it as a ligand).
+export const IS_ION = `(cc.id = 'UNX' OR coalesce(cc.formula !~ '(^| )C[0-9 ]|(^| )C$', false))`;
 
 // Never rename a key: bookmarks use it.
 const normalised = (column) =>
