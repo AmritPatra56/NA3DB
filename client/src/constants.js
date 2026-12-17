@@ -8,7 +8,7 @@ export const BOX_PLACEHOLDER = "Search an id, molecule, author, organism or sequ
 // Examples under the landing box (25.8): a click puts the word in the box and opens its dropdown,
 // so the user stays on the page and can still pick answers below. Each finds entries on live.
 export const SEARCH_EXAMPLES = [
-  { text: "1EHZ", kind: "An entry ID" },
+  { text: "9CFN", kind: "An entry ID" },
   { text: "Steitz", kind: "An author" },
   { text: "Homo sapiens", kind: "An organism" },
   { text: "magnesium", kind: "Something bound to it" },

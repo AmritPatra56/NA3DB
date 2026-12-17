@@ -10,7 +10,7 @@ import ErrorPage from "./ErrorPage.jsx";
 import { useApi } from "../hooks/useApi.js";
 import { leaveSearch } from "../hooks/useHistory.js";
 import { failureOf } from "../api.js";
-import { answerRow, toggleTick, picksOf, boxRows, withoutChip, removalWays } from "../answers.js";
+import { answerRow, toggleTick, picksOf, boxRows, withoutChip, removalWays, heldFilter } from "../answers.js";
 import { boxUrl } from "../pick.js";
 import { searchable } from "../query.js";
 import { go } from "../address.js";
@@ -70,9 +70,9 @@ function Landing() {
 
   // On the home page a dropdown pick only goes into the box: the user may still answer the cards,
   // and Search opens the results (25.8). A filter or an author gets its own row (one each, a new pick
-  // replaces it); a phrase or an entry ID becomes the typed text.
+  // replaces it), an entry ID too; a phrase becomes the typed text.
   const pickName = (item) => {
-    const row = item.filter ?? (item.kind === "authors" ? "author" : null);
+    const row = heldFilter(item);
     if (row) {
       setHeld((prev) => ({ ...prev, [row]: item }));
       setText("");

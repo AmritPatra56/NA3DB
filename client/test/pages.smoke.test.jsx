@@ -94,7 +94,7 @@ test("landing: the five questions and the count", async () => {
   const above = full[0].parentElement.previousElementSibling;
   expect(above.matches("p.landing_try")).toBe(true);
   expect(above.previousElementSibling.matches("form.landing_search")).toBe(true);
-  expect([...above.querySelectorAll("button.example_pill")].map((b) => b.textContent)).toEqual(["1EHZ", "Steitz", "Homo sapiens", "magnesium", "CGCGAATTCGCG"]);
+  expect([...above.querySelectorAll("button.example_pill")].map((b) => b.textContent)).toEqual(["9CFN", "Steitz", "Homo sapiens", "magnesium", "CGCGAATTCGCG"]);
   expect(above.querySelectorAll("a")).toHaveLength(0);
 });
 

@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { answerRow, toggleTick, picksOf, boxRows, joinWord, dropAnswer, withoutChip, removalWays } from "../src/answers.js";
+import { answerRow, toggleTick, picksOf, boxRows, joinWord, dropAnswer, withoutChip, removalWays, heldFilter } from "../src/answers.js";
 
 const browse = [{ rows: [
   { label: "Modified", url: "/search?modification=yes", no_url: "/search?modification=no", say_no: "No modified",
@@ -83,4 +83,13 @@ test("each way out of no matches takes one pick, or the words, away (25.8)", () 
 test("rows with no card follow the cards in a fixed order, whatever was picked first (25.8)", () => {
   const held = { assigned_ntc: { label: "BB00" }, author: { label: "Steitz, T.A." }, entity_name: { label: "tRNA" } };
   expect(boxRows(cards, { DNA: { answer: "yes", ticked: [] } }, held).map((r) => r.area)).toEqual(["made", "molecule", "author", "ntc"]);
+});
+
+test("a picked entry ID is held as Entry ID, a phrase is not held", () => {
+  expect(heldFilter({ kind: "entries", value: "9CFN", label: "9CFN" })).toBe("entry_id");
+  expect(heldFilter({ kind: "authors", value: "Steitz" })).toBe("author");
+  expect(heldFilter({ kind: "ligands", filter: "ligand", value: "MG" })).toBe("ligand");
+  expect(heldFilter({ kind: "phrases", value: "ribosome" })).toBe(null);
+  const rows = boxRows([], {}, { entry_id: { label: "9CFN", value: "9CFN" } });
+  expect(rows.map((r) => [r.area, r.chips[0].text])).toEqual([["id", "9CFN"]]);
 });

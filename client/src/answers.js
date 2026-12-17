@@ -12,9 +12,17 @@ export function toggleTick(answers, label, option) {
 
 // Where a dropdown pick sits in the home page box: the card row it belongs to, or its own (25.8).
 const HELD_AREA = { source_organism: "from", ligand: "bound", nonstandard_residue: "modified", entity_name: "molecule",
-                    author: "author", na_sequence: "sequence", assigned_ntc: "ntc" };
+                    author: "author", na_sequence: "sequence", assigned_ntc: "ntc", entry_id: "id" };
 // Rows with no card come after the cards, in this order (25.8).
-const LATER_AREAS = ["molecule", "author", "sequence", "ntc", "other"];
+const LATER_AREAS = ["molecule", "author", "sequence", "ntc", "id", "other"];
+
+// The filter a dropdown pick is held under: its own, an author, or a picked entry ID (an exact ID, not any text).
+// Phrases have none and become the typed text.
+export function heldFilter(item) {
+  if (item.filter) return item.filter;
+  if (item.kind === "authors") return "author";
+  return item.kind === "entries" ? "entry_id" : null;
+}
 
 function read(url, label) {
   const [[key, value]] = new URL(url, "http://na3db").searchParams;
