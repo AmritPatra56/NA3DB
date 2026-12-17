@@ -2301,7 +2301,8 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     object-fit: contain;
 }
 /* The picture square and at the top, Explore in 3D right under it, as on the PDB. */
-.card_side { grid-area: side; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+/* The picture and its button sit in the middle of the card height, with the same space above and below. */
+.card_side { grid-area: side; align-self: center; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
 .result_card .card_picture { width: 100%; aspect-ratio: 1; }
 .card_3d {
     display: inline-block;
@@ -2405,10 +2406,10 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 }
 
 /* Too narrow for text beside the picture: everything stacks and the picture keeps its square
-   on the left, at most 215 px, as the PDB does on small screens. */
+   in the middle, at most 215 px. */
 @container results (max-width: 529px) {
     .result_card { grid-template-columns: minmax(0, 1fr); grid-template-areas: "side" "head" "facts" "rest" "seq"; grid-template-rows: auto; gap: 0; }
-    .card_side { width: min(215px, 100%); margin-bottom: 14px; }
+    .card_side { width: min(215px, 100%); justify-self: center; margin-bottom: 14px; }
 }
 
 .card_when, .card_brief { display: none; }
