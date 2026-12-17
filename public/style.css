@@ -1669,6 +1669,9 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     vertical-align: 0;
 }
 
+/* Same width with or without the arrow, so every Yes | No pair lines up (Water, Chemically synthesised). */
+.picking .browse_card .browse_yes { min-width: 52px; }
+
 .browse_card .browse_yes[aria-pressed="true"] .arrow { background: var(--bg-primary); }
 .browse_card .browse_yes:hover { color: var(--accent); background: var(--accent-wash); }
 .browse_card .browse_no:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 9%, transparent); }
@@ -3078,6 +3081,7 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     .browse_link, .browse_options a { padding: 9px 0 10px; font-size: 14px; }
     .picking .browse_options a { padding: 9px 6px 10px; }
     .browse_card .browse_answer a { min-width: 46px; padding: 7px 10px; font-size: 14px; }
+    .picking .browse_card .browse_yes { min-width: 62px; }
 
     .empty_state .detail_link { padding: 10px 4px; font-size: 14px; }
 }
