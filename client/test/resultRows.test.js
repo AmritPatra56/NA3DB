@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { resultChip, resultRows, partOf } from "../src/resultRows.js";
+import { resultChip, resultRows, partOf, rowsLine, picksLine } from "../src/resultRows.js";
 
 test("results chips go to the home rows, with the row name said once (25.8)", () => {
   const rows = resultRows([
@@ -35,4 +35,15 @@ test("a history piece names the row before a bare value", () => {
     { key: "q", value: "x", text: "“x”" },
   ]);
   expect([made, from, words].map((r) => partOf(r.chips[0]))).toEqual(["Made of RNA", "Taxonomy ID: 9606", "“x”"]);
+});
+
+test("stuck at the top, the rows fold to one line with how many more (25.10)", () => {
+  const chips = [
+    { key: "has_dna", value: "With DNA", text: "DNA: With DNA" },
+    { key: "source_organism", value: "Homo sapiens", text: "Source organism: Homo sapiens" },
+    { key: "has_water", value: "Without water", text: "Water: Without water" },
+  ];
+  expect(rowsLine(chips)).toEqual({ text: "Made of DNA · From Homo sapiens", more: 1 });
+  expect(picksLine(3, 1234)).toBe("3 picks · 1,234 entries");
+  expect(picksLine(1, 1)).toBe("1 pick · 1 entry");
 });

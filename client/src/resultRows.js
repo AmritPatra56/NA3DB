@@ -50,3 +50,14 @@ export function resultRows(chips) {
   for (const chip of chips.map(resultChip)) rows.get(chip.area).push(chip);
   return [...rows].filter(([, list]) => list.length).map(([area, list]) => ({ area, chips: list }));
 }
+
+// The rows folded to one line while the box is stuck at the top (25.10): the first picks with
+// their row names, then how many more.
+export function rowsLine(chips, shown = 2) {
+  const parts = resultRows(chips).flatMap((row) => row.chips.map(partOf));
+  return { text: parts.slice(0, shown).join(" · "), more: Math.max(0, parts.length - shown) };
+}
+
+const plural = (n, one, many) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+export const picksLine = (picks, entries) =>
+  [plural(picks, "pick", "picks"), entries == null ? null : plural(entries, "entry", "entries")].filter(Boolean).join(" · ");
