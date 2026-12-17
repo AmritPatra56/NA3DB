@@ -205,3 +205,9 @@ test("a pair with a 2-fold copy also shows from the copy's side, so the duplex i
     let plain = sequence_map(rna(["A"]), tracks, pairs);
     assert.equal(plain.rows[0].pairs.length, 2, "without the 2-fold, only the stored pairs");
 });
+
+test("a step with alternate positions is drawn once, with its first (alt. A) class", () => {
+    let steps = [step("A", 2, "BA05", "BBB", 80), step("A", 2, "NANT", "NAN", 0), step("A", 2, "BA01", "BBB", 70)];
+    let map = sequence_map(rna(["A"]), { residues: residues("A", "GCGC"), steps }, []);
+    assert.deepEqual(map.steps.map((s) => [s.i, s.ntc]), [[1, "BA05"]]);
+});

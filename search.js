@@ -1050,7 +1050,9 @@ export async function entry_sequence_tracks(id, q = query) {
              JOIN ndb_struct_ntc_step_summary m ON m.entry_id = t.entry_id AND m.step_id = t.id
             WHERE t.entry_id = ${e}
               AND coalesce(t.pdb_model_number, 1) = (SELECT min(coalesce(pdb_model_number, 1))
-                                                       FROM ndb_struct_ntc_step WHERE entry_id = ${e})`,
+                                                       FROM ndb_struct_ntc_step WHERE entry_id = ${e})
+            -- Alternate positions: the map shows alt A, as Mol* and PyMOL do; the NtC table has them all.
+            ORDER BY coalesce(t.label_alt_id_1, ''), coalesce(t.label_alt_id_2, ''), t.id`,
           [as_text(id).trim()])
     ]);
     return { residues: residues.rows, steps: steps.rows };
@@ -1181,6 +1183,7 @@ export async function entry_ntc_steps(id, q = query) {
                 t.auth_asym_id_1 AS chain_1, t.auth_asym_id_2 AS chain_2,
                 t.label_comp_id_1 AS comp_1, t.auth_seq_id_1 AS num_1, t.pdb_ins_code_1 AS ins_1,
                 t.label_comp_id_2 AS comp_2, t.auth_seq_id_2 AS num_2, t.pdb_ins_code_2 AS ins_2,
+                t.label_alt_id_1 AS alt_1, t.label_alt_id_2 AS alt_2,
                 s.assigned_ntc AS ntc, s.assigned_cana AS cana, s.confal_score AS confal,
                 s.cartesian_rmsd_closest_ntc_representative AS rmsd, s.closest_ntc AS closest
            FROM ndb_struct_ntc_step t

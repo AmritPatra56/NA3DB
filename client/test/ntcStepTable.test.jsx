@@ -36,3 +36,10 @@ test("folded until opened, then asks for the steps once and shows a step in the 
   await waitFor(() => expect(container.querySelectorAll("tbody tr")).toHaveLength(3));
   expect(container.querySelector("tbody tr:last-child").textContent).toBe("AC2 – G3NANTNAN00.581BB10");
 });
+
+test("a step with alternate positions: each row is found by its own key, a nucleotide finds alt. A", () => {
+  const alts = ["A", "B", "C"].map((a) => ({ ...STEPS[0], key: `step|A 1|A 2|${a}|${a}`, step: `G1 – C2, alt. ${a}` }));
+  expect(foundAt(alts, "step|A 1|A 2|B|B")).toBe(1);
+  expect(foundAt(alts, "step|A 1|A 2|C|C")).toBe(2);
+  expect(foundAt(alts, stepAt("A 1"))).toBe(0);
+});

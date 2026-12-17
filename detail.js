@@ -802,6 +802,14 @@ const NTC_FAMILIES = [
     ["No NtC class", ["NAN"]]
 ];
 
+// Alternate positions: DNATCO gives a step for each (A, B, C), and the table keeps them apart by name and key.
+const alt = (a) => (a && a !== "." && a !== "?" ? a : "");
+function alt_words(first, alt_1, second, alt_2) {
+    if (alt_1 && alt_1 === alt_2) return `, alt. ${alt_1}`;
+    let words = [alt_1 && `${first} alt. ${alt_1}`, alt_2 && `${second} alt. ${alt_2}`].filter(Boolean);
+    return words.length ? `, ${words.join(", ")}` : "";
+}
+
 // The NtC table's rows (24.59). ends are the two nucleotides as the 1D and 2D key them, like a pair's;
 // closest only for a step with no class, where it says what it came nearest to.
 export function ntc_step_rows(steps) {
@@ -809,10 +817,12 @@ export function ntc_step_rows(steps) {
     return steps.map((s) => {
         let assigned = s.ntc && s.ntc !== "NANT";
         let ends = [`${s.label_1} ${s.pos_1}`, `${s.label_2} ${s.pos_2}`];
+        let first = name(s.comp_1, s.num_1, s.ins_1), second = name(s.comp_2, s.num_2, s.ins_2);
+        let [alt_1, alt_2] = [alt(s.alt_1), alt(s.alt_2)];
         return {
-            key: `step|${ends.join("|")}`,
+            key: alt_1 || alt_2 ? `step|${ends.join("|")}|${alt_1}|${alt_2}` : `step|${ends.join("|")}`,
             chain: s.chain_1 === s.chain_2 ? s.chain_1 : `${s.chain_1} / ${s.chain_2}`,
-            step: `${name(s.comp_1, s.num_1, s.ins_1)} – ${name(s.comp_2, s.num_2, s.ins_2)}`,
+            step: `${first} – ${second}${alt_words(first, alt_1, second, alt_2)}`,
             ntc: assigned ? s.ntc : "NANT", cana: assigned ? s.cana : "NAN",
             confal: s.confal === null ? null : Math.round(Number(s.confal)),
             rmsd: s.rmsd === null ? null : Number(Number(s.rmsd).toFixed(3)),
@@ -1051,11 +1061,15 @@ export function sequence_map(entities, tracks, pairs, wanted = [], two_folds = n
     }
 
     let steps = [];
+    let placed_steps = new Set();
     for (const t of tracks.steps) {
         for (const [n, s] of shown.entries()) {
             if (t.label_1 !== s.label || t.label_2 !== s.label) continue;
             let i = at.get(`${s.key} ${t.pos_1}`);
             if (i === undefined || at.get(`${s.key} ${t.pos_2}`) !== i + 1) continue;
+            // The steps come alt A first: the other alternate positions of a step are left to the NtC table.
+            if (placed_steps.has(i)) continue;
+            placed_steps.add(i);
             let assigned = t.ntc && t.ntc !== "NANT";
             steps.push({ i, ntc: assigned ? t.ntc : null, cana: assigned ? t.cana : "NAN",
                          confal: t.confal === null ? null : Number(t.confal), closest: t.closest ?? null, strand: n });
