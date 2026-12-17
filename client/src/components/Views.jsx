@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import ViewTiles from "./ViewTiles.jsx";
 import LinkedBar from "./LinkedBar.jsx";
+import OnlyBar from "./OnlyBar.jsx";
 import ViewSlot from "./ViewSlot.jsx";
 import View3D from "./View3D.jsx";
 import OneD from "./OneD.jsx";
@@ -8,7 +9,7 @@ import TwoD from "./TwoD.jsx";
 
 // Views owns the nucleotide pointed at; the kept one (kept) belongs to the page, so the Sequence map shares it (13.2).
 // glow: the pairs and bases a count in Base pairs lights up (13.1).
-function Views({ pdbId, colourBy, viewer, choice, focus, onClearFocus, pin, kept, full, onFull, onLeave, tableRows, onFindRow, glow, steps }) {
+function Views({ pdbId, colourBy, viewer, choice, focus, onClearFocus, pin, kept, full, onFull, onLeave, onAll, tableRows, onFindRow, glow, steps, only }) {
   const { open, mounted, linked } = choice;
   const [point, setPoint] = useState(null);
   // An NMR ensemble's model: picked in the 2D, followed by the 1D (16.4); null is the first.
@@ -51,13 +52,14 @@ function Views({ pdbId, colourBy, viewer, choice, focus, onClearFocus, pin, kept
   const panel = (view) => (linked
     ? { role: "region", "aria-label": view.toUpperCase() }
     : { role: "tabpanel", "aria-labelledby": `view-${view}-tab` });
-  const looks = ["views", linked && "views_linked", full && "views_full"];
+  const looks = ["views", linked && "views_linked", full && "views_full", only && "views_only"];
 
   return (
     <div className={looks.filter(Boolean).join(" ")}>
-      {linked
+      {only && <OnlyBar onAll={onAll} />}
+      {!only && (linked
         ? <LinkedBar full={full} onFull={onFull} />
-        : <ViewTiles open={open} onShow={choice.onShow} />}
+        : <ViewTiles open={open} onShow={choice.onShow} />)}
       <div className="view_panel" id="view-1d" {...panel("1d")} hidden={!shows("1d")}>
         <OneD pdbId={pdbId} colourBy={colourBy} glow={glow} pin={pin} kept={kept} link={linked ? link : null} model={model} tableRows={tableRows} onFindRow={onFindRow} steps={steps} />
         <p className="lbn_more">The <a href="#sequence-map">Sequence map</a> adds the backbone steps and lets you pick other strands.</p>

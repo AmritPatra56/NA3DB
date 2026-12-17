@@ -36,7 +36,7 @@ import { rowsByPair } from "../lbn.js";
 import { isStepPick, stepTitle } from "../steps.js";
 import { seqPick } from "../seqHit.js";
 import { useViewsShare } from "../hooks/useViewsShare.js";
-import { pushMark, back, backTo } from "../address.js";
+import { pushMark, replaceMark, back, backTo } from "../address.js";
 import { shareStyle, SHARE } from "../viewsShare.js";
 
 function Structure({ entry, molecules, pairs, expanded, help }) {
@@ -52,7 +52,10 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
   // Linked view needs the room, so it widens the views without changing the remembered width.
   const share = choice.linked ? SHARE.max : views.share;
   // Full screen is its own history step, so the browser's Back closes it.
-  const full = choice.linked && expanded?.views === "full";
+  // 3D only, from a result card (25.15): the 3D alone takes the page; Back returns to the results.
+  const only = expanded?.views === "3d";
+  const full = only || (choice.linked && expanded?.views === "full");
+  const shownChoice = only ? { ...choice, linked: false, open: "3d" } : choice;
   // The 2D can show the pair too, so it stays open; from the 3D, the 1D shows it.
   // A count picked in Base pairs lights its pairs or bases up in the 1D and 2D (13.1).
   // A sequence search hit opened from a result card starts lit (13.9).
@@ -102,6 +105,8 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
     link.onShowPair(a, b, row);
     kept.onSet(a, "table");
   };
+  // Out of 3D only onto the whole page, in the same history step.
+  const showAll = () => replaceMark(null);
   // From the Sequence map: up to Views, on a picture that can show the nucleotide.
   const showInViews = () => {
     if (!choice.linked && choice.open === "3d") choice.onShow("1d");
@@ -138,8 +143,8 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
   const groups = groupsBySection(molecules);
   const sections = [
     { id: "views", title: "Views", group: "views", empty: nucleicChains === 0,
-      body: nucleicChains > 0 && <><ViewsTools switcher={colourSwitch("views")} full={full} linked={choice.linked} onLink={choice.onLink} wide={views.wide} onWide={views.onWide} />
-        {seqHit && <HitLine pdbId={entry.pdb_id} pick={seqHit} onClear={group.onClear} />}<Views pdbId={entry.pdb_id} colourBy={colourBy("views")} viewer={entry.viewer} choice={choice} pin={link.pin} kept={kept} focus={focus} onClearFocus={() => setFocus(null)}
+      body: nucleicChains > 0 && <><ViewsTools switcher={colourSwitch("views")} only={only} full={full} linked={choice.linked} onLink={choice.onLink} wide={views.wide} onWide={views.onWide} />
+        {seqHit && <HitLine pdbId={entry.pdb_id} pick={seqHit} onClear={group.onClear} />}<Views pdbId={entry.pdb_id} colourBy={colourBy("views")} viewer={entry.viewer} choice={shownChoice} only={only} onAll={showAll} pin={link.pin} kept={kept} focus={focus} onClearFocus={() => setFocus(null)}
                                          full={full} onFull={() => pushMark({ views: "full" })} onLeave={back}
                                          tableRows={rowsByPair(pairs.base_pairs?.rows ?? [])} onFindRow={link.onFindRow} glow={glow}
                                          steps={pairs.ntc?.families.length > 0} /></> },

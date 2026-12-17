@@ -63,6 +63,9 @@ export function cardParts(entry) {
 }
 
 export const entryHref = (id) => "/structure/" + encodeURIComponent(id);
+// Explore in 3D (25.15): the structure page on the 3D model alone.
+export const threeDHref = (id) => entryHref(id) + "?view=3d";
+export const THREE_D_ONLY = { views: "3d" };
 
 export function lineParts(entry) {
   return {

@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 import entry from "./entry1ttt.json" with { type: "json" };
-import { cardParts, lineParts, tileFacts, methodLabel, resolutionText, yearOf, entryHref } from "../src/resultCard.js";
+import { cardParts, lineParts, tileFacts, methodLabel, resolutionText, yearOf, entryHref, threeDHref, THREE_D_ONLY } from "../src/resultCard.js";
 
 test("the 1TTT card says what :4000's card says", () => {
   const p = cardParts(entry);
@@ -49,4 +49,9 @@ test("lines, tiles and the short forms", () => {
   expect(tileFacts({ method: "SOLUTION NMR", resolution: null, deposition_date: null })).toBe("NMR");
   expect([methodLabel("SOLUTION NMR"), methodLabel("SOMETHING NEW")]).toEqual(["NMR", "SOMETHING NEW"]);
   expect([resolutionText(3), resolutionText(null), yearOf(""), entryHref("1 A")]).toEqual(["3.00 Å", null, "", "/structure/1%20A"]);
+});
+
+test("Explore in 3D opens the structure page on the 3D alone", () => {
+  expect(threeDHref("1 A")).toBe("/structure/1%20A?view=3d");
+  expect(THREE_D_ONLY).toEqual({ views: "3d" });
 });

@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { useState } from "react";
-import { cardParts, entryHref } from "../resultCard.js";
+import { cardParts, entryHref, threeDHref, THREE_D_ONLY } from "../resultCard.js";
 import { go } from "../address.js";
 import SeqMatch from "./SeqMatch.jsx";
 import StructureThumb from "./StructureThumb.jsx";
@@ -17,7 +17,10 @@ function ResultCard({ entry }) {
 
   return (
     <article className={more ? "result_card show_more" : "result_card"} data-id={entry.pdb_id} onClick={open}>
-      <div className="card_picture" aria-hidden="true"><StructureThumb pdbId={entry.pdb_id} /></div>
+      <div className="card_side">
+        <div className="card_picture" aria-hidden="true"><StructureThumb pdbId={entry.pdb_id} /></div>
+        <Link className="card_3d" to={threeDHref(entry.pdb_id)} state={THREE_D_ONLY} title={`Open the 3D model of ${entry.pdb_id} on its own`}>Explore in 3D</Link>
+      </div>
       <div className="card_head">
         <h3 className="card_id">
           <Link to={href}>{entry.pdb_id}</Link>

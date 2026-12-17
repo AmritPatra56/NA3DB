@@ -2241,7 +2241,6 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 }
 
 .result_card {
-    --thumb-w: 260px;
     padding: 20px;
     border-radius: 10px;
 
@@ -2249,9 +2248,10 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     border: 1px solid var(--border);
 
     display: grid;
-    /* One picture size at every width but a phone's, so the cards never jump (25.14). */
-    grid-template-columns: var(--thumb-w) minmax(0, 1fr);
-    grid-template-areas: "picture head" "picture facts" "picture rest" "seq seq";
+    /* As the RCSB PDB lays out its results (25.15): a square picture in a quarter of the card,
+       never wider than 215 px, at the top, with the text beside it. */
+    grid-template-columns: clamp(122px, 25%, 215px) minmax(0, 1fr);
+    grid-template-areas: "side head" "side facts" "side rest" "seq seq";
     grid-template-rows: auto auto 1fr auto;
     gap: 0 28px;
     align-items: start;
@@ -2300,10 +2300,23 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     height: 100%;
     object-fit: contain;
 }
-.card_picture {
-    grid-area: picture;
-    align-self: start;
+/* The picture square and at the top, Explore in 3D right under it, as on the PDB. */
+.card_side { grid-area: side; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+.result_card .card_picture { width: 100%; aspect-ratio: 1; }
+.card_3d {
+    display: inline-block;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    text-decoration: none;
+    white-space: nowrap;
+    border: 1px solid var(--input-border);
+    border-radius: 6px;
+    background: var(--bg-secondary);
 }
+.card_3d:hover { color: var(--accent); border-color: var(--accent); }
+.card_3d:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .card_id a { color: inherit; text-decoration: none; }
 .card_id a:hover { color: var(--accent); }
 
@@ -2375,9 +2388,7 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 
 @container results (max-width: 1099px) {
     .result_card {
-        grid-template-columns: var(--thumb-w) minmax(0, 1fr);
-        grid-template-areas: "picture head" "picture facts" "rest rest" "seq seq";
-        grid-template-rows: auto 1fr auto auto;
+        grid-template-columns: clamp(122px, 25%, 215px) minmax(0, 1fr);
         gap: 0 22px;
     }
     .card_facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; }
@@ -2385,16 +2396,19 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 
 @container results (max-width: 759px) {
     .result_card {
-        grid-template-columns: var(--thumb-w) minmax(0, 1fr);
-        grid-template-areas: "picture head" "facts facts" "rest rest" "seq seq";
-        grid-template-rows: auto;
         gap: 0 18px;
     }
     .card_id { font-size: 18px; }
-    .card_title { font-size: 14px; margin-bottom: 0; }
-    .card_facts { margin-top: 16px; }
+    .card_title { font-size: 14px; margin-bottom: 12px; }
     .card_rest { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .card_rest .card_field { max-width: none; }
+}
+
+/* Too narrow for text beside the picture: everything stacks and the picture keeps its square
+   on the left, at most 215 px, as the PDB does on small screens. */
+@container results (max-width: 529px) {
+    .result_card { grid-template-columns: minmax(0, 1fr); grid-template-areas: "side" "head" "facts" "rest" "seq"; grid-template-rows: auto; gap: 0; }
+    .card_side { width: min(215px, 100%); margin-bottom: 14px; }
 }
 
 .card_when, .card_brief { display: none; }
@@ -2427,7 +2441,7 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 @container results (max-width: 489px) {
     .result_card {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "head" "picture" "seq" "brief" "rest";
+        grid-template-areas: "side" "head" "seq" "brief" "rest";
         grid-template-rows: auto;
         gap: 0;
     }
@@ -2443,7 +2457,6 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
         -webkit-box-orient: vertical;
         overflow: hidden;
     }
-    .card_picture { aspect-ratio: auto; height: 110px; }
     .card_facts { display: none; }
     .card_brief { display: block; grid-area: brief; min-width: 0; }
     .card_nums { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 10px 0 6px; text-align: center; }
@@ -4380,6 +4393,7 @@ html:has(.seqmap_dialog[open]) { overflow: hidden; }
     border-bottom: 1px solid var(--border);
 }
 .linked_title { font-size: 14px; font-weight: 600; }
+.only_all::before { content: none; }
 .linked_full::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'/%3E%3C/svg%3E"); }
 .linked_full[aria-pressed="true"]::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5'/%3E%3C/svg%3E"); }
 /* Full screen: the workspace takes the room of the page body (Overview and Views); Back or Esc leaves it. */
@@ -5381,3 +5395,4 @@ button.rail-item {
 
 /* The NtC table's class cell: the swatch the Sequence map uses, then the code (24.59). */
 .ntc_cell { display: inline-flex; align-items: center; gap: 6px; }
+

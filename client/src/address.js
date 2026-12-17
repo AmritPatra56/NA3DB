@@ -78,6 +78,12 @@ export async function pushMark(mark) {
   router.navigate(url, { state: mark, preventScrollReset: true });
 }
 
+// Swaps the mark of this history entry, so leaving a view adds no step to Back.
+export function replaceMark(mark) {
+  const { path, search, hash } = here();
+  return router.navigate(path + search + hash, { replace: true, state: mark, preventScrollReset: true });
+}
+
 export function back() {
   router.navigate(-1);
 }

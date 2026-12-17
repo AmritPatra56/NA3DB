@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 import { createMemoryRouter } from "react-router";
-import { attachRouter, pushMark, replaceAddress, tidyAddress, back, onHistory, jump } from "../src/address.js";
+import { attachRouter, pushMark, replaceMark, replaceAddress, tidyAddress, back, onHistory, jump } from "../src/address.js";
 
 const page = () => null;
 
@@ -86,4 +86,15 @@ test("a step picked from another page just goes there", async () => {
   stop();
   expect(router.state.location.pathname).toBe("/search");
   expect(moves).toEqual([]);
+});
+
+test("leaving 3D only swaps the mark without a new history step", async () => {
+  const router = createMemoryRouter([{ path: "*", Component: page }], { initialEntries: ["/search", { pathname: "/structure/1B23", search: "?view=3d", state: { views: "3d" } }], initialIndex: 1 });
+  attachRouter(router);
+  await replaceMark(null);
+  expect(router.state.location.state).toBe(null);
+  expect(router.state.location.search).toBe("?view=3d");
+  back();
+  await settled();
+  expect(router.state.location.pathname).toBe("/search");
 });
