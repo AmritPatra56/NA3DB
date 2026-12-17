@@ -41,7 +41,7 @@ function NtcStepTable({ pdbId, total, rowOn, find, onShowStep }) {
   return (
     <details ref={box} id="ntc-all" className="pair_list" onToggle={(e) => e.currentTarget.open && setAsked(true)}>
       <summary>Show all {number(total)} steps</summary>
-      <p className="pair_hint">Select a step to show it in the 1D view.</p>
+      <p className="pair_hint">Select a step to show it in the views.</p>
       {error && <p className="pair_hint">The steps could not be loaded. Please try again.</p>}
       {!steps && !error && <p className="pair_hint">Loading the steps…</p>}
       {steps && (

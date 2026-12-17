@@ -43,3 +43,9 @@ test("a step with alternate positions: each row is found by its own key, a nucle
   expect(foundAt(alts, "step|A 1|A 2|C|C")).toBe(2);
   expect(foundAt(alts, stepAt("A 1"))).toBe(0);
 });
+
+test("the hint sends the reader to the views, not only the 1D (25.3)", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ steps: STEPS }) })));
+  const { findByText } = render(<NtcStepTable pdbId="1EHZ" total={2} find={{ row: "step|A 1|A 2" }} onShowStep={() => {}} />);
+  expect(await findByText("Select a step to show it in the views.")).toBeTruthy();
+});

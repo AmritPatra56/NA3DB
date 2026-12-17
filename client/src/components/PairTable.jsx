@@ -26,7 +26,7 @@ function PairTable({ pairs, rowOn, find, onShowPair }) {
   return (
     <details ref={box} id="bp-all" className="pair_list">
       <summary>Show all {number(pairs.length)} pairs</summary>
-      <p className="pair_hint">Select a pair to show it in the 1D view.</p>
+      <p className="pair_hint">Select a pair to show it in the views.</p>
       <div className={`molecule_scroll${pairs.length > LONG_LIST ? " pair_scroll" : ""}`}>
         <table className="molecule_table pair_table">
           <tbody>
