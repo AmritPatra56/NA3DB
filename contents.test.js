@@ -3,7 +3,8 @@ import assert from "node:assert";
 import { query, transaction, close } from "./db.js";
 import { insert_napair_pairs } from "./napair_rows.js";
 import { entry_contents, entry_citation, find_entry, search_entries, build_where,
-         missing_runs, entry_base_pairs, entry_pair_models, entry_residues, entry_ntc_classes } from "./search.js";
+         missing_runs, entry_base_pairs, entry_pair_models, entry_residues, entry_ntc_classes, name_suggestions } from "./search.js";
+import { ntc_suggestions } from "./public/cana.js";
 import { COLUMNS, FILTERS, ENTITY_NAME_LIMIT, SORTS, columns_answering } from "./filters.js";
 import { detail_rows, molecule_groups, ntc_section, napasco_section, species_case, source_section, FOLD_RNA, POSITIONS_SHOWN,
          MODIFIED_ROWS_SHOWN,
@@ -1539,4 +1540,33 @@ test("NAPASCO: no block without NApair pairs; counts NApair left empty read as 0
                                    unpaired: 0 }, []);
     assert.deepEqual([all_na.score, all_na.preferred, all_na.of_concern, all_na.not_applicable], [null, 0, 0, 2],
                      "pairs, none of them scored");
+});
+
+test("every Full search text box shows an example (25.2)", () => {
+    let bare = FILTERS.filter((f) => f.kind === "text" && !f.hidden && !f.placeholder).map((f) => f.key);
+    assert.deepEqual(bare, ["q"], "only the main search box, which has its own words");
+});
+
+test("Author name, Entity name and Assigned NtC offer a dropdown, commonest first (25.2)", async () => {
+    for (const [key, list] of [["author_name", "authors"], ["entity_name", "entity_names"], ["assigned_ntc", "ntc_classes"]]) {
+        assert.equal(FILTERS.find((f) => f.key === key).suggest, list);
+    }
+    let [authors, names] = await with_fixture(async (q) => {
+        await q(`INSERT INTO entry (id) VALUES ('ZS01'), ('ZS02')`);
+        await q(`INSERT INTO citation (id, entry_id, title) VALUES ('primary', 'ZS01', 't'), ('primary', 'ZS02', 't'), ('1', 'ZS02', 't')`);
+        await q(`INSERT INTO citation_author (entry_id, citation_id, name, ordinal) VALUES
+                 ('ZS01', 'primary', 'Zzyzx, A.', 1), ('ZS02', 'primary', 'Zzyzx, A.', 1), ('ZS02', '1', 'Zzother, B.', 1)`);
+        await q(`INSERT INTO entity (entry_id, id, type, pdbx_description) VALUES ('ZS01', '1', 'polymer', 'zzyzx RNA'),
+                 ('ZS02', '1', 'polymer', 'zzyzx RNA'), ('ZS02', '2', 'water', 'zzyzx water')`);
+        return [await name_suggestions("authors", q), await name_suggestions("entity_names", q)];
+    });
+    assert.deepEqual(authors.find((a) => a.code === "Zzyzx, A."), { code: "Zzyzx, A.", entries: 2 });
+    assert.equal(authors.some((a) => a.code === "Zzother, B."), false, "only the primary citation's authors, as the box searches");
+    assert.deepEqual(names.find((n) => n.code === "zzyzx RNA"), { code: "zzyzx RNA", entries: 2 });
+    assert.equal(names.some((n) => n.code === "zzyzx water"), false, "water, ions and ligands have their own boxes");
+    let ntc = ntc_suggestions();
+    assert.equal(ntc.length, 97);
+    assert.deepEqual([ntc[0].code, ntc.at(-1).code], ["AA00", "NANT"], "no class last");
+    assert.deepEqual(ntc.find((c) => c.code === "BA05"), { code: "BA05", name: "B-form to A-form" });
+    assert.deepEqual(ntc.find((c) => c.code === "BB00"), { code: "BB00", name: "B-form" });
 });

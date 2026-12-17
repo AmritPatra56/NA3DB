@@ -2698,6 +2698,11 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 #expression_host_options li { grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto; }
 #source_organism_options b,
 #expression_host_options b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Names with nothing beside them (25.2): the name takes the row, the count stays at the right. */
+#author_name_options li,
+#entity_name_options li { grid-template-columns: minmax(0, 1fr) auto; }
+#author_name_options span,
+#entity_name_options span { display: none; }
 .suggest_list b { font-weight: 600; color: var(--accent); }
 .suggest_list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .suggest_list small { color: var(--text-dim); }

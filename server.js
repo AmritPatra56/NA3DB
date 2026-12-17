@@ -1,10 +1,11 @@
+import { ntc_suggestions } from "./public/cana.js";
 import express from "express";
 import path from "node:path";
 import { existsSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { search_entries, export_entries, export_molecules, export_ligands, export_dot_brackets, find_entry, entry_ref, query_problem,
          count_entries, entry_citation, entry_contents, entry_base_pairs, entry_pair_models, entry_sequence_tracks,
-         entry_residues, ligand_suggestions, nonstandard_suggestions, organism_suggestions, pill_counts, database_stats, browse_counts,
+         entry_residues, ligand_suggestions, nonstandard_suggestions, name_suggestions, organism_suggestions, pill_counts, database_stats, browse_counts,
          same_sequence, same_sequence_count, compare_same_sequence, same_sequence_summaries, sequence_index, entry_ntc_classes, entry_ntc_steps, entry_assemblies, entry_napasco,
          entry_layouts_2d, ids_not_found } from "./search.js";
 import { query, DatabaseUnavailable, with_download_time } from "./db.js";
@@ -378,6 +379,16 @@ app.get("/api/source_organisms", async (req, res) => {
 });
 app.get("/api/expression_hosts", async (req, res) => {
     res.json(await organism_suggestions("expression_hosts"));
+});
+
+app.get("/api/authors", async (req, res) => {
+    res.json(await name_suggestions("authors"));
+});
+app.get("/api/entity_names", async (req, res) => {
+    res.json(await name_suggestions("entity_names"));
+});
+app.get("/api/ntc_classes", (req, res) => {
+    res.json(ntc_suggestions());
 });
 
 app.get("/api/ligands", async (req, res) => {

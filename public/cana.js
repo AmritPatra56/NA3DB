@@ -46,3 +46,9 @@ export const CANA_NAMES = {
     ZZZ: "Z-form", ICL: "room for an intercalated base", OPN: "opened, bases unstacked",
     SYN: "one base syn", NAN: "no NtC class"
 };
+
+// The Assigned NtC dropdown (25.2): every class with the shape of its two halves, "B-form to A-form"; no class last.
+export const ntc_suggestions = () => [...Object.keys(HALVES).filter((c) => c !== "NANT"), "NANT"].map((code) => {
+    let [a, b] = ntc_classes(code);
+    return { code, name: a === b ? NTC_CLASS_NAMES[a] : `${NTC_CLASS_NAMES[a]} to ${NTC_CLASS_NAMES[b]}` };
+});

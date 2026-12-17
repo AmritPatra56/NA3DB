@@ -365,13 +365,15 @@ export const FILTERS = [
     // ILIKE: LIKE is case-sensitive in PostgreSQL.
     {
         key: "entry_id", label: "Entry ID", group: "Demographics", kind: "text",
+        placeholder: "e.g. 1EHZ",
         where: `AND e.id ILIKE ?`,
         id_list: true
     },
 
     {
         // Names are stored "Sponer, J."; people type "J. Sponer".
-        key: "author_name", label: "Author name", group: "Demographics", kind: "text",
+        key: "author_name", label: "Author name", group: "Demographics", kind: "text", suggest: "authors",
+        placeholder: "e.g. Dickerson or Steitz",
         each_word: true,
         where: `AND EXISTS (SELECT 1 FROM citation_author ca
                             WHERE ca.entry_id = e.id
@@ -452,7 +454,8 @@ export const FILTERS = [
     },
 
     {
-        key: "assigned_ntc", label: "Assigned NtC", group: "3D Features", kind: "text",
+        key: "assigned_ntc", label: "Assigned NtC", group: "3D Features", kind: "text", suggest: "ntc_classes",
+        placeholder: "e.g. BB00 or AA",
         answered_by: "assigned_ntc",
         // The start of a class, in capitals as stored: the (assigned_ntc, entry_id) index
         // (migration 029) answers it, and "aa" finds the AA family. "Contains" read all
@@ -468,7 +471,8 @@ export const FILTERS = [
 
     {
         key: "entity_name", label: "Entity name",
-        group: "Structure Components", kind: "text",
+        group: "Structure Components", kind: "text", suggest: "entity_names",
+        placeholder: "e.g. tRNA or polymerase",
         where: `AND EXISTS (SELECT 1 FROM entity ent
                             WHERE ent.entry_id = e.id
                               AND ent.pdbx_description ILIKE ?)`

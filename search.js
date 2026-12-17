@@ -1317,6 +1317,27 @@ export async function nonstandard_suggestions(q = query) {
     return result.rows;
 }
 
+// The Author name and Entity name dropdowns (25.2): the names on most entries first. Only the
+// commonest, so the list stays small (the full archive has 24,540 authors and 30,321 molecule names);
+// a rarer name still works when typed. Molecules only: ions, ligands and water have their own boxes.
+const NAMES_SHOWN = 5000;
+const NAME_ROWS = {
+    authors: `SELECT name AS code, count(DISTINCT entry_id)::int AS entries
+                FROM citation_author WHERE citation_id = 'primary' AND name IS NOT NULL
+               GROUP BY name ORDER BY entries DESC, name LIMIT ${NAMES_SHOWN}`,
+    entity_names: `SELECT pdbx_description AS code, count(DISTINCT entry_id)::int AS entries
+                     FROM entity WHERE type = 'polymer' AND pdbx_description IS NOT NULL AND pdbx_description <> ''
+                    GROUP BY pdbx_description ORDER BY entries DESC, pdbx_description LIMIT ${NAMES_SHOWN}`
+};
+const name_cache = {};
+
+export async function name_suggestions(kind, q = query) {
+    if (name_cache[kind] && Date.now() - name_cache[kind].at < BROWSE_TTL_MS) return name_cache[kind].rows;
+    let rows = (await q(NAME_ROWS[kind])).rows;
+    if (q === query) name_cache[kind] = { at: Date.now(), rows };
+    return rows;
+}
+
 const ORGANISM_ROWS = {
     source_organisms: `SELECT s.taxid, s.organism, array_agg(DISTINCT s.entry_id) AS ids
                          FROM ${SOURCES_SQL} s
