@@ -112,17 +112,21 @@ test("search: one result for 1TTT, the rail carrying the search", async () => {
   await waitFor(() => expect(headings(1)).toEqual(["Full search", "Entries (1)"]));
   expect(document.title).toBe("NA3DB · Full search");
   expect(rail()).toEqual(["/search?entry_id=1TTT*", "/report?entry_id=1TTT"]);
-  expect(within(document.querySelector(".word_chips")).getByRole("button", { name: "Remove Entry ID: 1TTT" })).toBeTruthy();
+  const rows = document.querySelector(".word_rows");
+  expect(within(rows).getByText("Entry ID").className).toBe("box_label");
+  expect(within(rows).getByRole("button", { name: "Remove 1TTT" })).toBeTruthy();
 });
 
-test("search words: a plain box to search further, and what is searched as chips under it (19.21)", async () => {
+test("search words: a plain box to search further, and what is searched in the home rows above it (19.21, 25.8)", async () => {
   renderAt("/search?q=1TTT&not_q=zzzz");
   await screen.findByRole("link", { name: "1TTT" });
   const box = screen.getByLabelText("Search within these results");
   expect(box.value).toBe("");
-  const chips = document.querySelector(".word_chips");
-  expect(within(chips).getByRole("button", { name: "Remove “1TTT”" }).className).not.toContain("out");
-  expect(within(chips).getByRole("button", { name: "Remove Search: not zzzz" }).className).toContain("out");
+  const rows = document.querySelector(".word_rows");
+  expect(within(rows).getByText("Any text").className).toBe("box_label");
+  expect(within(rows).getByRole("button", { name: "Remove “1TTT”" }).parentElement.className).toBe("box_chip");
+  expect(within(rows).getByRole("button", { name: "Remove zzzz" }).parentElement.className).toContain("box_chip_not");
+  expect(within(rows).getByText("but not").className).toBe("box_join");
   expect(screen.queryByRole("button", { name: "Excludes" })).toBeNull();
 });
 

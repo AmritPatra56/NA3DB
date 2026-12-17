@@ -1,10 +1,12 @@
 import SuggestList from "./SuggestList.jsx";
 import { useBoxSuggest } from "../hooks/useBoxSuggest.js";
 import { BOX_PLACEHOLDER, TEXT_LIMIT } from "../constants.js";
-import { chipLabel } from "../words.js";
+import BoxRows from "./BoxRows.jsx";
+import { resultRows } from "../resultRows.js";
 
 // The search box of Full search (19.21): empty, to search further within the results;
-// what is searched shows under it, green when kept, red when left out, each with its ✕.
+// what is searched shows under it in the home page rows (25.8), each with its ×. The box stays
+// first, so it is in view however many rows there are.
 function WordBox({ words, getSuggestPath }) {
   const names = useBoxSuggest(words.text, getSuggestPath, words.pick);
   const { chips } = words;
@@ -27,19 +29,12 @@ function WordBox({ words, getSuggestPath }) {
         <SuggestList {...names.list} />
       </div>
       {chips.length > 0 && (
-        <div className="word_chips" role="group" aria-label="Your search">
-          {chips.map((c) => {
-            const { label, out } = chipLabel(c);
-            return (
-              <button key={c.key + "\n" + c.value} type="button" className={`word_chip${out ? " out" : ""}`}
-                      title={c.text} aria-label={`Remove ${c.text}`} onClick={() => words.remove(c)}>
-                {label}<span aria-hidden="true">&times;</span>
-              </button>
-            );
-          })}
-          {chips.length > 1 && <button type="button" className="link_button word_chips_clear" onClick={words.clearAll}>Clear all</button>}
+        <div className="word_rows" role="group" aria-label="Your search">
+          <BoxRows rows={resultRows(chips)} onRemove={(c) => words.remove(c.source)}
+                   tail={chips.length > 1 && <button type="button" className="link_button word_chips_clear" onClick={words.clearAll}>Clear all</button>} />
         </div>
       )}
+      {words.waiting && <p className="word_waiting" role="status">Not applied yet: {words.waiting}</p>}
     </div>
   );
 }

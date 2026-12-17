@@ -92,10 +92,10 @@ describe("search history as questions with steps", () => {
     expect(h.questions[0].steps).toHaveLength(MAX_STEPS + 1);
   });
 
-  it("the key ignores page, sort and view; the label puts the words first", () => {
+  it("the key ignores page, sort and view; the label follows the home rows, words last (25.8)", () => {
     expect(stepKey({ q: "trna", polymer_type: ["DNA"] }, "contains")).toBe(stepKey({ polymer_type: ["DNA"], q: "trna" }, "contains"));
     expect(stepKey({ q: "" }, "contains")).toBe("");
-    expect(stepLabel({ q: "ribosome", not_q: "dna", entry_id: "1EHZ" }, registry).startsWith("“ribosome” · Search: not dna · ")).toBe(true);
+    expect(stepLabel({ q: "ribosome", not_q: "dna", entry_id: "1EHZ" }, registry)).toBe("Entry ID 1EHZ · “ribosome” · not dna");
   });
 
   it("bad, blocked or old-style storage gives an empty history", () => {

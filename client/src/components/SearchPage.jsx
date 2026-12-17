@@ -19,6 +19,7 @@ function SearchPage() {
   const { registry, query, panel, results, search } = s;
   const list = useRef(null);
   useListPlace(list, !s.busy);
+  const label = countLabel(s.total.value);
 
   useEffect(() => {
     document.title = "NA3DB · Full search";
@@ -26,14 +27,14 @@ function SearchPage() {
 
   return (
     <div className="workspace">
-      <ChipsBar chips={s.chips} onRemove={s.onRemove} />
+      <ChipsBar chips={s.words.chips} onRemove={s.words.remove} />
       <div className="workspace_body">
         <FilterPanel registry={registry} panel={panel} counts={s.counts} asked={s.asked}
-                     open={s.panelOpen} busy={s.busy} label={countLabel(s.total.value)}
-                     onValue={s.onValue} onPill={s.onPill}
+                     open={s.panelOpen} busy={s.busy} label={label}
+                     onValue={s.onValue} onPill={s.onPill} onTyping={s.onTyping}
                      onSubmit={() => s.words.commit()}
                      top={query && <WordBox words={s.words} getSuggestPath={s.getSuggestPath} />} />
-        {query && <PanelHandle open={query.panelOpen} count={s.chips.length}
+        {query && <PanelHandle open={query.panelOpen} count={s.words.chips.length}
                                onToggle={() => s.fold(!query.panelOpen)} />}
         <div className="results_area">
           {query && <ResultsHeader registry={registry} query={query}

@@ -10,6 +10,7 @@ import { here, go, pushAddress, tidyAddress, onHistory } from "../address.js";
 import { stepKey, stepParts } from "../history.js";
 import { wordsOf } from "../words.js";
 import { recordSearch } from "./useHistory.js";
+import { settledFilters, notApplied } from "../draftChips.js";
 
 const toAddress = (search) => pushAddress(here().path + search);
 const tidyTo = (search) => tidyAddress(here().path + search);
@@ -28,6 +29,8 @@ export function useSearch() {
   // The search box (19.21): empty, to search further; what is searched shows as chips under it.
   const kept = query?.filters.q ?? "";
   const [typed, setTyped] = useState("");
+  // The filter field being typed in, whose pick waits for Enter or leaving it (25.8).
+  const [typing, setTyping] = useState(null);
   // Whether the next finished search was made here (a step) or came from outside (a new question).
   const madeFrom = useRef(null);
 
@@ -94,6 +97,9 @@ export function useSearch() {
   const setWords = (q) => search({ page: 1 }, withValue(panel, "q", q));
   const plus = (more) => [kept.trim(), more.trim()].filter(Boolean).join(" ");
   const chips = registry ? chipsOf(paintedOf(reply, registry), registry) : [];
+  // Ticked but not applied yet (25.8): named in one line under the rows.
+  const ready = registry && query && panel;
+  const waiting = ready ? notApplied(chipsOf(query.filters, registry), chipsOf(settledFilters(filtersOf(panel), query.filters, typing), registry)) : "";
   return {
     registry,
     words: {
@@ -111,7 +117,9 @@ export function useSearch() {
         else if (item.filter) search({ page: 1 }, withValue(panel, item.filter, item.value));
         else setWords(plus(item.value));
       },
-      chips: [...wordsOf(kept).map((w) => ({ key: "q", value: w, text: `“${w.replaceAll('"', "")}”` })), ...chips],
+      chips: [...wordsOf(kept).map((w) => ({ key: "q", value: w, text: `“${w.replaceAll('"', "")}”` })),
+              ...chips],
+      waiting,
       remove: (chip) => {
         if (chip.key !== "q") return remove(chip);
         setWords(wordsOf(kept).filter((w) => w !== chip.value).join(" "));
@@ -131,6 +139,7 @@ export function useSearch() {
     getHref: (s) => suggestionHref(query, registry, s),
     onValue: (name, value) => edit(withValue(panel, name, value)),
     onPill: (key, value) => edit(withPill(panel, registry, key, value)),
+    onTyping: setTyping,
     onRemove: remove,
   };
 }

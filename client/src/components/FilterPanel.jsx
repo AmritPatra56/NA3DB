@@ -6,7 +6,7 @@ import RangeField from "./RangeField.jsx";
 import PillGroup from "./PillGroup.jsx";
 import { fieldsOf, pillsOf, setIn } from "../panelForm.js";
 
-function FilterPanel({ registry, panel, counts, asked, open, busy, label, onValue, onPill, onSubmit, top }) {
+function FilterPanel({ registry, panel, counts, asked, open, busy, label, onValue, onPill, onSubmit, onTyping, top }) {
   function field(f) {
     if (f.kind === "text" && f.suggest) return <SuggestField key={f.key} filter={f} value={panel.values[f.key]} onValue={onValue} />;
     if (f.kind === "text") return <TextField key={f.key} filter={f} value={panel.values[f.key]} onValue={onValue} />;
@@ -17,6 +17,8 @@ function FilterPanel({ registry, panel, counts, asked, open, busy, label, onValu
 
   return (
     <form className={`query_panel${open ? "" : " folded"}`} id="query_form" inert={!open}
+          onFocus={(e) => onTyping(e.target.matches("input[name]") ? e.target.name : null)}
+          onBlur={() => onTyping(null)}
           onSubmit={(e) => {
             e.preventDefault();
             onSubmit();

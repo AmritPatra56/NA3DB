@@ -1,5 +1,6 @@
 import { filtersToParams } from "./searchQuery.js";
 import { chipsOf } from "./chips.js";
+import { resultRows, partOf } from "./resultRows.js";
 import { recall, remember, forget } from "./remember.js";
 import { wordsOf } from "./words.js";
 
@@ -20,9 +21,10 @@ export function stepKey(filters, match) {
 
 const quote = (w) => `“${w.replaceAll('"', "")}”`;
 
-// The pieces of a search: each word, then the filters, so a step can say "+ “ribosome”".
+// The pieces of a search in the home rows' words and order (25.8), so a step can say "+ “ribosome”".
 export function stepParts(filters, registry) {
-  return [...wordsOf(filters.q).map(quote), ...chipsOf(filters, registry).map((c) => c.text)];
+  const words = wordsOf(filters.q).map((w) => ({ key: "q", value: w, text: quote(w) }));
+  return resultRows([...words, ...chipsOf(filters, registry)]).flatMap((row) => row.chips.map(partOf));
 }
 
 export const stepLabel = (filters, registry) => stepParts(filters, registry).join(" · ");

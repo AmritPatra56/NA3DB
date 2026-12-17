@@ -49,7 +49,8 @@ export const BOX_MORE = "Add an author, molecule or ID";
 // Row names in the home page box, short forms of the card questions (25.8).
 export const BOX_ROW_NAMES = { made: "Made of", from: "From", method: "Solved by", modified: "Modified",
                                bound: "Bound to", molecule: "Molecule", author: "Author",
-                               sequence: "Sequence", ntc: "NtC", other: "Other" };
+                               sequence: "Sequence", ntc: "NtC", resolution: "Resolution",
+                               scores: "Scores", id: "Entry ID", other: "Other", words: "Any text" };
 // Hover notes on rows whose name may be new to a reader (25.8).
 export const BOX_ROW_NOTES = { ntc: "DNATCO dinucleotide conformer class",
                                words: "Searched in titles, molecule names, authors, organisms and residues" };
