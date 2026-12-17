@@ -3140,6 +3140,7 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 }
 
 .nav_item::before { display: none; }
+.nav_slide { display: none; }
 
 @media (min-width: 1024px) {
     .nav_item.nav_solo {
@@ -3389,6 +3390,24 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     }
 
     .nav_item::before { display: block; width: 6px; height: 6px; }
+
+    /* 25.7: the row hides its scroll bar, so bare arrows show which side has more sections. */
+    .nav_slide:not([hidden]) {
+        position: sticky;
+        z-index: 1;
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        padding: 0;
+        border: 0;
+        cursor: pointer;
+    }
+    .nav_slide_left { left: -16px; margin: -8px -6px -8px -16px; background: linear-gradient(to right, var(--bg-secondary) 65%, transparent); }
+    .nav_slide_right { right: -16px; margin: -8px -16px -8px auto; background: linear-gradient(to left, var(--bg-secondary) 65%, transparent); }
+    .nav_slide_left .arrow { rotate: 180deg; }
+    .nav_slide:hover .arrow { background: var(--accent-strong, var(--accent)); }
 
     .nav_item[aria-current="true"] {
         border-color: var(--sec);
