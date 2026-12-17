@@ -14,8 +14,9 @@ function TwoDDrawing({ svgRef, d, pairs, chain, label, strandName, zoom, link, k
   const stepLit = (g) => Boolean(stepPick && g.step && stepMatches(g.step, stepPick));
   const stepEnds = stepPick ? new Set(d.backbone.filter(stepLit).flatMap((g) => [g.a.pos, g.b.pos])) : null;
   const lit = (r) => (stepEnds ? stepEnds.has(r.pos) : glow?.ends.has(keyAt(chain, r.pos)));
-  // The picked steps are drawn over the backbone in their NtC colours.
-  const coloured = d.backbone.filter(stepLit);
+  // The picked steps are drawn over the backbone in their NtC colours; so is a step picked in the NtC table (25.11).
+  const tableStep = (g) => Boolean(focus && mate !== null && g.step && g.a.pos === focus.pos && keyAt(chain, g.b.pos) === mate);
+  const coloured = d.backbone.filter((g) => stepLit(g) || tableStep(g));
   const glowing = Boolean(glow && d.residues.some(lit));
   const litPair = (p) => glowing && glow.pairs.has(pairKey(keyAt(chain, p.a.pos), keyAt(chain, p.b.pos)));
   const at = (ev) => {
