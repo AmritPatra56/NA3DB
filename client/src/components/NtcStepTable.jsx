@@ -2,21 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import NtcSwatch from "./NtcSwatch.jsx";
 import { useApi } from "../hooks/useApi.js";
 import { number } from "../format.js";
+import { foundAt } from "../steps.js";
 
 // Every step with its NtC (24.59), like DNATCO's table of assigned classes, folded like the pairs.
 // Asked for on the first open only: a ribosome has thousands of steps.
-// find.row is a step's key, or "step-at|<nucleotide>" from the 1D or 2D: the step that starts there, else ends there.
 const LONG_LIST = 40;
-
-export const stepAt = (key) => `step-at|${key}`;
-
-export function foundAt(steps, row) {
-  if (!row.startsWith("step-at|")) return steps.findIndex((s) => s.key === row);
-  // A copy of a chain (A:2) has the steps of the chain itself.
-  const key = row.slice("step-at|".length).replace(/:\S+ /, " ");
-  const from = steps.findIndex((s) => s.ends[0] === key);
-  return from >= 0 ? from : steps.findIndex((s) => s.ends[1] === key);
-}
 
 function NtcStepTable({ pdbId, total, rowOn, find, onShowStep }) {
   const box = useRef(null);

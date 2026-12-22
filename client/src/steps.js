@@ -35,3 +35,15 @@ export function stepTitle(pick, ntc) {
   const steps = counted(n, "step", "steps");
   return pick.by === "ntc" ? `${steps} with NtC ${pick.key}` : `${steps} in ${CANA_NAMES[pick.key] ?? pick.key} (${pick.key})`;
 }
+
+// A row of the NtC table (24.59) is found by a step's key, or by "step-at|<nucleotide>" from the 1D or 2D:
+// the step that starts there, else ends there.
+export const stepAt = (key) => `step-at|${key}`;
+
+export function foundAt(steps, row) {
+  if (!row.startsWith("step-at|")) return steps.findIndex((s) => s.key === row);
+  // A copy of a chain (A:2) has the steps of the chain itself.
+  const key = row.slice("step-at|".length).replace(/:\S+ /, " ");
+  const from = steps.findIndex((s) => s.ends[0] === key);
+  return from >= 0 ? from : steps.findIndex((s) => s.ends[1] === key);
+}

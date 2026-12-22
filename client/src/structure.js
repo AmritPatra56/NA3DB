@@ -29,3 +29,9 @@ export const sourceClass = (kind) => `source_${kind.toLowerCase().replace(" ", "
 export const ARC_KINDS = [["wc", "cWW Watson–Crick"], ["gu", "cWW G–U"], ["nc", "Others"]];
 
 export const strandMiddle = (chain) => Math.round((chain.x1 + chain.x2) * 5) / 10;
+
+// Which sides of the sideways tab row (below 1024 px) have sections out of sight (25.7).
+export function hiddenEnds(nav) {
+  const more = nav.scrollWidth - nav.clientWidth;
+  return { left: more > 1 && nav.scrollLeft > 1, right: more > 1 && nav.scrollLeft < more - 1 };
+}

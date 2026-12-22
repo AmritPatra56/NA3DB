@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PAGE_GROUPS } from "../structure.js";
+import { PAGE_GROUPS, hiddenEnds } from "../structure.js";
 
 // In full screen the other sections are hidden, so a link first steps back out of it.
 function SectionNav({ sections, current, inert, onLeave }) {
@@ -54,12 +54,6 @@ function SectionNav({ sections, current, inert, onLeave }) {
       </button>
     </nav>
   );
-}
-
-// Which sides of the sideways tab row (below 1024 px) have sections out of sight (25.7).
-export function hiddenEnds(nav) {
-  const more = nav.scrollWidth - nav.clientWidth;
-  return { left: more > 1 && nav.scrollLeft > 1, right: more > 1 && nav.scrollLeft < more - 1 };
 }
 
 export default SectionNav;

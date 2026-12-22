@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { hiddenEnds } from "../src/components/SectionNav.jsx";
+import { hiddenEnds } from "../src/structure.js";
 
 const nav = (scrollLeft, clientWidth, scrollWidth) => ({ scrollLeft, clientWidth, scrollWidth });
 

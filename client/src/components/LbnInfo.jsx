@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { HINT, columnKey, pairKey } from "../lbn.js";
-import { stepAt } from "./NtcStepTable.jsx";
+import { stepAt } from "../steps.js";
 
 // steps: the entry has NtC steps, so the nucleotide can be found in the NtC table too (24.59).
 function LbnInfo({ infoRef, map, shown, words, back, missing, tableRows, onFindRow, steps }) {

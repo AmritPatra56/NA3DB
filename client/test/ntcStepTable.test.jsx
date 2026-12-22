@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { test, expect, afterEach, vi } from "vitest";
 import { render, cleanup, fireEvent, waitFor } from "@testing-library/react";
-import NtcStepTable, { foundAt, stepAt } from "../src/components/NtcStepTable.jsx";
+import NtcStepTable from "../src/components/NtcStepTable.jsx";
+import { foundAt, stepAt } from "../src/steps.js";
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
