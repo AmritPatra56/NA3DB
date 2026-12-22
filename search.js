@@ -758,7 +758,7 @@ const KIND_ORDER = ["RNA", "DNA", "DNA/RNA hybrid", "Protein",
                     "Oligosaccharide", "Ion", "Ligand", "Water", "Other"];
 
 // bound: what the filters would call a non-polymer (has_ion, has_ligand, has_water).
-function entity_kind(entity_type, poly_type, bound) {
+export function entity_kind(entity_type, poly_type, bound) {
     if (poly_type) return POLY_KINDS[poly_type] || "Other";
     if (entity_type === "non-polymer") return bound;
     return ENTITY_KINDS[entity_type] || "Other";

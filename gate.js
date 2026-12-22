@@ -54,3 +54,21 @@ export function gate({ slots, queue_max, wait_ms, message }) {
     middleware.state = () => ({ busy, waiting: waiting.length });
     return middleware;
 }
+
+// Runs at most `slots` pieces of work at once; the rest wait their turn in the order they came.
+export function limit(slots) {
+    let busy = 0;
+    let waiting = [];
+
+    return async function run(work) {
+        if (busy < slots) busy++;
+        else await new Promise((go) => waiting.push(go));
+        try {
+            return await work();
+        } finally {
+            let next = waiting.shift();
+            if (next) next();
+            else busy--;
+        }
+    };
+}

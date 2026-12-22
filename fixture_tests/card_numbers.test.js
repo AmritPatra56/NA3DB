@@ -5,6 +5,8 @@ import { once } from "node:events";
 import app from "../server.js";
 import { close, query } from "../db.js";
 import { card_numbers_of, card_numbers_sql } from "../card_numbers.js";
+import { entry_contents, entry_residues, entry_base_pairs, entry_assemblies } from "../search.js";
+import { arc_views, arc_summary } from "../detail.js";
 
 const IDS = ["ZZP1", "ZZP2", "ZZP3"];
 let server;
@@ -40,4 +42,13 @@ test("the fill stores what working them out gives, and the card reads the row", 
 
     await query(card_numbers_sql("ZZP2", { strands: 9, nucleotides: 9, pairs: 9, modified: 9, wc: 9 }));
     assert.deepEqual(await card_arcs("ZZP2"), { strands: 9, nucleotides: 9, pairs: 9, modified: 9, wc: 9 });
+});
+
+test("the short read gives the numbers of the structure page's own arcs (26.6)", async () => {
+    for (const id of IDS) {
+        let [contents, residues, pairs, assemblies] = await Promise.all([
+            entry_contents(id), entry_residues(id), entry_base_pairs(id), entry_assemblies(id)]);
+        assert.deepEqual(await card_numbers_of(id),
+                         arc_summary(arc_views(contents.entities, residues, pairs, assemblies, "").au), id);
+    }
 });

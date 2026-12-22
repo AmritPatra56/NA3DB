@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert";
 import { once } from "node:events";
 import express from "express";
-import { gate } from "./gate.js";
+import { gate, limit } from "./gate.js";
 
 // A route that answers only when the test lets it, so the test controls how
 // long each request holds its slot.
@@ -116,4 +116,22 @@ test("a visitor who gives up leaves the queue; one inside gives back the slot", 
     s.held.pop()();
     assert.strictEqual((await after).status, 200);
     s.close();
+});
+
+test("limit runs two at a time, in order, and a failure gives its place back (26.6)", async () => {
+    let two = limit(2);
+    let inside = 0, most = 0, started = [];
+    let work = (n) => two(async () => {
+        started.push(n);
+        most = Math.max(most, ++inside);
+        await new Promise((done) => setTimeout(done, 5));
+        inside--;
+        if (n === 1) throw new Error("one");
+        return n;
+    });
+    let ends = await Promise.allSettled([0, 1, 2, 3, 4, 5].map(work));
+    assert.equal(most, 2);
+    assert.deepEqual(started, [0, 1, 2, 3, 4, 5]);
+    assert.deepEqual(ends.map((e) => e.value ?? e.reason.message), [0, "one", 2, 3, 4, 5]);
+    assert.equal(await work(6), 6, "still open after the failure");
 });

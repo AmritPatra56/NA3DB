@@ -10,8 +10,8 @@ import { search_entries, export_entries, export_molecules, export_ligands, expor
          same_sequence, same_sequence_count, compare_same_sequence, same_sequence_summaries, sequence_index, entry_ntc_classes, entry_ntc_steps, entry_assemblies, entry_napasco,
          entry_layouts_2d, ids_not_found } from "./search.js";
 import { query, DatabaseUnavailable, with_download_time } from "./db.js";
-import { gate } from "./gate.js";
-import { stored_card_numbers } from "./card_numbers.js";
+import { gate, limit } from "./gate.js";
+import { stored_card_numbers, card_numbers_of } from "./card_numbers.js";
 import { client_error_line, log_budget } from "./client_error.js";
 import { page_policy } from "./csp.js";
 import { build_assembly } from "./assembly.js";
@@ -548,9 +548,21 @@ const ARC_NUMBERS = new Map();
 const HOUR = 3600 * 1000;
 
 async function arc_numbers(id) {
+// Each one reads a whole entry, so two at a time for the whole server: a page of 100 ribosomes with no
+// stored rows used to fill the connection pool, and every other request waited or got a 503 (26.6).
+const two_at_a_time = limit(2);
+const ARC_READS = new Map();
+
     let kept = ARC_NUMBERS.get(id);
-    if (!kept || Date.now() - kept.at > HOUR) await arcs_of(id, "");
-    return ARC_NUMBERS.get(id).value;
+    if (kept && Date.now() - kept.at <= HOUR) return kept.value;
+    if (!ARC_READS.has(id)) {
+        ARC_READS.set(id, two_at_a_time(async () => {
+            let value = await card_numbers_of(id);
+            ARC_NUMBERS.set(id, { at: Date.now(), value });
+            return value;
+        }).finally(() => ARC_READS.delete(id)));
+    }
+    return ARC_READS.get(id);
 }
 
 app.get("/api/entries/:id/arcs", async (req, res) => {
