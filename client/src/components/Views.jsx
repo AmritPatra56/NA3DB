@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import ViewTiles from "./ViewTiles.jsx";
 import LinkedBar from "./LinkedBar.jsx";
 import OnlyBar from "./OnlyBar.jsx";
@@ -21,10 +21,10 @@ function Views({ pdbId, colourBy, viewer, choice, focus, onClearFocus, pin, kept
   // to be shown rather than running on page load: Moorhen, the NAPAIR wasm
   // and annotating the file are a second on a decamer and a minute on a
   // ribosome, and a reader who never opens the 3D should pay none of it.
-  useEffect(() => {
+  const start3d = useEffectEvent(() => {
     if (viewer && !mounted && shows("3d")) choice.onStart3d();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viewer, mounted, open, linked]);
+  });
+  useEffect(() => { start3d(); }, [viewer, mounted, open, linked]);
 
   useEffect(() => {
     if (!full) return undefined;
