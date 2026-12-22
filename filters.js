@@ -972,9 +972,10 @@ export const COLUMNS = [
         key: "chain_count", label: "Chains", group: "Contents",
         scope: "detail",
         // Polymer chains only: struct_asym also lists ligands and water.
-        select: `(SELECT count(*) FROM struct_asym a
-                    JOIN entity en ON en.entry_id = a.entry_id AND en.id = a.entity_id
-                   WHERE a.entry_id = e.id AND en.type = 'polymer')::int`
+        // The entry's chains read once: joined to entity, they were looked up molecule by molecule (26.6).
+        select: `(SELECT count(*) FILTER (WHERE a.entity_id = ANY (ARRAY(
+                             SELECT en.id FROM entity en WHERE en.entry_id = e.id AND en.type = 'polymer')))
+                    FROM struct_asym a WHERE a.entry_id = e.id)::int`
     },
 
     // pdbx_poly_seq_scheme counts per chain; entity_poly_seq per entity.

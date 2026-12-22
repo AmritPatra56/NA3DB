@@ -791,59 +791,65 @@ export function source_of(rows) {
 
 export async function entry_contents(id, q = query) {
     let result = await q(
-        `SELECT en.id, en.type, en.pdbx_description AS description,
+        `-- Each table is read once, by entry. Looked up per molecule, the indexes led by entity_id put
+         -- every molecule on its own page: over 1,100 page reads for the 64 molecules of 5J8B (26.6).
+         WITH e AS MATERIALIZED (SELECT e.id FROM entry e WHERE UPPER(e.id) = UPPER($1)),
+         ep AS MATERIALIZED (
+             SELECT entity_id, type, pdbx_seq_one_letter_code_can AS seq
+               FROM entity_poly WHERE entry_id = (SELECT id FROM e)),
+         np AS MATERIALIZED (
+             SELECT entity_id, comp_id FROM pdbx_entity_nonpoly WHERE entry_id = (SELECT id FROM e)),
+         ch AS MATERIALIZED (
+             SELECT a.entity_id, json_agg(json_build_object('label', a.id)
+                                          ORDER BY length(a.id), a.id) AS chains
+               FROM struct_asym a WHERE a.entry_id = (SELECT id FROM e) GROUP BY a.entity_id),
+         rf AS MATERIALIZED (
+             SELECT r.entity_id, json_agg(DISTINCT jsonb_build_object(
+                        'db', r.db_name, 'code', r.db_code,
+                        'accession', r.pdbx_db_accession)) AS refs
+               FROM struct_ref r WHERE r.entry_id = (SELECT id FROM e) GROUP BY r.entity_id),
+         -- The three ways a molecule is made; one entity uses only one.
+         made AS MATERIALIZED (
+             SELECT g.entity_id, 'Expressed' AS kind, g.pdbx_src_id AS src,
+                    g.pdbx_gene_src_scientific_name AS organism,
+                    g.pdbx_gene_src_ncbi_taxonomy_id AS taxid,
+                    g.pdbx_host_org_scientific_name AS host,
+                    g.pdbx_host_org_ncbi_taxonomy_id AS host_taxid,
+                    g.pdbx_beg_seq_num AS beg, g.pdbx_end_seq_num AS fin,
+                    g.gene_src_common_name AS common, g.gene_src_strain AS strain,
+                    g.pdbx_gene_src_gene AS gene, NULL AS cell_line, NULL AS details
+               FROM entity_src_gen g WHERE g.entry_id = (SELECT id FROM e)
+             UNION ALL
+             SELECT n.entity_id, 'Natural', n.pdbx_src_id, n.pdbx_organism_scientific,
+                    n.pdbx_ncbi_taxonomy_id, NULL, NULL,
+                    n.pdbx_beg_seq_num, n.pdbx_end_seq_num,
+                    n.common_name, n.strain, NULL, n.pdbx_cell_line, n.details
+               FROM entity_src_nat n WHERE n.entry_id = (SELECT id FROM e)
+             UNION ALL
+             SELECT y.entity_id, 'Synthetic', y.pdbx_src_id, y.organism_scientific,
+                    y.ncbi_taxonomy_id, NULL, NULL,
+                    y.pdbx_beg_seq_num, y.pdbx_end_seq_num,
+                    y.organism_common_name, NULL, NULL, NULL, y.details
+               FROM pdbx_entity_src_syn y WHERE y.entry_id = (SELECT id FROM e)),
+         sr AS MATERIALIZED (
+             SELECT entity_id, json_agg(made ORDER BY src, kind) AS sources FROM made GROUP BY entity_id)
+         SELECT en.id, en.type, en.pdbx_description AS description,
                 en.pdbx_number_of_molecules AS copies, en.formula_weight,
                 ep.type AS poly_type,
-                regexp_replace(ep.pdbx_seq_one_letter_code_can, '\\s', '', 'g') AS sequence,
+                regexp_replace(ep.seq, '\\s', '', 'g') AS sequence,
                 np.comp_id,
                 CASE WHEN np.comp_id IN ${WATER} THEN 'Water' WHEN ${IS_ION} THEN 'Ion' ELSE 'Ligand' END AS bound,
-                COALESCE((
-                    SELECT json_agg(json_build_object('label', a.id)
-                                    ORDER BY length(a.id), a.id)
-                      FROM struct_asym a
-                     WHERE a.entry_id = en.entry_id AND a.entity_id = en.id
-                ), '[]') AS chains,
-                COALESCE((
-                    SELECT json_agg(DISTINCT jsonb_build_object(
-                               'db', r.db_name, 'code', r.db_code,
-                               'accession', r.pdbx_db_accession))
-                      FROM struct_ref r
-                     WHERE r.entry_id = en.entry_id AND r.entity_id = en.id
-                ), '[]') AS refs,
-                -- The three ways a molecule is made; one entity uses only one.
-                COALESCE((
-                    SELECT json_agg(s ORDER BY s.src) FROM (
-                        SELECT 'Expressed' AS kind, g.pdbx_src_id AS src,
-                               g.pdbx_gene_src_scientific_name AS organism,
-                               g.pdbx_gene_src_ncbi_taxonomy_id AS taxid,
-                               g.pdbx_host_org_scientific_name AS host,
-                               g.pdbx_host_org_ncbi_taxonomy_id AS host_taxid,
-                               g.pdbx_beg_seq_num AS beg, g.pdbx_end_seq_num AS fin,
-                               g.gene_src_common_name AS common, g.gene_src_strain AS strain,
-                               g.pdbx_gene_src_gene AS gene, NULL AS cell_line, NULL AS details
-                          FROM entity_src_gen g
-                         WHERE g.entry_id = en.entry_id AND g.entity_id = en.id
-                        UNION ALL
-                        SELECT 'Natural', n.pdbx_src_id, n.pdbx_organism_scientific,
-                               n.pdbx_ncbi_taxonomy_id, NULL, NULL,
-                               n.pdbx_beg_seq_num, n.pdbx_end_seq_num,
-                               n.common_name, n.strain, NULL, n.pdbx_cell_line, n.details
-                          FROM entity_src_nat n
-                         WHERE n.entry_id = en.entry_id AND n.entity_id = en.id
-                        UNION ALL
-                        SELECT 'Synthetic', y.pdbx_src_id, y.organism_scientific,
-                               y.ncbi_taxonomy_id, NULL, NULL,
-                               y.pdbx_beg_seq_num, y.pdbx_end_seq_num,
-                               y.organism_common_name, NULL, NULL, NULL, y.details
-                          FROM pdbx_entity_src_syn y
-                         WHERE y.entry_id = en.entry_id AND y.entity_id = en.id) s
-                ), '[]') AS sources
-           FROM entry e
-           JOIN entity en                ON en.entry_id = e.id
-           LEFT JOIN entity_poly ep      ON ep.entry_id = en.entry_id AND ep.entity_id = en.id
-           LEFT JOIN pdbx_entity_nonpoly np ON np.entry_id = en.entry_id AND np.entity_id = en.id
-           LEFT JOIN chem_comp cc        ON cc.id = np.comp_id
-          WHERE UPPER(e.id) = UPPER($1)`,
+                COALESCE(ch.chains, '[]') AS chains,
+                COALESCE(rf.refs, '[]') AS refs,
+                COALESCE(sr.sources, '[]') AS sources
+           FROM entity en
+           LEFT JOIN ep ON ep.entity_id = en.id
+           LEFT JOIN np ON np.entity_id = en.id
+           LEFT JOIN chem_comp cc ON cc.id = np.comp_id
+           LEFT JOIN ch ON ch.entity_id = en.id
+           LEFT JOIN rf ON rf.entity_id = en.id
+           LEFT JOIN sr ON sr.entity_id = en.id
+          WHERE en.entry_id = (SELECT id FROM e)`,
         [as_text(id).trim()]
     );
 

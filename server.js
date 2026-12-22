@@ -452,15 +452,16 @@ app.get("/api/ids", async (req, res) => {
 });
 
 app.get("/api/entries/:id", async (req, res) => {
-    let entry = await find_entry(req.params.id);
+    let ref = await entry_ref(req.params.id);
 
-    if (!entry) {
+    if (!ref) {
         res.status(404).json({ error: `No entry with id ${req.params.id}` });
         return;
     }
 
-    let [contents, citation, same_entries] = await Promise.all([entry_contents(entry.pdb_id), entry_citation(entry.pdb_id),
-                                                                 same_sequence_count(entry.pdb_id)]);
+    // Side by side: the full row counts every residue, 0.4 s for the largest entry (26.6).
+    let [entry, contents, citation, same_entries] = await Promise.all([
+        find_entry(ref.pdb_id), entry_contents(ref.pdb_id), entry_citation(ref.pdb_id), same_sequence_count(ref.pdb_id)]);
     res.json({ ...entry, rows: cited_rows(detail_rows(entry), citation),
                same_entries,
                entities: contents.entities, modified_nucleotides: contents.modified, citation,
@@ -547,12 +548,12 @@ async function arcs_of(id, asked) {
 const ARC_NUMBERS = new Map();
 const HOUR = 3600 * 1000;
 
-async function arc_numbers(id) {
 // Each one reads a whole entry, so two at a time for the whole server: a page of 100 ribosomes with no
 // stored rows used to fill the connection pool, and every other request waited or got a 503 (26.6).
 const two_at_a_time = limit(2);
 const ARC_READS = new Map();
 
+async function arc_numbers(id) {
     let kept = ARC_NUMBERS.get(id);
     if (kept && Date.now() - kept.at <= HOUR) return kept.value;
     if (!ARC_READS.has(id)) {
