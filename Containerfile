@@ -12,8 +12,8 @@ WORKDIR /build/client
 COPY client/package.json client/package-lock.json ./
 RUN npm ci && npm cache clean --force
 COPY client/ ./
-# seqMap.js imports ../../public/cana.js, the one script the server and the client share.
-COPY public/cana.js ../public/
+# The two scripts the server and the client share, imported as ../../public/.
+COPY public/cana.js public/pages.js ../public/
 RUN npm run build
 
 FROM docker.io/library/node:24-alpine

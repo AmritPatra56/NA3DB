@@ -19,7 +19,6 @@ export const POLYMER_TYPE_ALIASES = {
   "Protein/NA": ["Protein/DNA", "Protein/RNA", "Protein/DNA/RNA"],
 };
 export const DISPLAY_PARAMS = ["page", "sort", "view", "per_page", "match", "fields", "panel", "table", "proteins", "water"];
-export const UNWRITTEN = { cite: "How to cite", contact: "Contact" };
 export const UNWRITTEN_MESSAGE = "This page is being written.";
 export const NONE_RECORDED = "None recorded for this entry.";
 export const NO_BASE_PAIRS = "No base pairs were found in this entry.";

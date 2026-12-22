@@ -7,14 +7,14 @@ import UnwrittenPage from "./components/UnwrittenPage.jsx";
 import ReportPage from "./components/ReportPage.jsx";
 import HelpPage from "./components/HelpPage.jsx";
 import NotFoundPage from "./components/NotFoundPage.jsx";
-import { UNWRITTEN } from "./constants.js";
+import { PAGES, UNWRITTEN } from "../../public/pages.js";
 
 export const routes = [
-  { path: "/", element: <Landing /> },
-  { path: "/search", element: <SearchPage /> },
-  { path: "/structure/:id", element: <StructureRoute /> },
-  { path: "/report", element: <ReportPage /> },
-  { path: "/help", element: <HelpPage /> },
+  { path: PAGES.landing, element: <Landing /> },
+  { path: PAGES.search, element: <SearchPage /> },
+  { path: PAGES.structure, element: <StructureRoute /> },
+  { path: PAGES.report, element: <ReportPage /> },
+  { path: PAGES.help, element: <HelpPage /> },
   ...Object.entries(UNWRITTEN).map(([path, heading]) => ({ path: "/" + path, element: <UnwrittenPage heading={heading} /> })),
   { path: "*", element: <NotFoundPage /> },
 ];

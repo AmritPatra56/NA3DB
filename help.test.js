@@ -154,7 +154,7 @@ test("the page draws every kind of part, and /help is a page rather than a promi
     for (const kind of PART_KINDS) assert.match(page, new RegExp(`part\\.${kind}`), `the page ignores ${kind}`);
     assert.match(page, /to=\{`\/help\?level=\$\{l\.key\}`\}/, "each level is a link to bookmark");
     assert.doesNotMatch(page, /dangerouslySetInnerHTML/, "the wording is elements, not HTML");
-    assert.doesNotMatch(read("./client/src/constants.js"), /UNWRITTEN = \{[^}]*help:/, "/help has its own page now");
-    assert.match(read("./client/src/routes.jsx"), /path: "\/help"/);
+    assert.doesNotMatch(read("./public/pages.js"), /UNWRITTEN = \{[^}]*help:/, "/help has its own page now");
+    assert.match(read("./client/src/routes.jsx"), /path: PAGES\.help, element: <HelpPage/);
     assert.match(read("./server.js"), /app\.get\("\/api\/help\/guide"/);
 });

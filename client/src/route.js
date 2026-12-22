@@ -1,4 +1,5 @@
-import { POLYMER_TYPE_ALIASES, DISPLAY_PARAMS, UNWRITTEN } from "./constants.js";
+import { PAGES, UNWRITTEN } from "../../public/pages.js";
+import { POLYMER_TYPE_ALIASES, DISPLAY_PARAMS } from "./constants.js";
 
 // As Express matches: any case, trailing slash optional.
 const pageOf = (pathname) => pathname.toLowerCase().replace(/(.)\/$/, "$1");
@@ -16,10 +17,8 @@ export function routeOf(pathname) {
   const id = pathname.match(/^\/structure\/([^/]+)\/?$/i)?.[1];
   if (id) return { name: "structure", id: decoded(id) };
   const page = pageOf(pathname);
-  if (page === "/") return { name: "landing" };
-  if (page === "/search") return { name: "search" };
-  if (page === "/report") return { name: "report" };
-  if (page === "/help") return { name: "help" };
+  const name = Object.keys(PAGES).find((n) => PAGES[n] === page);
+  if (name) return { name };
   if (Object.hasOwn(UNWRITTEN, page.slice(1))) return { name: "unwritten" };
   return { name: "missing" };
 }

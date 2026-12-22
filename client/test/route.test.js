@@ -1,5 +1,13 @@
 import { test, expect } from "vitest";
 import { routeOf, isRouted, redirectOf, railOf, decoded } from "../src/route.js";
+import { routes } from "../src/routes.jsx";
+import { PAGES, UNWRITTEN } from "../../public/pages.js";
+
+test("every page in the shared list is drawn, and nothing else is", () => {
+  const shared = [...Object.values(PAGES), ...Object.keys(UNWRITTEN).map((name) => "/" + name)];
+  expect(routes.map((r) => r.path).sort()).toEqual([...shared, "*"].sort());
+  for (const [name, path] of Object.entries(PAGES)) expect(routeOf(path.replace(":id", "1TTT")).name).toBe(name);
+});
 
 test("pages match in any case, with one slash at the end or none", () => {
   expect(routeOf("/").name).toBe("landing");

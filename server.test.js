@@ -5,6 +5,7 @@ import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import app, { cited_rows, viewer_installed, pairs_reply, SUMMARIES_MAX } from "./server.js";
 import { close as close_db, query } from "./db.js";
+import { PAGES, UNWRITTEN } from "./public/pages.js";
 import { find_entry, entry_contents, entry_residues, entry_citation, entry_base_pairs, entry_ntc_classes, browse_counts, build_where, kingdom_organisms, organism_suggestions, BROWSE_TOP } from "./search.js";
 import { lineage_of, name_key } from "./taxonomy.js";
 import { detail_rows, molecule_groups, arc_views, base_pair_section, ntc_section } from "./detail.js";
@@ -961,6 +962,16 @@ test("a checked reference gives full names, the issue and the abstract, and fill
     let ris = await (await fetch(base + "/structure/1DN8/citation?format=ris")).text();
     assert.match(ris, new RegExp(`\r\nT2  - ${c.journal}\r\n`));
     assert.match(ris, new RegExp(`\r\nDO  - ${c.doi.replace(/[.()]/g, "\\$&")}\r\n`));
+});
+
+test("every page in the shared list is answered by the server", async () => {
+    for (const path of [...Object.values(PAGES), ...Object.keys(UNWRITTEN).map((name) => "/" + name)]) {
+        // A bare /report goes to the search, so it is asked with one.
+        let url = path.replace(":id", "4TNA") + (path === PAGES.report ? "?entry_id=4TNA" : "");
+        let res = await fetch(base + url, { redirect: "manual" });
+        assert.equal(res.status, 200, url);
+        assert.match(await res.text(), /<div id="root">/, url);
+    }
 });
 
 test("every footer link answers", async () => {

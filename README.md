@@ -905,6 +905,7 @@ only shows what `/api` sends. Every page address returns the same
 | `style.css` | every visual decision, both themes |
 | `assets/` | fonts, icons, the favicon |
 | `cana.js` | the 15 CANA colours and names, shared by the server and the pages |
+| `pages.js` | every page address, shared by the server and the pages |
 
 **The 3D viewer**: its React source is in `client/src/viewer/`, its 114 MB of
 runtime files in `public/moorhen/`, gitignored and installed by section 9.

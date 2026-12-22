@@ -1,4 +1,5 @@
 import { ntc_suggestions } from "./public/cana.js";
+import { PAGES, UNWRITTEN } from "./public/pages.js";
 import express from "express";
 import path from "node:path";
 import { existsSync, readFileSync } from "node:fs";
@@ -153,12 +154,6 @@ app.get("/", async (req, res) => {
     send_app(res);
 });
 
-const UNWRITTEN = { cite: "How to cite", help: "Help", contact: "Contact" };
-
-for (const path of Object.keys(UNWRITTEN)) {
-    app.get("/" + path, (req, res) => send_app(res));
-}
-
 function current_polymer_types(original_url) {
     let params = new URLSearchParams(original_url.split("?")[1] || "");
     let values = params.getAll("polymer_type").flatMap((v) => v.split(","));
@@ -199,6 +194,11 @@ app.get("/structure/:id", async (req, res) => {
 
     send_app(res, entry ? 200 : 404);
 });
+
+// Every other page needs no rule of its own. The four above answer first.
+for (const path of [...Object.values(PAGES), ...Object.keys(UNWRITTEN).map((name) => "/" + name)]) {
+    app.get(path, (req, res) => send_app(res));
+}
 
 // From the checked reference: the PDB copy has 35 papers still "To be published".
 export function cited_rows(rows, c) {
