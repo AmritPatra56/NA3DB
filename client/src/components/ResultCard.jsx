@@ -2,16 +2,20 @@ import { Link } from "react-router";
 import { useState } from "react";
 import { cardParts, entryHref, threeDHref, THREE_D_ONLY } from "../resultCard.js";
 import { go } from "../address.js";
+import HelpNote from "./HelpNote.jsx";
+import { useHelp } from "../hooks/useHelp.js";
 import SeqMatch from "./SeqMatch.jsx";
 import StructureThumb from "./StructureThumb.jsx";
 
-function ResultCard({ entry }) {
+function ResultCard({ entry, help }) {
   const [more, setMore] = useState(false);
   const p = cardParts(entry);
   const href = entryHref(entry.pdb_id);
+  const note = useHelp();
+  const notes = { "Confal score": help?.["confal-score"], "NAPASCO_G": help?.["napasco-g"] };
 
   function open(e) {
-    if (e.target.closest("a, .card_more")) return;
+    if (e.target.closest("a, .card_more, .help")) return;
     go(href);
   }
 
@@ -32,7 +36,8 @@ function ResultCard({ entry }) {
       <dl className="card_facts">
         {p.facts.map(([label, value]) => (
           <div key={label}>
-            <dt>{label}</dt>
+            <dt>{label}{notes[label] && <HelpNote name={label} text={notes[label]} label={`What ${label} means`}
+                                               open={note.open === label} onToggle={note.onToggle} onClose={note.onClose} />}</dt>
             <dd>{typeof value === "string" ? value : <>{value.n} <small>({value.wc} WC)</small></>}</dd>
           </div>
         ))}

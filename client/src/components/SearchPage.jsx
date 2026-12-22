@@ -11,6 +11,7 @@ import SearchNote from "./SearchNote.jsx";
 import NotFound from "./NotFound.jsx";
 import { useSearch } from "../hooks/useSearch.js";
 import { useListPlace } from "../hooks/useListPlace.js";
+import { useApi } from "../hooks/useApi.js";
 import { withValue } from "../panelForm.js";
 import { countLabel } from "../countLabel.js";
 
@@ -18,6 +19,8 @@ function SearchPage() {
   const s = useSearch();
   const { registry, query, panel, results, search } = s;
   const list = useRef(null);
+  const view = query?.view ?? "cards";
+  const help = useApi(view === "cards" ? "/api/help" : null); // only cards have a ?
   useListPlace(list, !s.busy);
   const label = countLabel(s.total.value);
 
@@ -45,7 +48,7 @@ function SearchPage() {
           {results.not_found?.length > 0 && <NotFound ids={results.not_found} />}
           <SearchNote reply={s.note} onPhrase={(phrase) => search({ page: 1 }, withValue(panel, "q", phrase))} />
           <div className="results_area_body" ref={list}>
-            <ResultsList entries={results.results} view={query?.view ?? "cards"} hidden={s.busy} />
+            <ResultsList entries={results.results} view={view} hidden={s.busy} help={help.data} />
             <ResultsState busy={s.busy} error={s.error?.message} empty={!s.busy && !s.error && results.total === 0}
                           suggestions={results.suggestions ?? []} getHref={s.getHref}
                           onPick={(x) => search({ page: 1 }, withValue(panel, x.field, x.value))} />

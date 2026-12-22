@@ -2361,6 +2361,12 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     text-transform: uppercase;
     color: var(--text-dim);
 }
+/* The ? beside a score: small, and its note as wide as the facts, so it never leaves the card. */
+.card_facts { position: relative; }
+.card_facts .help { position: static; display: inline-block; margin-left: 5px; vertical-align: middle; }
+.card_facts .help > summary { position: relative; width: 16px; height: 16px; border-width: 1px; font-size: 10px; letter-spacing: 0; }
+.card_facts .help > summary::after { content: ""; position: absolute; inset: -5px; }
+.card_facts .help p { left: 0; right: 0; top: auto; width: auto; margin: 6px 0 0; letter-spacing: 0; text-transform: none; }
 .card_facts dd { margin: 2px 0 0; font-weight: 700; }
 .card_facts small { font-size: 13px; font-weight: 400; color: var(--text-muted); }
 

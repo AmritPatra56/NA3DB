@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-function HelpNote({ name, text, open, onToggle, onClose }) {
+function HelpNote({ name, text, open, onToggle, onClose, label = "What this section shows" }) {
   const box = useRef(null);
   const button = useRef(null);
 
@@ -22,7 +22,7 @@ function HelpNote({ name, text, open, onToggle, onClose }) {
 
   return (
     <details ref={box} className="help" open={open}>
-      <summary ref={button} aria-label="What this section shows" title="What this section shows"
+      <summary ref={button} aria-label={label} title={label}
                onClick={(ev) => { ev.preventDefault(); onToggle(name); }}>?</summary>
       <p>{text}</p>
     </details>
