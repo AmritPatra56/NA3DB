@@ -12,19 +12,22 @@ function SameSeqGroup({ group: given, many, pdbId, light, expanded, onExpand, on
   // The table comes at once; the rows shown are compared after, by chain id (18.23).
   const [count, setCount] = useState(FIRST_ROWS);
   const [sums, setSums] = useState({});
-  const [asked, setAsked] = useState(() => new Set());
+  // The chains already asked for: a ref, since nothing on the page shows it.
+  const asked = useRef(new Set());
   const [failed, setFailed] = useState(false);
   const group = withSummaries(given, sums);
   const entries = shownEntries(group, count);
-  const wanted = missingChains(group, entries).filter((id) => !asked.has(id)).join(",");
+  const wanted = missingChains(group, entries).join(",");
   useEffect(() => {
     if (!wanted || failed) return;
-    const ids = wanted.split(",");
-    setAsked((was) => new Set([...was, ...ids]));
-    getJSON(`/api/same_sequence/summaries?ref=${encodeURIComponent(given.ref)}&chains=${encodeURIComponent(wanted)}`)
+    const sent = asked.current;
+    const ids = wanted.split(",").filter((id) => !sent.has(id));
+    if (ids.length === 0) return;
+    ids.forEach((id) => sent.add(id));
+    getJSON(`/api/same_sequence/summaries?ref=${encodeURIComponent(given.ref)}&chains=${encodeURIComponent(ids.join(","))}`)
       .then((r) => setSums((was) => ({ ...was, ...r.summaries })))
       .catch(() => {
-        setAsked((was) => new Set([...was].filter((id) => !ids.includes(id))));
+        ids.forEach((id) => sent.delete(id));
         setFailed(true);
       });
   }, [wanted, failed, given.ref]);
