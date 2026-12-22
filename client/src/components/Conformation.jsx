@@ -17,7 +17,6 @@ function Conformation({ rows, ntc, group, table }) {
   const facts = [
     value("confal_percentile") != null && `Confal percentile ${value("confal_percentile")}`,
     many ? `${number(total)} NtC steps in model ${ntc.model} of ${number(ntc.models)}` : `${value("ntc_step_count") ?? number(total)} NtC steps`,
-    nan > 0 && `${number(nan)} with no NtC class`,
   ].filter(Boolean).join(" · ");
   return (
     <div className="bp_box">
@@ -32,7 +31,7 @@ function Conformation({ rows, ntc, group, table }) {
                 {segs.map((s) => (
                   <span key={s.key} style={{ flex: s.n, background: segmentFill(s), color: segmentText(s) }}
                         title={`${s.label}: ${counted(s.n, "step", "steps")}`}>
-                    {s.n / total >= 0.15 && <>{number(s.n)}<span className="pair_bar_label">{s.label}</span></>}
+                    {s.n / total >= 0.15 && <span className="pair_bar_label">{s.label}</span>}
                   </span>
                 ))}
               </div>
