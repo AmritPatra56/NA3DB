@@ -1220,6 +1220,12 @@ export async function entry_napasco(id, q = query) {
 
 let references = null;
 
+const all_references = () =>
+    references ??= JSON.parse(readFileSync(new URL("./citations.json", import.meta.url), "utf8")).entries;
+
+// Read at start-up: 47 MB, about a second in which the whole server waits, so not on a visitor's first entry (26.6).
+export const warm_references = () => { all_references(); };
+
 export async function entry_citation(id, q = query) {
     let result = await q(
         `SELECT c.title, c.journal_abbrev AS journal, c.journal_volume AS volume,
@@ -1235,8 +1241,7 @@ export async function entry_citation(id, q = query) {
     );
     let c = result.rows[0];
     if (!c) return null;
-    references ??= JSON.parse(readFileSync(new URL("./citations.json", import.meta.url), "utf8")).entries;
-    let r = references[as_text(id).trim().toUpperCase()];
+    let r = all_references()[as_text(id).trim().toUpperCase()];
     // PMID -1 means none.
     let pubmed = c.pubmed > 0 ? String(c.pubmed) : null;
     let cited = r ? { ...r, source: "reference" } : {

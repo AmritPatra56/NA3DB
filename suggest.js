@@ -3,15 +3,18 @@ import { plain_sequence } from "./filters.js";
 import { clean_text, singular, count_entries, organism_suggestions, ligand_suggestions, nonstandard_suggestions } from "./search.js";
 import { taxa_named, name_key, lineage_of } from "./taxonomy.js";
 
+// Each entry's words made distinct on their own: counting DISTINCT ids sorted every word of the archive on disk (26.6).
 const VOCABULARY = `
-    SELECT w, count(DISTINCT id)::int AS n FROM (
-        SELECT id, regexp_split_to_table(
-                   prose || ' ' || regexp_replace(lower(coalesce(entities, '') || ' ' || coalesce(residues, '')),
-                                                  E'[^a-z0-9 \\n]', '', 'g'),
-                   E'\\\\s+') AS w
-          FROM doc) x
-     WHERE length(w) >= 3
-     GROUP BY w`;
+    SELECT w, count(*)::int AS n
+      FROM doc CROSS JOIN LATERAL (
+          SELECT DISTINCT w
+            FROM regexp_split_to_table(
+                     prose || ' ' || regexp_replace(lower(coalesce(entities, '') || ' ' || coalesce(residues, '')),
+                                                    E'[^a-z0-9 \\n]', '', 'g'),
+                     E'\\\\s+') w
+           WHERE length(w) >= 3) x
+     GROUP BY w
+     ORDER BY w`;
 
 const SIGNATURE = `SELECT count(*)::text || ' ' || coalesce(sum(hashtext(prose))::text, '0') AS s FROM doc`;
 const CHECK_MS = 60 * 1000;
@@ -37,6 +40,9 @@ export async function vocabulary(q = query) {
     })();
     return pending;
 }
+
+// Built at start-up, not on the first search that finds nothing (26.6).
+export const warm_vocabulary = (q = query) => vocabulary(q).catch(() => {});
 
 // Optimal string alignment: a swap counts as one slip.
 export function distance(a, b, cap) {

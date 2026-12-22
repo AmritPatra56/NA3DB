@@ -5,7 +5,7 @@ import path from "node:path";
 import { existsSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { search_entries, export_entries, export_molecules, export_ligands, export_dot_brackets, find_entry, entry_ref, query_problem,
-         count_entries, entry_citation, entry_contents, entry_base_pairs, entry_pair_models, entry_sequence_tracks,
+         count_entries, entry_citation, warm_references, entry_contents, entry_base_pairs, entry_pair_models, entry_sequence_tracks,
          entry_residues, ligand_suggestions, nonstandard_suggestions, name_suggestions, organism_suggestions, pill_counts, database_stats, browse_counts,
          same_sequence, same_sequence_count, compare_same_sequence, same_sequence_summaries, sequence_index, entry_ntc_classes, entry_ntc_steps, entry_assemblies, entry_napasco,
          entry_layouts_2d, ids_not_found } from "./search.js";
@@ -19,7 +19,7 @@ import { zip_one } from "./cif_zip.js";
 import help from "./help_texts.js";
 import { LEVELS } from "./help_guide.js";
 import { citation_ris, citation_bibtex, citation_text, unpublished, short_name, full_name } from "./cite.js";
-import { did_you_mean, box_suggestions, warm_box_names } from "./suggest.js";
+import { did_you_mean, box_suggestions, warm_box_names, warm_vocabulary } from "./suggest.js";
 import { public_registry, columns_answering, POLYMER_TYPE_ALIASES, ID_MAX } from "./filters.js";
 import { detail_rows, molecule_groups, base_pair_section, fasta_of,
          entry_fasta, base_pair_export, base_pairs_csv, sequence_map, sequence_map_text, two_fold_copies, arc_summary,
@@ -778,7 +778,8 @@ if (import.meta.main) {
 
     let server = app.listen(port, () => {
         console.log(`app is running on port ${port}`);
-        warm_box_names();
+        try { warm_references(); } catch (err) { console.error("references:", err.message); }
+        warm_box_names().then(() => warm_vocabulary());
         // Built now, not on the first same-sequence visit (7 s on the full archive, 18.23).
         sequence_index().catch((err) => console.error("sequence index:", err.message));
     });
