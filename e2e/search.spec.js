@@ -90,3 +90,11 @@ test("on a phone a search shows its first result on the first screen (26.2)", as
   await expect(page.locator("#query_form")).toBeHidden();
   expect((await first.boundingBox()).y).toBeLessThan(400);
 });
+
+test("the page buttons have their own row under the list (26.2)", async ({ page }) => {
+  await page.goto("/search?q=tRNA");
+  await expect(page.locator(".result_card").first()).toBeVisible();
+  const list = await page.locator(".results_area_body").boundingBox();
+  const pages = await page.locator(".pagination").boundingBox();
+  expect(pages.y).toBeGreaterThanOrEqual(list.y + list.height - 0.5);
+});

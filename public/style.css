@@ -1352,13 +1352,11 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     display: none !important;
 }
 
+/* Its own row under the list, so it never covers a card (26.2). */
 .pagination {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 14px;
-    z-index: 5;
-    pointer-events: none;
+    flex-shrink: 0;
+    padding: 8px 16px;
+    border-top: 1px solid var(--border);
 
     display: flex;
     align-items: center;
@@ -1368,22 +1366,15 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 
 .pagination:empty { display: none; }
 
-.results_area:has(.pagination:not(:empty)) .results_area_body {
-    padding-bottom: 58px;
-}
-
 .page_num,
 .page_arrow {
-    pointer-events: auto;
     min-width: 30px;
     padding: 5px 9px;
     font: inherit;
     color: var(--text-muted);
     border: 1px solid var(--border);
     border-radius: 6px;
-    background-color: color-mix(in srgb, var(--bg-secondary) 86%, transparent);
-    backdrop-filter: blur(6px);
-    box-shadow: 0 1px 4px rgb(var(--shadow-rgb) / 0.1);
+    background-color: var(--bg-secondary);
     cursor: pointer;
     transition: background-color 0.2s, border-color 0.2s, color 0.2s;
 }
@@ -1419,7 +1410,6 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
     font-size: 12px;
     color: var(--text-dim);
     padding: 0 2px;
-    text-shadow: 0 0 4px var(--bg-primary);
 }
 
 .page_num:focus-visible,
@@ -3067,7 +3057,7 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 
     .result_row { padding: 12px; }
 
-    .pagination { bottom: 10px; gap: 4px; }
+    .pagination { gap: 4px; }
 
     .page_num,
     .page_arrow { min-width: 34px; min-height: 40px; padding: 5px 6px; font-size: 14px; }
