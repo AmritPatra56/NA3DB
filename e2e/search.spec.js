@@ -18,8 +18,9 @@ test("search results: cards with the confal score, sorted by entry id", async ({
 test("a filter narrows the results and stays in the address", async ({ page }) => {
   await page.goto("/search?q=tRNA");
   await expect(page.locator(".card_id").first()).toBeVisible();
+  if (isPhone(page)) await page.getByRole("button", { name: "Show the filters" }).click();
   await page.getByRole("button", { name: "X-ray", exact: true }).click();
-  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByRole("button", { name: /^Show [\d,]+ results?$/ }).click();
   await expect(page).toHaveURL(/X-ray|XRAY|x_ray|method/i);
   await expect(page.locator(".card_id").first()).toBeVisible();
 });
@@ -79,4 +80,13 @@ test("at 1024 px every card, tile and header control stays inside the window (26
     const sort = await page.locator(".sort_field select").boundingBox();
     expect(sort.width, "the sort menu is squeezed").toBeGreaterThan(150);
   }
+});
+
+test("on a phone a search shows its first result on the first screen (26.2)", async ({ page }) => {
+  test.skip(!isPhone(page), "a phone width");
+  await page.goto("/search?q=tRNA");
+  const first = page.locator(".result_card").first();
+  await expect(first).toBeVisible();
+  await expect(page.locator("#query_form")).toBeHidden();
+  expect((await first.boundingBox()).y).toBeLessThan(400);
 });

@@ -1,11 +1,11 @@
 import { test, expect } from "vitest";
 import { registry } from "./registry.js";
 import { queryFromAddress, addressOf, defaultSortOf, sortAfter, entriesPath, countPath, boxSuggestPath, suggestionHref,
-         filtersToParams, perPageFrom, panelOpenOf, askedValues, excludedOf, filtersOfPath, pageFixedAddress } from "../src/searchQuery.js";
+         filtersToParams, perPageFrom, panelChoiceOf, isSearch, isSearchAddress, askedValues, excludedOf, filtersOfPath, pageFixedAddress } from "../src/searchQuery.js";
 
 test("a plain address is the default search", () => {
   const q = queryFromAddress("", registry);
-  expect([q.page, q.sort, q.perPage, q.match, q.view, q.panelOpen]).toEqual([1, "deposition_desc", 20, "contains", "cards", true]);
+  expect([q.page, q.sort, q.perPage, q.match, q.view, q.panelChoice]).toEqual([1, "deposition_desc", 20, "contains", "cards", null]);
   expect(addressOf(q, registry)).toBe("");
 });
 
@@ -56,10 +56,11 @@ test("a close search under No entries found drops the page and writes spaces as 
 
 test("small readers", () => {
   expect(filtersToParams({ a: "", b: [], c: "x", d: ["1", "2"] }).toString()).toBe("c=x&d=1%2C2");
-  expect(panelOpenOf("?panel=closed")).toBe(false);
-  expect(panelOpenOf("?panel=open")).toBe(true);
-  expect(["", "?q=tRNA", "?q=tRNA&page=3&sort=confal_desc", "?entry_id=tna", "?q=", "?q=tRNA&panel=closed", "?panel=closed"]
-    .map(panelOpenOf)).toEqual([true, true, true, true, true, false, false]);
+  expect(["", "?q=tRNA", "?panel=wide", "?q=tRNA&panel=open", "?panel=closed"].map(panelChoiceOf))
+    .toEqual([null, null, null, true, false]);
+  expect([{}, { q: "", ligand: [] }, { q: "tRNA" }, { ligand: ["MG"] }].map(isSearch)).toEqual([false, false, true, true]);
+  expect(["", "?q=", "?page=2&view=grid&panel=open", "?q=tRNA", "?not_ligand=MG"].map(isSearchAddress))
+    .toEqual([false, false, false, true, true]);
   expect(askedValues("?a=1,2&b=3")).toEqual(["1", "2", "3"]);
   expect(filtersOfPath("/api/entries?ligand=MG&per_page=20", registry).ligand).toBe("MG");
 });

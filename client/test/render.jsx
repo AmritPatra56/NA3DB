@@ -3,6 +3,7 @@ import { render } from "@testing-library/react";
 import { vi } from "vitest";
 import { site } from "../src/routes.jsx";
 import { attachRouter } from "../src/address.js";
+import { PHONE } from "../src/constants.js";
 import replies from "./replies.json" with { type: "json" };
 import fields from "./fields.json" with { type: "json" };
 
@@ -14,8 +15,8 @@ class Watch {
   unobserve() {}
   disconnect() {}
 }
-function noScreen() {
-  window.matchMedia = (query) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} });
+function noScreen(phone) {
+  window.matchMedia = (query) => ({ matches: phone && query === PHONE, media: query, addEventListener() {}, removeEventListener() {} });
   window.IntersectionObserver = Watch;
   window.ResizeObserver = Watch;
   window.scrollTo = () => {};
@@ -23,8 +24,8 @@ function noScreen() {
 }
 
 // Paths in `broken` answer 500, as a failing server would. `more`: answers only this test needs.
-export function renderAt(path, broken = [], more = {}) {
-  noScreen();
+export function renderAt(path, broken = [], more = {}, phone = false) {
+  noScreen(phone);
   const asked = [];
   vi.stubGlobal("fetch", async (url) => {
     asked.push(url);

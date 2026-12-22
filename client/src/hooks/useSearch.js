@@ -1,7 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useApi } from "./useApi.js";
 import { useCount } from "./useCount.js";
-import { queryFromAddress, sortAfter, entriesPath, countPath, boxSuggestPath, addressOf, pageFixedAddress, suggestionHref, excludedOf, askedValues, panelOpenOf } from "../searchQuery.js";
+import { usePanelFold } from "./usePanelFold.js";
+import { queryFromAddress, sortAfter, entriesPath, countPath, boxSuggestPath, addressOf, pageFixedAddress, suggestionHref, excludedOf, askedValues } from "../searchQuery.js";
 import { panelFromParams, filtersOfPanel, withValue, withPill } from "../panelForm.js";
 import { chipsOf, withoutChip } from "../chips.js";
 import { searchable } from "../query.js";
@@ -21,6 +22,7 @@ export function useSearch() {
   const counts = useApi("/api/pill_counts");
   const [chosen, setChosen] = useState(null);
   const query = chosen ?? (registry ? queryFromAddress(here().search, registry) : null);
+  const fold = usePanelFold(query);
   const [round, setRound] = useState(0);
   const reply = useApi(query ? entriesPath(query) : null, 0, round);
   const [edited, setEdited] = useState(null);
@@ -62,7 +64,7 @@ export function useSearch() {
   const back = useEffectEvent(() => {
     if (!registry) return;
     const was = queryFromAddress(here().search, registry);
-    search({ ...was, panelOpen: query.panelOpen }, panelFromParams(new URLSearchParams(here().search), registry),
+    search({ ...was, panelChoice: query.panelChoice }, panelFromParams(new URLSearchParams(here().search), registry),
            false, excludedOf(was.filters), tidyTo);
   });
   useEffect(() => onHistory(back), []);
@@ -129,7 +131,7 @@ export function useSearch() {
       },
       clearAll: () => search({ page: 1 }, panelFromParams(new URLSearchParams(), registry), false, {}),
     }, query, panel, asked, results, error, total,
-    panelOpen: query?.panelOpen ?? panelOpenOf(here().search),
+    panelOpen: fold.open,
     counts: counts.data,
     busy: !error && !reply.data,
     note: error ? null : reply.data ?? reply.stale,
@@ -137,7 +139,7 @@ export function useSearch() {
     start: (results.page - 1) * results.page_size,
     search,
     // Hiding the filters is not a search: the address changes in place, so Back leaves (20.13).
-    fold: (open) => search({ panelOpen: open, page: results.page }, panel, true, undefined, tidyTo),
+    fold: (open) => search({ panelChoice: fold.choiceOf(open), page: results.page }, panel, true, undefined, tidyTo),
     getSuggestPath: (text) => boxSuggestPath({ filters: filtersOf(panel), match: query.match }, text),
     getHref: (s) => suggestionHref(query, registry, s),
     onValue: (name, value) => edit(withValue(panel, name, value)),

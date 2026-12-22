@@ -37,8 +37,8 @@ function SearchPage() {
                      onValue={s.onValue} onPill={s.onPill} onTyping={s.onTyping}
                      onSubmit={() => s.words.commit()}
                      top={query && <WordBox words={s.words} getSuggestPath={s.getSuggestPath} entries={results.total} />} />
-        {query && <PanelHandle open={query.panelOpen} count={s.words.chips.length}
-                               onToggle={() => s.fold(!query.panelOpen)} />}
+        {query && <PanelHandle open={s.panelOpen} count={s.words.chips.length}
+                               onToggle={() => s.fold(!s.panelOpen)} />}
         <div className="results_area">
           {query && <ResultsHeader registry={registry} query={query}
                                    total={results.total} start={s.start} shown={results.results.length}
