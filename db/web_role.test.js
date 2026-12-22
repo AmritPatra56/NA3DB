@@ -4,12 +4,14 @@
 import test, { before, after } from "node:test";
 import assert from "node:assert";
 import pg from "pg";
+import { require_test_database } from "../test_guard.js";
 
 const ready = Boolean(process.env.WEB_DB_USER && process.env.WEB_DB_PASSWORD);
 let web;
 
 before(async () => {
     if (!ready) return;
+    require_test_database(process.env.DB_NAME);
     web = new pg.Client({
         host:     process.env.DB_HOST,
         port:     Number(process.env.DB_PORT),

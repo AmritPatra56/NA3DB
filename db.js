@@ -1,4 +1,5 @@
 import pg from "pg";
+import { is_test_run, require_test_database } from "./test_guard.js";
 
 const { Pool } = pg;
 
@@ -22,6 +23,8 @@ function is_unavailable(err) {
     if (typeof err.code === "string" && UNAVAILABLE_CLASSES.has(err.code.slice(0, 2))) return true;
     return /timeout exceeded when trying to connect/i.test(err.message || "");
 }
+
+if (is_test_run()) require_test_database(process.env.DB_NAME);
 
 const pool = new Pool({
     host:     process.env.DB_HOST,
