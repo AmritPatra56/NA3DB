@@ -1,0 +1,35 @@
+# Lint and tests of the pages (client/) on every push and pull request.
+# The server tests need a database, so they are not here: deploy/check.sh runs them before a merge.
+name: Check
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24 # as in the Containerfile
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - name: Lint (all but the 3D viewer)
+        run: npm run lint -- --max-warnings 0 --ignore-pattern "src/viewer/**"
+      # Kuba's viewer still has errors of its own: shown here, but they do not fail the check.
+      # When they are fixed, remove this step and the ignore pattern above.
+      - name: Lint the 3D viewer (shown only)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: npx eslint src/viewer
+      - name: Tests
+        if: ${{ !cancelled() }}
+        run: npm test
