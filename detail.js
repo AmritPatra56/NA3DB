@@ -221,6 +221,9 @@ export function source_section(entities) {
              notes: rows.some((r) => r.segments.some((s) => s.notes)) };
 }
 
+// The words of "What is bound to it?" and the filters; entry_contents says which is which (26.7).
+const BOUND_NAMES = { Ion: ["ion", "ions", "Ions"], Ligand: ["ligand", "ligands", "Ligands"] };
+
 export function molecule_groups(contents, residues = new Map()) {
     let groups = [];
 
@@ -243,12 +246,12 @@ export function molecule_groups(contents, residues = new Map()) {
         g.polymer = g.rows[0].code === undefined;
         g.modified = false;
         g.folded = g.kind === "Protein" || (g.kind === "RNA" && g.rows.length > FOLD_RNA);
-        g.title = g.kind === "Ligand" ? "Ligands" : g.kind;
+        g.title = BOUND_NAMES[g.kind]?.[2] ?? g.kind;
     }
 
     let summary = groups.map((g) =>
-        `${g.rows.length} ${g.kind === "Ligand" ? (g.rows.length === 1 ? "ligand" : "ligands")
-                                                : g.kind.toLowerCase().replace("dna", "DNA").replace("rna", "RNA")}`);
+        `${g.rows.length} ${BOUND_NAMES[g.kind]?.[g.rows.length === 1 ? 0 : 1]
+                             ?? g.kind.toLowerCase().replace("dna", "DNA").replace("rna", "RNA")}`);
 
     if (contents.modified?.length) {
         let after = groups.findLastIndex((g) => NUCLEIC_KINDS.has(g.kind)) + 1;

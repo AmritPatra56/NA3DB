@@ -142,7 +142,7 @@ test("structure: the magnifier goes back to your search step; Report stays this 
 test("structure: every section of 4OPJ, in page order", async () => {
   renderAt("/structure/4OPJ");
   await waitFor(() => expect(headings(2)).toHaveLength(12));
-  expect(headings(2)).toEqual(["Views", "Overview", "Molecules", "Sources", "Modified nucleotides", "Ligands",
+  expect(headings(2)).toEqual(["Views", "Overview", "Molecules", "Sources", "Modified nucleotides", "Ions and ligands",
     "Base pairs", "Conformation", "Sequence map", "Same sequence", "Citation", "Downloads"]);
   expect(headings(1)).toEqual(["4OPJ"]);
   expect(document.title).toBe("NA3DB · 4OPJ");

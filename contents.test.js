@@ -69,10 +69,10 @@ test("lists every entity, not only entity 1", async () => {
     assert.equal(c.entities.length, 6);
 });
 
-test("puts nucleic acids first, then protein, then ligands, then water", async () => {
+test("puts nucleic acids first, then protein, then ions, then water", async () => {
     let c = await with_fixture((q) => entry_contents("ZZ01", q));
     assert.deepEqual(c.entities.map((e) => e.kind),
-                     ["RNA", "DNA", "DNA/RNA hybrid", "Protein", "Ligand", "Water"]);
+                     ["RNA", "DNA", "DNA/RNA hybrid", "Protein", "Ion", "Water"]);
 });
 
 test("orders entity ids as numbers within a kind", async () => {
@@ -835,8 +835,8 @@ test("missing residues group into runs of consecutive positions", () => {
 
 test("the Molecules table lists nucleic acids first and leaves out water", async () => {
     let m = await with_molecules(async (q) => molecule_groups(await entry_contents("ZZ02", q)));
-    assert.deepEqual(m.groups.map((g) => g.title), ["RNA", "Protein", "Ligands"]);
-    assert.equal(m.summary, "1 RNA · 1 protein · 1 ligand");
+    assert.deepEqual(m.groups.map((g) => g.title), ["RNA", "Protein", "Ions"]);
+    assert.equal(m.summary, "1 RNA · 1 protein · 1 ion");
 });
 
 test("a polymer row reads the way 1L9A's does", async () => {
@@ -1071,7 +1071,7 @@ test("a modification with no coordinates is marked as not modelled", async () =>
 
 test("the modified group sits after the nucleic acids, and only when there is one", async () => {
     let m = await with_modified(async (q) => molecule_groups(await entry_contents("ZZ02", q)));
-    assert.deepEqual(m.groups.map((g) => g.title), ["RNA", "Modified nucleotides", "Protein", "Ligands"]);
+    assert.deepEqual(m.groups.map((g) => g.title), ["RNA", "Modified nucleotides", "Protein", "Ions"]);
     let row = m.groups[1].rows[0];
     assert.equal(row.url, "https://www.rcsb.org/ligand/ZZM");
     assert.deepEqual(row.chain, { name: "B", title: "label id A" });
@@ -1342,7 +1342,7 @@ async function with_ligands(work) {
                         [String(i + 1), id, code]);
             }
         }
-        return work(async (params) => (await matches(params, q)).filter((id) => id.startsWith("ZL")).sort());
+        return work(async (params) => (await matches(params, q)).filter((id) => id.startsWith("ZL")).sort(), q);
     });
 }
 
@@ -1361,6 +1361,27 @@ test("the Ligand box matches a code whole and a name from three letters", async 
     assert.deepEqual(found.short, []);
     assert.deepEqual(found.water, []);
     assert.deepEqual(found.excludes, ["ZL03", "ZL04", "ZL06"]);
+});
+
+test("the structure page splits ions, ligands and water as the filters do (26.7)", async () => {
+    let page = await with_ligands(async (m, q) => {
+        await q(`INSERT INTO entry (id) VALUES ('ZL07')`);
+        await q(`INSERT INTO entity (id, entry_id, type) VALUES ('1', 'ZL07', 'non-polymer')`);
+        await q(`INSERT INTO chem_comp (id, name) VALUES ('UNX', 'UNKNOWN ATOM OR ION') ON CONFLICT (id) DO NOTHING`);
+        await q(`INSERT INTO pdbx_entity_nonpoly (entity_id, entry_id, comp_id) VALUES ('1', 'ZL07', 'UNX')`);
+        let shown = {};
+        for (const id of ["ZL01", "ZL02", "ZL03", "ZL04", "ZL06", "ZL07"]) shown[id] = molecule_groups(await entry_contents(id, q));
+        let having = (title) => Object.keys(shown).filter((id) => shown[id].groups.some((g) => g.title === title));
+        assert.deepEqual(having("Ions"), await m({ has_ion: "With ions" }));
+        assert.deepEqual(having("Ligands"), await m({ has_ligand: "With ligands" }));
+        return shown;
+    });
+    let codes = (id) => page[id].groups.map((g) => [g.title, g.rows.map((r) => r.code)]);
+    assert.deepEqual(codes("ZL02"), [["Ions", ["MG", "K", "CL", "SO4"]], ["Ligands", ["GOL"]]]);
+    assert.equal(page.ZL02.summary, "4 ions · 1 ligand");
+    assert.equal(page.ZL01.summary, "1 ion · 1 ligand");
+    assert.deepEqual(codes("ZL07"), [["Ions", ["UNX"]]]);
+    for (const none of ["ZL03", "ZL04", "ZL06"]) assert.deepEqual(codes(none), []);
 });
 
 test("heavy water (DOD, neutron structures) is water, not an ion", async () => {

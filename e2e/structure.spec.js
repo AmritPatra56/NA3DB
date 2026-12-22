@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { noSideways, openSection, watchErrors } from "./pages.js";
 
-const SECTIONS = ["Views", "Overview", "Molecules", "Sources", "Modified nucleotides", "Ligands", "Base pairs",
+const SECTIONS = ["Views", "Overview", "Molecules", "Sources", "Modified nucleotides", "Ions and ligands", "Base pairs",
   "Conformation", "Sequence map", "Same sequence", "Citation", "Downloads"];
 
 test("a structure page has every section, without errors or sideways scroll", async ({ page }) => {

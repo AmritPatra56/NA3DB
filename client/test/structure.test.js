@@ -1,12 +1,12 @@
 import { test, expect } from "vitest";
 import { groupsBySection, rowCount, groupAnchor, sourceClass, strandMiddle } from "../src/structure.js";
 
-test("groups go to Molecules, Modified nucleotides or Ligands", () => {
+test("groups go to Molecules, Modified nucleotides or Ions and ligands", () => {
   const groups = [{ kind: "RNA", polymer: true, rows: [1, 2] }, { kind: "Protein", polymer: true, rows: [1] },
-                  { kind: "Modified", modified: true, rows: [1, 2, 3] }, { kind: "Ligand", rows: [] }];
+                  { kind: "Modified", modified: true, rows: [1, 2, 3] }, { kind: "Ion", rows: [1] }, { kind: "Ligand", rows: [] }];
   const s = groupsBySection({ groups });
-  expect([s.molecules.length, s["modified-nucleotides"].length, s.ligands.length]).toEqual([2, 1, 1]);
-  expect([rowCount(s.molecules), rowCount(s.ligands)]).toEqual([3, 0]);
+  expect([s.molecules.length, s["modified-nucleotides"].length, s.ligands.length]).toEqual([2, 1, 2]);
+  expect([rowCount(s.molecules), rowCount(s.ligands)]).toEqual([3, 1]);
 });
 
 test("anchors, classes and the strand label's middle", () => {

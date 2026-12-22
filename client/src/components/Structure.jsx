@@ -158,7 +158,7 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
     { id: "modified-nucleotides", title: "Modified nucleotides", group: "composition",
       empty: rowCount(groups["modified-nucleotides"]) === 0,
       body: <Molecules sectionId="modified-nucleotides" pdbId={entry.pdb_id} groups={groups["modified-nucleotides"]} /> },
-    { id: "ligands", title: "Ligands", group: "composition", empty: rowCount(groups.ligands) === 0,
+    { id: "ligands", title: "Ions and ligands", group: "composition", empty: rowCount(groups.ligands) === 0,
       body: <Molecules sectionId="ligands" pdbId={entry.pdb_id} groups={groups.ligands} /> },
     { id: "base-pairs", title: "Base pairs", group: "structure", empty: !pairs.base_pairs, none: NO_BASE_PAIRS,
       body: pairs.base_pairs && <><SectionBar lead={pairs.arc_view.arcs && colourSwitch("arcs")}

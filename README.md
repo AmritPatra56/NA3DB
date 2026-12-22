@@ -145,7 +145,7 @@ Works the same on a laptop and a phone.
 | Composition | Molecules | each polymer, its chains and sequence, a copy button and a `FASTA` download |
 | | Sources | where each molecule came from: Natural, Expressed or Synthetic |
 | | Modified nucleotides | each code, its name, chain and positions |
-| | Ligands | each small molecule, linked to its RCSB page |
+| | Ions and ligands | each ion and small molecule, linked to its RCSB page |
 | Structure | Base pairs | the arc picture, counts by kind, the pair families, bases that pair with more than one other (`3 bases: A9 A13 A22`), each pair's NAPASCO score, a `CSV` download |
 | | Conformation | confal score and percentile, and every NtC step grouped by shape, each colour named |
 | | Sequence map | sequence, backbone shape and every base pair on one ruler |
@@ -999,7 +999,7 @@ All JSON unless noted. Filters go in the query string, the same as on the websit
 | endpoint | returns |
 | --- | --- |
 | `GET /api/entries/:id` | the entry and its display rows, or `404` |
-| `GET /api/entries/:id/molecules` | the Molecules, Modified nucleotides and Ligands tables |
+| `GET /api/entries/:id/molecules` | the Molecules, Modified nucleotides and Ions and ligands tables |
 | `GET /api/entries/:id/pairs` | the Base pairs section and its arc picture. `?assembly=` picks a view |
 | `GET /api/entries/:id/base_pairs` | every base pair of the first model. `?format=csv` for a file |
 | `GET /api/entries/:id/arcs` | the arc layout, for the full-screen viewer |

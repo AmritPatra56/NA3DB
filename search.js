@@ -751,14 +751,16 @@ const POLY_KINDS = {
     "polysaccharide(D)":                                 "Oligosaccharide",
     "polysaccharide(L)":                                 "Oligosaccharide"
 };
-const ENTITY_KINDS = { "non-polymer": "Ligand", "water": "Water", "branched": "Oligosaccharide" };
+const ENTITY_KINDS = { "water": "Water", "branched": "Oligosaccharide" };
 
 // Nucleic acids first: in 786 entries entity 1 is a protein.
 const KIND_ORDER = ["RNA", "DNA", "DNA/RNA hybrid", "Protein",
-                    "Oligosaccharide", "Ligand", "Water", "Other"];
+                    "Oligosaccharide", "Ion", "Ligand", "Water", "Other"];
 
-function entity_kind(entity_type, poly_type) {
+// bound: what the filters would call a non-polymer (has_ion, has_ligand, has_water).
+function entity_kind(entity_type, poly_type, bound) {
     if (poly_type) return POLY_KINDS[poly_type] || "Other";
+    if (entity_type === "non-polymer") return bound;
     return ENTITY_KINDS[entity_type] || "Other";
 }
 
@@ -794,6 +796,7 @@ export async function entry_contents(id, q = query) {
                 ep.type AS poly_type,
                 regexp_replace(ep.pdbx_seq_one_letter_code_can, '\\s', '', 'g') AS sequence,
                 np.comp_id,
+                CASE WHEN np.comp_id IN ${WATER} THEN 'Water' WHEN ${IS_ION} THEN 'Ion' ELSE 'Ligand' END AS bound,
                 COALESCE((
                     SELECT json_agg(json_build_object('label', a.id)
                                     ORDER BY length(a.id), a.id)
@@ -839,6 +842,7 @@ export async function entry_contents(id, q = query) {
            JOIN entity en                ON en.entry_id = e.id
            LEFT JOIN entity_poly ep      ON ep.entry_id = en.entry_id AND ep.entity_id = en.id
            LEFT JOIN pdbx_entity_nonpoly np ON np.entry_id = en.entry_id AND np.entity_id = en.id
+           LEFT JOIN chem_comp cc        ON cc.id = np.comp_id
           WHERE UPPER(e.id) = UPPER($1)`,
         [as_text(id).trim()]
     );
@@ -847,7 +851,7 @@ export async function entry_contents(id, q = query) {
 
     let entities = result.rows.map((row) => ({
         id:             row.id,
-        kind:           entity_kind(row.type, row.poly_type),
+        kind:           entity_kind(row.type, row.poly_type, row.bound),
         type:           row.type,
         poly_type:      row.poly_type,
         description:    row.description,
