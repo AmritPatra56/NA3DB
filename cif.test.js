@@ -1,7 +1,8 @@
 // cif.test.js - /cif/<ID>.cif, the annotated files the 3D viewer reads.
 //
 // CIF_DIR names the directory; the tests point it at a small one of their own
-// so they do not depend on the real 112 GB set being present. No database.
+// so they do not depend on the real 112 GB set being present. Only the
+// urls.txt test reads the test database: it lists the entries that have a file.
 
 import test, { before, after } from "node:test";
 import assert from "node:assert";
