@@ -149,7 +149,7 @@ function Structure({ entry, molecules, pairs, expanded, help }) {
                                          tableRows={rowsByPair(pairs.base_pairs?.rows ?? [])} onFindRow={link.onFindRow} glow={glow}
                                          steps={pairs.ntc?.families.length > 0} /></> },
     { id: "overview", title: "Overview", group: "overview",
-      body: <StructureFacts rows={shown.filter((row) => !CONFORMATION.has(row.key))} pdbId={entry.pdb_id} cited={Boolean(entry.citation)} /> },
+      body: <StructureFacts rows={shown.filter((row) => !CONFORMATION.has(row.key))} cited={Boolean(entry.citation)} /> },
     { id: "molecules", title: "Molecules", group: "composition", empty: rowCount(groups.molecules) === 0,
       body: <Molecules sectionId="molecules" pdbId={entry.pdb_id} groups={groups.molecules} summary={molecules.summary} onPickMissing={pickMissing}
                        end={molecules.fasta.all > 0 && <EntryFasta pdbId={entry.pdb_id} fasta={molecules.fasta} />} /> },

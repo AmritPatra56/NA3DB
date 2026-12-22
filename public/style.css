@@ -1055,16 +1055,11 @@ details[open]:not(.help, .entry_fasta) > summary::before { rotate: 90deg; }
 }
 
 .published_value { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.published_value .cite_save { margin-left: 0; }
-@media (max-width: 640px) {
-    .published_value { position: relative; }
-    .published_value .cite_save { position: static; }
-}
+.published_value .detail_link { margin-top: 0; }
 
 .citation_actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .citation_actions .cite_save { margin-left: 0; }
-.citation_actions .cite_save .entry_fasta_menu,
-.published_value .cite_save .entry_fasta_menu { left: 0; right: auto; }
+.citation_actions .cite_save .entry_fasta_menu { left: 0; right: auto; }
 .citation_actions .detail_link { margin-top: 0; }
 .cite_copy { flex: none; white-space: nowrap; }
 .cite_copy svg {
@@ -4758,6 +4753,7 @@ html:has(.seqmap_dialog[open]) { overflow: hidden; }
     .jump_to a,
     .molecule_table a,
     .page_section td a:not(.pair_show),
+    .published_value .detail_link,
     .citation_actions .detail_link { display: inline-block; padding-block: 8px; }
     .jump_to a,
     .page_section td a:not(.pair_show) { padding-inline: 4px; }

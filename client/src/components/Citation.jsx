@@ -28,7 +28,7 @@ function Citation({ pdbId, c, text, unpublished, authors }) {
         </details>
       )}
       <div className="citation_actions">
-        <CiteSave pdbId={pdbId} where="section" />
+        <CiteSave pdbId={pdbId} />
         <CopyButton text={text} title="Copy the citation as text" className="sequence_copy cite_copy">Copy</CopyButton>
         {c.doi_url && <a className="detail_link" target="_blank" rel="noopener" href={c.doi_url}>DOI {c.doi}</a>}
         {c.pubmed_url && <a className="detail_link" target="_blank" rel="noopener" href={c.pubmed_url}>PubMed {c.pubmed}</a>}
