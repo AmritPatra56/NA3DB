@@ -2,7 +2,7 @@ import test, { after } from "node:test";
 import assert from "node:assert";
 import { close } from "./db.js";
 import entries from "./entries.json" with { type: "json" };
-import { find_entry, entry_ref, export_entries, search_entries, query_problem, nonstandard_suggestions, ligand_suggestions,
+import { find_entry, entry_ref, export_entries, export_molecules, count_entries, search_entries, query_problem, nonstandard_suggestions, ligand_suggestions,
          build_where, search_units, is_exact, author_form, clean_text, ENTRY_JOINS } from "./search.js";
 import { taxa_exactly_named } from "./taxonomy.js";
 import { SORTS, DEFAULT_SORT, sort_by,
@@ -830,6 +830,23 @@ test("an unknown sort falls back to the default instead of failing", async () =>
 
     assert.deepEqual(bad.results.map((e) => e.pdb_id), def.results.map((e) => e.pdb_id));
     assert.equal(sort_by("nonsense").key, DEFAULT_SORT.key);
+});
+
+test("the page, the count and both exports read one address the same way", async () => {
+    const asked = [{}, { q: "tRNA" }, { q: "DNA", not_polymer_type: "DNA" }, { entity_name: "rna", match: "excludes" },
+                   { q: "DNA", sort: "resolution_asc" }, { source_organism: "coli", sort: "nonsense" }];
+    for (const params of asked) {
+        let said = JSON.stringify(params);
+        let page = await search_entries({ ...params, per_page: String(MAX_PAGE_SIZE) });
+        let file = await export_entries(params);
+        let ids = file.results.map((r) => r.pdb_id);
+
+        assert.ok(page.total > 0, `${said} should find something`);
+        assert.equal(await count_entries(params), page.total, said);
+        assert.equal(file.total, page.total, said);
+        assert.equal((await export_molecules(params)).entries, page.total, said);
+        assert.deepEqual(ids.slice(0, page.results.length), page.results.map((r) => r.pdb_id), `${said}: same order`);
+    }
 });
 
 const REQUIRED_INDEXES = [

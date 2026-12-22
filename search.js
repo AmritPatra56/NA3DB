@@ -345,6 +345,17 @@ export function build_where(query_params) {
 // e.id breaks ties, so a row cannot land on two pages.
 const order_of = (sort) => (sort.unique ? sort.sql : `${sort.sql}, e.id`);
 
+// Search, count and both exports read an address here, so they cannot drift apart (26.5).
+function entry_search(query_params) {
+    let sort = sort_by(as_text(query_params.sort));
+    return { ...build_where(query_params), join: sort.join, order: order_of(sort) };
+}
+
+async function count_matching({ where, values }, q = query) {
+    let counted = await q(`SELECT count(*) AS n FROM entry e WHERE ${where}`, values);
+    return Number(counted.rows[0].n);
+}
+
 const EXPORT_LIMIT = 5000;
 
 // Far past any real last page, but small enough to write into OFFSET (19.9).
@@ -358,32 +369,26 @@ function as_page(value) {
 }
 
 export async function search_entries(query_params) {
-    let { where, values } = build_where(query_params);
+    let search = entry_search(query_params);
+    let { where, values, join, order } = search;
     let page = as_page(query_params.page);
 
     // Written straight into LIMIT, so only one of three numbers.
     let page_size = page_size_from(query_params.per_page);
 
-    let sort = sort_by(as_text(query_params.sort));
-    let order = order_of(sort);
-
     // Ids first: with the columns in the same query the last page took 1.7 s.
     const rows_of = (p) => query(`SELECT ${ENTRY_COLUMNS} ${ENTRY_JOINS}
                WHERE e.id IN (
                    SELECT e.id FROM entry e
-                   ${sort.join}
+                   ${join}
                    WHERE ${where}
                    ORDER BY ${order}
                    LIMIT ${page_size} OFFSET ${(p - 1) * page_size}
                )
                ORDER BY ${order}`, values);
 
-    let [rows, counted] = await Promise.all([
-        rows_of(page),
-        query(`SELECT count(*) AS n FROM entry e WHERE ${where}`, values)
-    ]);
+    let [rows, total] = await Promise.all([rows_of(page), count_matching(search)]);
 
-    let total = Number(counted.rows[0].n);
     // A page typed past the end shows the last page (19.9).
     let last = Math.max(1, Math.ceil(total / page_size));
     if (page > last) {
@@ -444,10 +449,7 @@ export async function database_stats() {
 }
 
 export async function count_entries(query_params) {
-    let { where, values } = build_where(query_params);
-    let counted = await query(`SELECT count(*) AS n FROM entry e WHERE ${where}`, values);
-
-    return Number(counted.rows[0].n);
+    return count_matching(entry_search(query_params));
 }
 
 const BROWSE_TTL_MS = 10 * 60 * 1000;
@@ -543,19 +545,15 @@ export async function browse_counts(now = Date.now()) {
 
 // limit: tests pass a small one to see the cut (19.6).
 export async function export_entries(query_params, q = query, limit = EXPORT_LIMIT) {
-    let { where, values } = build_where(query_params);
-
-    let sort = sort_by(as_text(query_params.sort));
-    let order = order_of(sort);
+    let search = entry_search(query_params);
+    let { where, values, order } = search;
 
     // One after the other: q may be one connection.
     let rows = await q(`SELECT ${STRUCTURE_COLUMNS} ${ENTRY_JOINS}
                          WHERE ${where}
                          ORDER BY ${order}
                          LIMIT ${limit}`, values);
-    let counted = await q(`SELECT count(*) AS n FROM entry e WHERE ${where}`, values);
-
-    let total = Number(counted.rows[0].n);
+    let total = await count_matching(search, q);
 
     return {
         results:   rows.rows,
@@ -567,9 +565,7 @@ export async function export_entries(query_params, q = query, limit = EXPORT_LIM
 
 // One more than the limit is read, so a cut list is known without counting them all.
 async function export_ids(query_params, q, limit) {
-    let { where, values } = build_where(query_params);
-    let sort = sort_by(as_text(query_params.sort));
-    let order = order_of(sort);
+    let { where, values, order } = entry_search(query_params);
 
     let ids = (await q(`SELECT e.id ${ENTRY_JOINS}
                          WHERE ${where}
