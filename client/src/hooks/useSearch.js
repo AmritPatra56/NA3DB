@@ -72,18 +72,21 @@ export function useSearch() {
     if (fixed !== null) tidyTo(fixed);
   }, [fixed]);
 
-  // A finished search becomes a history step (19.23).
-  useEffect(() => {
-    if (!reply.data || !registry || fixed !== null) return;
+  // A finished search becomes a history step (19.23): only a new answer makes one, not a new query.
+  const keepStep = useEffectEvent((answer) => {
+    if (!registry || fixed !== null) return;
     const fresh = !madeFrom.current;
     madeFrom.current = null;
     recordSearch({
       key: stepKey(query.filters, query.match),
       parts: stepParts(query.filters, registry),
-      count: reply.data.total,
+      count: answer.total,
       address: "/search" + addressOf(query, registry),
       at: Date.now(),
     }, fresh);
+  });
+  useEffect(() => {
+    if (reply.data) keepStep(reply.data);
   }, [reply.data]);
 
   const error = fields.error ?? reply.error;
