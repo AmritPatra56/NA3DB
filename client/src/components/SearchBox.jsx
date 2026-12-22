@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import BoxRows from "./BoxRows.jsx";
 import SuggestList from "./SuggestList.jsx";
 import { useBoxSuggest } from "../hooks/useBoxSuggest.js";
@@ -10,14 +10,15 @@ function SearchBox({ text, onText, rows = [], onRemove, blocked, onClear, onSear
   const box = useRef(null);
   const picked = rows.length > 0;
   // An example was clicked: focus the box with the caret at the end and open its dropdown (25.8).
-  // Only a new click should run this, not each new text, so names stays out of the deps.
-  useEffect(() => {
-    if (!focusBox) return;
+  // An effect event: only a new click runs it, not each new text, and it still sees the latest text.
+  const openBox = useEffectEvent(() => {
     const input = box.current;
     input.focus();
     input.setSelectionRange(input.value.length, input.value.length);
     names.reopen(input);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+  useEffect(() => {
+    if (focusBox) openBox();
   }, [focusBox]);
 
   return (
