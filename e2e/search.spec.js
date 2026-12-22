@@ -1,6 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { noSideways, watchErrors } from "./pages.js";
 
+const isPhone = (page) => page.viewportSize().width <= 640;
+
 test("search results: cards with the confal score, sorted by entry id", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("/search?q=tRNA");
@@ -61,4 +63,20 @@ test("plain Full search lists the newest first; a search goes back to entry id (
   await expect(page.locator("#sort_by")).toHaveValue("deposition_desc");
   await page.goto("/search?q=tRNA");
   await expect(page.locator("#sort_by")).toHaveValue("id_asc");
+});
+
+test("at 1024 px every card, tile and header control stays inside the window (26.2)", async ({ page }) => {
+  test.skip(isPhone(page), "a laptop width");
+  await page.setViewportSize({ width: 1024, height: 768 });
+  for (const view of ["cards", "grid", "lines"]) {
+    await page.goto(`/search?q=tRNA&view=${view}`);
+    await expect(page.locator(".results_list > *").first()).toBeVisible();
+    const right = await page.locator(".results_area *").evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().right)));
+    expect(right, view).toBeLessThanOrEqual(1024);
+    const show = await page.locator(".per_page_field").boundingBox();
+    const views = await page.locator(".view_switch").boundingBox();
+    expect(show.x >= views.x + views.width || show.y >= views.y + views.height, "Show covers the view buttons").toBe(true);
+    const sort = await page.locator(".sort_field select").boundingBox();
+    expect(sort.width, "the sort menu is squeezed").toBeGreaterThan(150);
+  }
 });
